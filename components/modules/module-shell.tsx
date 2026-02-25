@@ -12,6 +12,7 @@ import {
     Grid,
     Table,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -26,7 +27,7 @@ export type ModuleTab = string
 export interface ModuleConfig {
     name: string
     description: string
-    icon: React.ElementType
+    icon: LucideIcon
     themeColor: string
     stats?: {
         running?: number
@@ -53,7 +54,7 @@ interface ModuleTabItem {
     id: string
     label: string
     type: 'group' | 'database'
-    icon?: React.ElementType
+    icon?: LucideIcon
 }
 
 // Configuration for specific modules
@@ -81,6 +82,7 @@ const DEFAULT_TABS: ModuleTabItem[] = [
 ]
 
 export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets, renderDetails, renderAssetDetails }: ModuleShellProps) {
+    const ConfigIcon: LucideIcon = config.icon
     // Determine tabs based on module name
     const tabs = useMemo(() => MODULE_TABS[config.name] || DEFAULT_TABS, [config.name])
 
@@ -257,7 +259,7 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
 
                             <div className="flex items-center gap-4">
                                 <div className={`p-2.5 rounded-xl bg-gradient-to-br from-white/10 to-white/5 border border-white/10 shadow-inner ${config.themeColor}`}>
-                                    <config.icon className="h-6 w-6" />
+                                    <ConfigIcon className="h-6 w-6" />
                                 </div>
                                 <div className="flex flex-col gap-0.5">
                                     <h1 className="text-lg font-bold font-display leading-none flex items-center gap-3">
@@ -325,7 +327,7 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
                                 <nav className="flex items-center relative gap-1">
                                     {tabs.map((tab) => {
                                         const isActive = activeTab === tab.id
-                                        const Icon = tab.icon || Grid
+                                        const Icon: LucideIcon = tab.icon || Grid
                                         return (
                                             <button
                                                 key={tab.id}

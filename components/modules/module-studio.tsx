@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Box, Sparkles, ChevronRight } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { ModuleTab } from './module-shell'
@@ -13,7 +14,7 @@ export interface StudioFunction {
     name: string
     description?: string
     isNew?: boolean
-    icon?: React.ElementType
+    icon?: LucideIcon
     beta?: boolean
 }
 
@@ -21,7 +22,7 @@ export interface StudioCategory {
     id: string
     title: string
     description?: string
-    icon?: React.ElementType
+    icon?: LucideIcon
     items: StudioFunction[]
 }
 
@@ -72,7 +73,10 @@ export function ModuleStudio({ navigate, categories, activeGroupId }: ModuleStud
                     {filteredCategories.map((category) => (
                         <div key={category.id}>
                             <div className="flex items-center gap-2 px-3 py-2 text-foreground font-semibold mb-1">
-                                {category.icon ? <category.icon className="h-4 w-4 text-primary" /> : <Box className="h-4 w-4" />}
+                                {(() => {
+                                    const CategoryIcon: LucideIcon = category.icon || Box
+                                    return <CategoryIcon className="h-4 w-4 text-primary" />
+                                })()}
                                 <span>{category.title}</span>
                             </div>
 
@@ -102,7 +106,10 @@ export function ModuleStudio({ navigate, categories, activeGroupId }: ModuleStud
                                             )}
 
                                             <div className={`mt-0.5 ${isSelected ? 'text-primary' : 'opacity-70 group-hover:opacity-100'}`}>
-                                                {item.icon ? <item.icon className="h-4 w-4" /> : <Sparkles className="h-4 w-4" />}
+                                                {(() => {
+                                                    const ItemIcon: LucideIcon = item.icon || Sparkles
+                                                    return <ItemIcon className="h-4 w-4" />
+                                                })()}
                                             </div>
 
                                             <div className="flex-1 min-w-0">
@@ -151,6 +158,4 @@ export function ModuleStudio({ navigate, categories, activeGroupId }: ModuleStud
         </div>
     )
 }
-
-
 

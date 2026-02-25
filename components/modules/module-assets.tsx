@@ -264,7 +264,7 @@ function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
                             </div>
 
                             {/* 3. Tags - Now centered via grid and flex */}
-                            < div className="flex flex-wrap gap-1.5" >
+                            <div className="flex flex-wrap gap-1.5">
                                 {
                                     asset.tags.map(tag => (
                                         <Badge key={tag} variant="outline" className="text-xs h-7 px-2.5 bg-background/30 text-muted-foreground border-white/10 group-hover:border-primary/20 transition-colors">

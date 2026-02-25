@@ -86,7 +86,6 @@ export default function ModulePage() {
                         `}>
                             {/* Background Image Layer */}
                             <div className="absolute inset-0 transition-transform duration-700 ease-out group-hover:scale-105 -z-10">
-                                {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                     src={app.image}
                                     alt={app.name}

@@ -99,15 +99,11 @@ function ParticleWave({ mousePosition }: { mousePosition: React.MutableRefObject
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          count={positions.length / 3}
-          array={positions}
-          itemSize={3}
+          args={[positions, 3]}
         />
         <bufferAttribute
           attach="attributes-color"
-          count={colors.length / 3}
-          array={colors}
-          itemSize={3}
+          args={[colors, 3]}
         />
       </bufferGeometry>
       <pointsMaterial
@@ -171,13 +167,10 @@ export function FluidBackground() {
       const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl')
       if (!gl) {
         setHasWebGL(false)
-        console.log('[v0] WebGL not supported, using fallback')
-      } else {
-        console.log('[v0] WebGL supported, initializing 3D background')
       }
     } catch (e) {
       setHasWebGL(false)
-      console.log('[v0] WebGL check failed:', e)
+      void e
     }
   }, [])
 
@@ -210,7 +203,6 @@ export function FluidBackground() {
           dpr={[1, 2]}
           performance={{ min: 0.5 }}
           gl={{ antialias: true, alpha: true }}
-          onCreated={() => console.log('[v0] Canvas created successfully')}
         >
           {/* Transparent background - visual color comes from CSS bg-background */}
           <Scene mousePosition={mousePosition} />

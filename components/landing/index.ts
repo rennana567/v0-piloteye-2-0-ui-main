@@ -1,0 +1,5 @@
+export { AICopilotShowcase } from './ai-copilot-showcase'
+export { ModulesShowcase } from './modules-showcase'
+export { FeaturesGrid } from './features-grid'
+export { SocialProof } from './social-proof'
+export { FinalCTA } from './final-cta'

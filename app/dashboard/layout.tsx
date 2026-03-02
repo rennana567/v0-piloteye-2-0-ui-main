@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -28,6 +28,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { loadRecentConversations, RecentConversationItem } from '@/lib/copilot/storage'
+import { CurrentUser, getCurrentUser, logout } from '@/lib/auth/api'
 
 export default function DashboardLayout({
   children,
@@ -58,10 +59,37 @@ function DashboardContent({
 }: {
   children: React.ReactNode
 }) {
+  const router = useRouter()
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
   const [recents, setRecents] = useState<RecentConversationItem[]>([])
+  const [authLoading, setAuthLoading] = useState(true)
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    const checkAuth = async () => {
+      try {
+        const user = await getCurrentUser()
+        if (!cancelled) {
+          setCurrentUser(user)
+        }
+      } catch {
+        if (!cancelled) {
+          router.replace('/login')
+        }
+      } finally {
+        if (!cancelled) {
+          setAuthLoading(false)
+        }
+      }
+    }
+    void checkAuth()
+    return () => {
+      cancelled = true
+    }
+  }, [router])
 
   useEffect(() => {
     setIsMounted(true)
@@ -87,6 +115,18 @@ function DashboardContent({
     { name: 'Task List', href: '/dashboard/tasks', icon: ListTodo },
     { name: 'Database', href: '/dashboard/database', icon: Database },
   ], [])
+
+  const handleSignOut = async () => {
+    try {
+      await logout()
+    } finally {
+      router.replace('/login')
+    }
+  }
+
+  if (authLoading) {
+    return <div className="min-h-screen bg-background flex items-center justify-center">Checking authentication...</div>
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -120,12 +160,16 @@ function DashboardContent({
                       </Avatar>
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-sm leading-none tracking-tight">User</span>
+                          <span className="font-semibold text-sm leading-none tracking-tight">
+                            {currentUser?.username || 'User'}
+                          </span>
                           <Badge variant="secondary" className="px-1.5 py-0 h-4 text-[9px] uppercase font-bold tracking-wider bg-gradient-to-r from-blue-600/10 to-indigo-600/10 text-blue-600 border-blue-200/20 shadow-[0_0_10px_-4px_rgba(37,99,235,0.3)]">
                             PRO MAX
                           </Badge>
                         </div>
-                        <span className="text-[11px] text-muted-foreground leading-none font-medium">123@dp.tech</span>
+                        <span className="text-[11px] text-muted-foreground leading-none font-medium">
+                          {currentUser?.bohrium_user_id || '-'}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -161,6 +205,7 @@ function DashboardContent({
                     <Button
                       variant="outline"
                       className="w-full h-9 text-xs font-medium border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50 transition-all group"
+                      onClick={() => void handleSignOut()}
                     >
                       <LogOut className="mr-2 h-3.5 w-3.5 group-hover:rotate-12 transition-transform" />
                       Sign out

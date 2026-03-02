@@ -44,6 +44,12 @@ export default function OverviewPage() {
   const [sessionCollapsed, setSessionCollapsed] = useState(false)
 
   useEffect(() => {
+    if (error === 'AUTH_REQUIRED') {
+      router.replace('/login')
+    }
+  }, [error, router])
+
+  useEffect(() => {
     if (!activeConversationId) return
     setInput(getDraft(activeConversationId))
   }, [activeConversationId, getDraft])

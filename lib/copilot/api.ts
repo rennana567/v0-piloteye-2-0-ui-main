@@ -2,16 +2,25 @@ import { Conversation, Message, StreamEvent } from '@/lib/copilot/types'
 
 const API_BASE = process.env.NEXT_PUBLIC_COPILOT_API_BASE ?? 'http://127.0.0.1:8000'
 
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const text = await res.text()
-    throw new Error(text || `Request failed: ${res.status}`)
+    throw new ApiError(res.status, text || `Request failed: ${res.status}`)
   }
   return res.json() as Promise<T>
 }
 
 export async function listConversations(): Promise<Conversation[]> {
-  const res = await fetch(`${API_BASE}/api/conversations`, { cache: 'no-store' })
+  const res = await fetch(`${API_BASE}/api/conversations`, { cache: 'no-store', credentials: 'include' })
   return handleJson<Conversation[]>(res)
 }
 
@@ -19,6 +28,7 @@ export async function createConversation(title?: string): Promise<Conversation> 
   const res = await fetch(`${API_BASE}/api/conversations`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ title }),
   })
   return handleJson<Conversation>(res)
@@ -28,23 +38,24 @@ export async function renameConversation(id: string, title: string): Promise<Con
   const res = await fetch(`${API_BASE}/api/conversations/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ title }),
   })
   return handleJson<Conversation>(res)
 }
 
 export async function deleteConversation(id: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/api/conversations/${id}`, { method: 'DELETE' })
+  const res = await fetch(`${API_BASE}/api/conversations/${id}`, { method: 'DELETE', credentials: 'include' })
   if (!res.ok) throw new Error('Delete conversation failed')
 }
 
 export async function listMessages(conversationId: string): Promise<Message[]> {
-  const res = await fetch(`${API_BASE}/api/conversations/${conversationId}/messages`, { cache: 'no-store' })
+  const res = await fetch(`${API_BASE}/api/conversations/${conversationId}/messages`, { cache: 'no-store', credentials: 'include' })
   return handleJson<Message[]>(res)
 }
 
 export async function getRetryPayload(messageId: string): Promise<{ conversation_id: string; content: string }> {
-  const res = await fetch(`${API_BASE}/api/messages/${messageId}/retry`, { method: 'POST' })
+  const res = await fetch(`${API_BASE}/api/messages/${messageId}/retry`, { method: 'POST', credentials: 'include' })
   return handleJson<{ conversation_id: string; content: string }>(res)
 }
 
@@ -52,6 +63,7 @@ export async function getEditResendPayload(messageId: string, content: string): 
   const res = await fetch(`${API_BASE}/api/messages/${messageId}/edit-resend`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
     body: JSON.stringify({ content }),
   })
   return handleJson<{ conversation_id: string; content: string; parent_message_id: string }>(res)
@@ -75,11 +87,12 @@ export async function streamChat(
       content,
       parent_message_id: parentMessageId,
     }),
+    credentials: 'include',
     signal,
   })
 
   if (!res.ok || !res.body) {
-    throw new Error(await res.text() || 'Stream request failed')
+    throw new ApiError(res.status, await res.text() || 'Stream request failed')
   }
 
   const reader = res.body.getReader()

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import {
+  ApiError,
   createConversation,
   deleteConversation,
   getEditResendPayload,
@@ -214,7 +215,11 @@ export function useCopilot(options: UseCopilotOptions = {}) {
           ),
         )
       } else {
-        setError(err instanceof Error ? err.message : 'Send message failed')
+        if (err instanceof ApiError && err.status === 401) {
+          setError('AUTH_REQUIRED')
+        } else {
+          setError(err instanceof Error ? err.message : 'Send message failed')
+        }
       }
     } finally {
       window.clearTimeout(timeoutId)
@@ -272,7 +277,11 @@ export function useCopilot(options: UseCopilotOptions = {}) {
           await selectConversation(conversation.id)
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Bootstrap failed')
+        if (err instanceof ApiError && err.status === 401) {
+          setError('AUTH_REQUIRED')
+        } else {
+          setError(err instanceof Error ? err.message : 'Bootstrap failed')
+        }
       } finally {
         setIsBootstrapping(false)
       }

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState, useEffect } from "react"
+import React, { Suspense, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -8,36 +8,26 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
   MessageSquare,
   LayoutGrid,
   Sparkles,
-  Zap,
-  Network,
-  LayoutDashboard,
   Database,
-  Plus,
   Atom,
-  User,
-  Settings,
   LogOut,
   Menu,
   X,
   ListTodo,
   Calendar,
   Building,
-  AppWindow
+  AppWindow,
 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-
-import { Suspense } from 'react'
+import { loadRecentConversations, RecentConversationItem } from '@/lib/copilot/storage'
 
 export default function DashboardLayout({
   children,
@@ -51,6 +41,18 @@ export default function DashboardLayout({
   )
 }
 
+function formatRecentTime(updatedAt: string): string {
+  const updatedTime = new Date(updatedAt).getTime()
+  const deltaMs = Date.now() - updatedTime
+  const minute = 60_000
+  const hour = 60 * minute
+  const day = 24 * hour
+
+  if (deltaMs < hour) return `${Math.max(1, Math.floor(deltaMs / minute))}m ago`
+  if (deltaMs < day) return `${Math.floor(deltaMs / hour)}h ago`
+  return `${Math.floor(deltaMs / day)}d ago`
+}
+
 function DashboardContent({
   children,
 }: {
@@ -59,29 +61,35 @@ function DashboardContent({
   const pathname = usePathname()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [isMounted, setIsMounted] = useState(false)
+  const [recents, setRecents] = useState<RecentConversationItem[]>([])
 
   useEffect(() => {
     setIsMounted(true)
+    setRecents(loadRecentConversations())
+
+    const syncRecents = () => {
+      setRecents(loadRecentConversations())
+    }
+
+    window.addEventListener('copilot-recents-updated', syncRecents)
+    window.addEventListener('storage', syncRecents)
+
+    return () => {
+      window.removeEventListener('copilot-recents-updated', syncRecents)
+      window.removeEventListener('storage', syncRecents)
+    }
   }, [])
 
-  const navigation = [
+  const navigation = useMemo(() => [
     { name: 'AI Copilot', href: '/dashboard/overview', icon: Sparkles },
     { name: 'Module', href: '/dashboard/module', icon: LayoutGrid },
     { name: 'App Gallery', href: '/dashboard/app-gallery', icon: AppWindow },
     { name: 'Task List', href: '/dashboard/tasks', icon: ListTodo },
     { name: 'Database', href: '/dashboard/database', icon: Database },
-  ]
-
-  const recents = [
-    { title: "LiPF6 Conductivity Optimization", date: "2m ago" },
-    { title: "Review of Solid-State Papers", date: "1h ago" },
-    { title: "Batch-004 CV Analysis", date: "4h ago" },
-    { title: "Project Beta QSAR Model", date: "1d ago" },
-  ]
+  ], [])
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="flex h-16 items-center gap-4 px-6">
           <button
@@ -105,7 +113,6 @@ function DashboardContent({
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-[280px] p-0 font-sans shadow-2xl bg-background/80 backdrop-blur-xl border-border/40">
-                  {/* Header Section */}
                   <div className="p-3.5 bg-gradient-to-b from-muted/30 to-transparent border-b border-border/40">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-9 w-9 ring-2 ring-background shadow-sm">
@@ -123,9 +130,7 @@ function DashboardContent({
                     </div>
                   </div>
 
-                  {/* Info Section */}
                   <div className="p-3 space-y-3">
-                    {/* Stats Grid */}
                     <div className="grid grid-cols-2 gap-2">
                       <div className="flex flex-col space-y-1 p-2 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors border border-border/20 group">
                         <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold">Organization</span>
@@ -143,7 +148,6 @@ function DashboardContent({
                       </div>
                     </div>
 
-                    {/* Balance */}
                     <div className="space-y-2 p-1">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="text-muted-foreground font-medium">Usage Credits</span>
@@ -153,7 +157,6 @@ function DashboardContent({
                     </div>
                   </div>
 
-                  {/* Footer */}
                   <div className="p-3 pt-2">
                     <Button
                       variant="outline"
@@ -173,13 +176,10 @@ function DashboardContent({
       </header>
 
       <div className="flex">
-        {/* Sidebar */}
         <aside
-          className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-            } fixed inset-y-0 left-0 top-16 z-40 w-64 border-r border-border bg-background transition-transform duration-300 ease-in-out md:translate-x-0 flex flex-col`}
+          className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 top-16 z-40 w-64 border-r border-border bg-background transition-transform duration-300 ease-in-out md:translate-x-0 flex flex-col`}
         >
-          {/* Primary Nav */}
-          <nav className="p-4 space-y-1">
+          <nav className="p-3 space-y-1">
             {navigation.map((item) => {
               const isActive = pathname === item.href
 
@@ -193,19 +193,17 @@ function DashboardContent({
                     }`}
                   onClick={() => setSidebarOpen(false)}
                 >
-                  <item.icon className="h-5 w-5" />
+                  <item.icon className="h-5 w-5 shrink-0" />
                   {item.name}
                 </Link>
               )
             })}
           </nav>
 
-          {/* Separator */}
           <div className="px-4 py-2">
             <div className="h-px bg-border" />
           </div>
 
-          {/* Recent History Section */}
           <div className="flex-1 overflow-y-auto px-4 pb-4">
             <div className="flex items-center justify-between mb-2 mt-2">
               <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -213,21 +211,26 @@ function DashboardContent({
               </h3>
             </div>
             <div className="space-y-1">
-              {recents.map((item, idx) => (
-                <button
-                  key={idx}
+              {recents.length === 0 ? (
+                <p className="text-xs text-muted-foreground px-3 py-2">No recent sessions yet.</p>
+              ) : recents.map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/dashboard/overview?conversation=${item.id}`}
                   className="w-full flex items-center gap-3 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-lg transition-colors group text-left"
+                  onClick={() => setSidebarOpen(false)}
                 >
                   <MessageSquare className="h-4 w-4 opacity-50 group-hover:text-primary transition-colors shrink-0" />
-                  <span className="truncate">{item.title}</span>
-                </button>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate">{item.title}</p>
+                    <p className="text-[11px] opacity-70">{formatRecentTime(item.updatedAt)}</p>
+                  </div>
+                </Link>
               ))}
             </div>
           </div>
-
         </aside>
 
-        {/* Main Content */}
         <main className="flex-1 md:ml-64">
           <div className="p-6">
             {children}
@@ -235,15 +238,12 @@ function DashboardContent({
         </main>
       </div>
 
-      {/* Mobile sidebar overlay */}
-      {
-        sidebarOpen && (
-          <div
-            className="fixed inset-0 top-16 z-30 bg-background/80 backdrop-blur-sm md:hidden"
-            onClick={() => setSidebarOpen(false)}
-          />
-        )
-      }
-    </div >
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 top-16 z-30 bg-background/80 backdrop-blur-sm md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+    </div>
   )
 }

@@ -1,17 +1,12 @@
 'use client'
 
 import React, { useState } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
-    ArrowLeft,
     Clock,
     CheckCircle2,
     XCircle,
     Play,
-    Settings,
-    FileText,
-    BarChart3,
-    Terminal,
     Download,
     Share2,
     MoreHorizontal,
@@ -19,13 +14,22 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
-import { ScrollArea } from '@/components/ui/scroll-area'
-import { Separator } from '@/components/ui/separator'
 
 interface TaskFrameProps {
     taskId: string
     onBack: () => void
+    details?: {
+        id?: string
+        name?: string
+        status?: string
+        duration?: string
+        startedAt?: string
+        progress?: number
+        author?: string
+        creatorName?: string
+        type?: string
+        params?: Array<{ label: string; value: string }>
+    } | null
 }
 
 import { TaskSidebar } from './task-sidebar'
@@ -53,20 +57,26 @@ const MOCK_DETAILS = {
     ]
 }
 
-export function TaskFrame({ taskId, onBack }: TaskFrameProps) {
+export function TaskFrame({ taskId, onBack, details }: TaskFrameProps) {
     const [activeSection, setActiveSection] = useState('overview')
+    const resolvedDetails = {
+        ...MOCK_DETAILS,
+        ...details,
+        id: details?.id ?? taskId,
+        author: details?.author ?? details?.creatorName ?? MOCK_DETAILS.author,
+    }
 
     // Render Content Based on Active Section
     const renderContent = () => {
         switch (activeSection) {
             case 'overview':
-                return <TaskOverview details={MOCK_DETAILS} />
+                return <TaskOverview details={resolvedDetails} />
             case 'analysis':
                 return <TaskAnalysis type="AIMS" /> // Type would come from details
             case 'results':
                 return <TaskResults />
             default:
-                return <TaskOverview details={MOCK_DETAILS} />
+                return <TaskOverview details={resolvedDetails} />
         }
     }
 
@@ -82,18 +92,18 @@ export function TaskFrame({ taskId, onBack }: TaskFrameProps) {
                 <div className="flex items-center gap-4">
                     <div>
                         <h2 className="text-xl font-bold font-display flex items-center gap-3">
-                            {MOCK_DETAILS.name}
-                            <StatusBadge status={MOCK_DETAILS.status as any} />
+                            {resolvedDetails.name}
+                            <StatusBadge status={resolvedDetails.status as any} />
                         </h2>
                         <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono mt-1">
                             <span className="flex items-center gap-1.5">
                                 <Box className="h-3 w-3" />
-                                {MOCK_DETAILS.type}
+                                {resolvedDetails.type}
                             </span>
                             <span className="w-1 h-1 rounded-full bg-border" />
                             <span className="flex items-center gap-1.5">
                                 <Clock className="h-3 w-3" />
-                                Started {MOCK_DETAILS.startedAt}
+                                Started {resolvedDetails.startedAt}
                             </span>
                         </div>
                     </div>
@@ -137,55 +147,50 @@ export function TaskFrame({ taskId, onBack }: TaskFrameProps) {
     )
 }
 
-function NavButton({ active, onClick, icon: Icon, label, indicator }: { active: boolean, onClick: () => void, icon: any, label: string, indicator?: boolean }) {
-    return (
-        <button
-            onClick={onClick}
-            className={`
-                w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200
-                ${active
-                    ? 'bg-primary/10 text-primary border border-primary/20'
-                    : 'text-muted-foreground hover:bg-white/5 hover:text-foreground border border-transparent'}
-            `}
-        >
-            <div className="flex items-center gap-3">
-                <Icon className={`h-4 w-4 ${active ? 'opacity-100' : 'opacity-70'}`} />
-                {label}
-            </div>
-            {indicator && (
-                <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                </span>
-            )}
-        </button>
-    )
-}
-
-function StatusBadge({ status }: { status: 'running' | 'completed' | 'failed' | 'queued' }) {
-    switch (status) {
+function StatusBadge({ status }: { status: string }) {
+    const normalized = String(status ?? '').toLowerCase()
+    switch (normalized) {
         case 'running':
+        case 'run':
             return (
                 <Badge variant="secondary" className="bg-blue-500/10 text-blue-500 border-blue-500/20 gap-1.5 pl-1.5 pr-2.5">
                     <Play className="h-3 w-3 fill-current" /> Running
                 </Badge>
             )
         case 'completed':
+        case 'finish':
+        case 'finished':
+        case 'success':
             return (
                 <Badge variant="secondary" className="bg-green-500/10 text-green-500 border-green-500/20 gap-1.5 pl-1.5 pr-2.5">
                     <CheckCircle2 className="h-3 w-3" /> Completed
                 </Badge>
             )
         case 'failed':
+        case 'error':
             return (
                 <Badge variant="secondary" className="bg-red-500/10 text-red-500 border-red-500/20 gap-1.5 pl-1.5 pr-2.5">
                     <XCircle className="h-3 w-3" /> Failed
                 </Badge>
             )
+        case 'stopped':
+            return (
+                <Badge variant="outline" className="text-muted-foreground gap-1.5 pl-1.5 pr-2.5">
+                    <Clock className="h-3 w-3" /> Stopped
+                </Badge>
+            )
+        case 'terminating':
+            return (
+                <Badge variant="outline" className="text-muted-foreground gap-1.5 pl-1.5 pr-2.5">
+                    <Clock className="h-3 w-3" /> Terminating
+                </Badge>
+            )
+        case 'waiting':
+        case 'queued':
         default:
             return (
                 <Badge variant="outline" className="text-muted-foreground gap-1.5 pl-1.5 pr-2.5">
-                    <Clock className="h-3 w-3" /> {status}
+                    <Clock className="h-3 w-3" /> Waiting
                 </Badge>
             )
     }

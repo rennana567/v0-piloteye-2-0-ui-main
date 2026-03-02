@@ -56,7 +56,7 @@ export default function UniElfPage() {
             config={UNI_ELF_CONFIG}
             renderMonitor={({ navigate, onViewTask }) => (
                 <Suspense fallback={<div className="flex items-center justify-center h-full">Loading...</div>}>
-                    <ModuleMonitor navigate={navigate} onViewTask={onViewTask} />
+                    <ModuleMonitor moduleId="uni-elf" navigate={navigate} onViewTask={onViewTask} />
                 </Suspense>
             )}
             renderStudio={({ navigate, activeGroupId }) => (
@@ -66,7 +66,7 @@ export default function UniElfPage() {
                 <ModuleAssets navigate={navigate} onViewAsset={onViewAsset} />
             )}
             renderDetails={({ taskId, onBack }) => (
-                <ModuleTaskDetails taskId={taskId} onBack={onBack} />
+                <ModuleTaskDetails moduleId="uni-elf" taskId={taskId} onBack={onBack} />
             )}
             renderAssetDetails={({ assetId, onBack }) => (
                 <ModuleAssetDetails assetId={assetId} onBack={onBack} />

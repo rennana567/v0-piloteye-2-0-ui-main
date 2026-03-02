@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useMemo } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
     ArrowLeft,
     Layers,
@@ -18,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { getCurrentUser } from '@/lib/auth/api'
 
 // --- Types ---
 
@@ -82,6 +84,7 @@ const DEFAULT_TABS: ModuleTabItem[] = [
 ]
 
 export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets, renderDetails, renderAssetDetails }: ModuleShellProps) {
+    const router = useRouter()
     const ConfigIcon: LucideIcon = config.icon
     // Determine tabs based on module name
     const tabs = useMemo(() => MODULE_TABS[config.name] || DEFAULT_TABS, [config.name])
@@ -98,6 +101,7 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
 
     // Track active asset for details view
     const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
+    const [authChecking, setAuthChecking] = useState(true)
 
     const [scrolled, setScrolled] = useState(false)
 
@@ -108,12 +112,50 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
         return () => window.removeEventListener('scroll', handleScroll)
     }, [])
 
+    useEffect(() => {
+        let cancelled = false
+        const checkAuth = async () => {
+            try {
+                await getCurrentUser()
+            } catch {
+                if (!cancelled) {
+                    router.replace('/login')
+                }
+            } finally {
+                if (!cancelled) {
+                    setAuthChecking(false)
+                }
+            }
+        }
+        void checkAuth()
+        return () => {
+            cancelled = true
+        }
+    }, [router])
+
     // When tab changes, reset views
     useEffect(() => {
         setGroupView('monitor')
         setSelectedTaskId(null)
         setSelectedAssetId(null)
     }, [activeTab])
+
+    useEffect(() => {
+        if (typeof window === 'undefined') return
+        const params = new URLSearchParams(window.location.search)
+        const taskId = params.get('taskId')
+        if (taskId) {
+            setSelectedTaskId(taskId)
+        }
+    }, [])
+
+    if (authChecking) {
+        return (
+            <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
+                Checking authentication...
+            </div>
+        )
+    }
 
     const handleViewTask = (taskId: string) => {
         setSelectedTaskId(taskId)

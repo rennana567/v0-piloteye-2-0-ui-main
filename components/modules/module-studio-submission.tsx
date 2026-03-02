@@ -4,6 +4,7 @@ import React from 'react'
 import { SubmissionSchema } from './submission/schema-types'
 import { ModuleSubmissionFrame } from './submission/submission-frame'
 import { StudioFunction } from './module-studio'
+import { DoeStudioPanel } from './doe-studio-panel'
 
 // --- SAMPLE SCHEMA FRAMEWORK ---
 // In a real app, this would be fetched based on the function ID
@@ -72,6 +73,13 @@ interface ModuleStudioSubmissionProps {
 }
 
 export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioSubmissionProps) {
+    if (targetFunction?.id === 'doe-mod') {
+        return (
+            <div className="relative h-full">
+                <DoeStudioPanel />
+            </div>
+        )
+    }
 
     // Construct a dynamic schema based on the selected function
     const activeSchema: SubmissionSchema = {
@@ -81,7 +89,6 @@ export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioS
     }
 
     const handleSubmission = (data: any) => {
-        console.log("Submitting Task:", data)
         // Simulate API call
         setTimeout(() => {
             alert(`Task Submitted via ${targetFunction?.name || 'Unknown'}\nParams: ${JSON.stringify(data, null, 2)}`)
@@ -90,7 +97,6 @@ export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioS
     }
 
     const handlePreview = (data: any) => {
-        console.log("Preview Requested:", data)
         alert("Visualization Modal would open here.")
     }
 

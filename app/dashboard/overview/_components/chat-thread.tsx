@@ -80,7 +80,7 @@ export function ChatThread({
         if (!conversationId || !containerRef.current) return
         sessionStorage.setItem(getScrollStorageKey(conversationId), String(containerRef.current.scrollTop))
       }}
-      className={cn('p-4 overflow-y-auto space-y-4', className)}
+      className={cn('px-4 py-4 overflow-y-auto space-y-4', className)}
     >
       {messages.length === 0 ? (
         <p className="text-sm text-muted-foreground">Start by asking a question about your task, data, or module.</p>
@@ -91,11 +91,11 @@ export function ChatThread({
 
         return (
           <div key={message.id} className={cn('flex', message.role === 'user' ? 'justify-end' : 'justify-start')}>
-            <div className="flex flex-col gap-2 items-end max-w-[82%]">
-              <div className="group/bubble w-full">
+            <div className={cn('flex flex-col gap-2 max-w-[82%] w-fit', message.role === 'user' ? 'items-end' : 'items-start')}>
+              <div className="group/bubble w-fit max-w-full">
                 <div
                   className={cn(
-                    'w-full rounded-2xl px-3 py-2.5 border text-sm whitespace-pre-wrap',
+                    'w-fit max-w-full rounded-2xl px-3 py-2.5 border text-sm whitespace-pre-wrap',
                     message.role === 'user'
                       ? 'bg-blue-50 text-foreground border-blue-200 dark:bg-blue-500/10 dark:border-blue-400/30'
                       : 'bg-card border-border/50',

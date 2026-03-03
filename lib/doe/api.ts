@@ -9,8 +9,6 @@ async function handleJson<T>(res: Response): Promise<T> {
 }
 
 export interface DoeSubmitPayload {
-  app_key: string
-  sub_model_name: string
   project_id: number
   input: {
     design_method: 'extreme_vertices' | 'simplex_centroid' | 'simplex_lattice' | 'sobol_maximin'
@@ -18,7 +16,6 @@ export interface DoeSubmitPayload {
     extra_constraint_functions: string[]
     name_list: string[]
   }
-  output_dir?: string
 }
 
 export interface DoeProjectItem {
@@ -26,8 +23,8 @@ export interface DoeProjectItem {
   project_name: string
 }
 
-export async function submitDoeJob(payload: DoeSubmitPayload): Promise<Record<string, unknown>> {
-  const res = await fetch(`${API_BASE}/api/doe/jobs`, {
+export async function submitDoeJob(appKey: string, payload: DoeSubmitPayload): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',
@@ -37,7 +34,7 @@ export async function submitDoeJob(payload: DoeSubmitPayload): Promise<Record<st
 }
 
 export async function listDoeProjects(appKey: string): Promise<DoeProjectItem[]> {
-  const res = await fetch(`${API_BASE}/api/doe/jobs/projects?app_key=${encodeURIComponent(appKey)}`, {
+  const res = await fetch(`${API_BASE}/api/apps/${encodeURIComponent(appKey)}/projects`, {
     cache: 'no-store',
     credentials: 'include',
   })
@@ -51,16 +48,19 @@ export async function listDoeProjects(appKey: string): Promise<DoeProjectItem[]>
     .filter((item) => Number.isFinite(item.project_id) && item.project_id > 0)
 }
 
-export async function listDoeJobs(params?: {
+export async function listDoeTasks(params?: {
+  appKey: string
   page?: number
   pageSize?: number
   queryType?: string
 }): Promise<Record<string, unknown>> {
+  const appKey = params?.appKey
+  if (!appKey) throw new Error('appKey is required')
   const page = params?.page ?? 1
   const pageSize = params?.pageSize ?? 20
   const queryType = params?.queryType ?? 'all'
   const res = await fetch(
-    `${API_BASE}/api/doe/jobs?page=${page}&page_size=${pageSize}&query_type=${queryType}`,
+    `${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks?page=${page}&page_size=${pageSize}&query_type=${queryType}`,
     {
       cache: 'no-store',
       credentials: 'include',
@@ -69,18 +69,54 @@ export async function listDoeJobs(params?: {
   return handleJson<Record<string, unknown>>(res)
 }
 
-export async function getDoeJobDetail(jobId: number): Promise<Record<string, unknown>> {
-  const res = await fetch(`${API_BASE}/api/doe/jobs/${jobId}`, {
+export async function getDoeTaskDetail(appKey: string, taskId: number): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks/${taskId}`, {
     cache: 'no-store',
     credentials: 'include',
   })
   return handleJson<Record<string, unknown>>(res)
 }
 
-export async function deleteDoeJob(jobId: number): Promise<Record<string, unknown>> {
-  const res = await fetch(`${API_BASE}/api/doe/jobs/${jobId}`, {
+export async function deleteDoeTask(appKey: string, taskId: number): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks/${taskId}`, {
     method: 'DELETE',
     credentials: 'include',
   })
   return handleJson<Record<string, unknown>>(res)
+}
+
+export async function getDoeTaskLogs(appKey: string, taskId: number): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks/${taskId}/logs`, {
+    cache: 'no-store',
+    credentials: 'include',
+  })
+  return handleJson<Record<string, unknown>>(res)
+}
+
+export async function getDoeTaskSteps(appKey: string, taskId: number): Promise<Record<string, unknown>> {
+  const res = await fetch(`${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks/${taskId}/steps`, {
+    cache: 'no-store',
+    credentials: 'include',
+  })
+  return handleJson<Record<string, unknown>>(res)
+}
+
+export async function getDoeTaskFiles(
+  appKey: string,
+  taskId: number,
+  remoteTarget = '',
+): Promise<Record<string, unknown>> {
+  const query = remoteTarget ? `?remote_target=${encodeURIComponent(remoteTarget)}` : ''
+  const res = await fetch(
+    `${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks/${taskId}/files${query}`,
+    {
+      cache: 'no-store',
+      credentials: 'include',
+    },
+  )
+  return handleJson<Record<string, unknown>>(res)
+}
+
+export function getDoeTaskFileDownloadUrl(appKey: string, taskId: number, path: string): string {
+  return `${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks/${taskId}/files/download?path=${encodeURIComponent(path)}`
 }

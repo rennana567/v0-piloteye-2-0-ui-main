@@ -26,4 +26,7 @@ export interface UnifiedTaskDetail extends UnifiedTask {
   progress?: number
   type?: string
   params?: Array<{ label: string; value: string }>
+  logs?: string
+  steps?: Array<{ key: string; label: string; status: 'completed' | 'running' | 'pending' | 'failed' }>
+  files?: Array<{ path: string; name: string; is_dir?: boolean; size?: number; updated_at?: string; file_type?: string }>
 }

@@ -1,9 +1,10 @@
-import { getDoeJobDetail, listDoeJobs } from '@/lib/doe/api'
+import { getDoeTaskDetail, getDoeTaskFiles, getDoeTaskLogs, getDoeTaskSteps, listDoeTasks } from '@/lib/doe/api'
 import { getDemoTasks } from './demo'
 import { getTaskIdentity, inferModule, inferTaskCategory } from './visibility'
 import type { ModuleId, TaskStatus, UnifiedTask, UnifiedTaskDetail } from './types'
 
 export const UNIFIED_TASKS_ALL_SWR_KEY = 'tasks:unified:all'
+const DOE_APP_KEY = 'unielf-doe'
 
 function mapDoeStatus(status: unknown): TaskStatus {
   const statusCode =
@@ -59,7 +60,7 @@ function mapDoeJob(item: Record<string, unknown>): UnifiedTask {
     module,
     moduleId,
     taskCategory: inferTaskCategory(item),
-    appKey: identity.appKey || undefined,
+    appKey: identity.appKey || DOE_APP_KEY,
     status: mapDoeStatus(item.webStatus ?? item.status ?? item.statusEn ?? item.stateEn),
     createdAt,
     creator: 'User',
@@ -89,7 +90,7 @@ function normalizeTaskDetail(task: UnifiedTask): UnifiedTaskDetail {
 export async function listUnifiedTasks(moduleId: ModuleId | 'all'): Promise<UnifiedTask[]> {
   const demoTasks = getDemoTasks(moduleId)
   try {
-    const body = await listDoeJobs({ page: 1, pageSize: 200, queryType: 'all' })
+    const body = await listDoeTasks({ appKey: DOE_APP_KEY, page: 1, pageSize: 200, queryType: 'all' })
     const items = (body.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? []
     const realTasks = items.map(mapDoeJob).filter((item) => moduleId === 'all' || item.moduleId === moduleId)
     return [...realTasks, ...demoTasks]
@@ -114,10 +115,49 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId, taskId: string): 
   }
 
   try {
-    const body = await getDoeJobDetail(numericId)
-    const data = (body.data as Record<string, unknown> | undefined) ?? {}
+    const detailBody = await getDoeTaskDetail(DOE_APP_KEY, numericId)
+    const data = (detailBody.data as Record<string, unknown> | undefined) ?? {}
     const merged = mapDoeJob({ ...data, id: numericId })
-    return normalizeTaskDetail(merged)
+    const normalized = normalizeTaskDetail(merged)
+
+    const [logsResult, stepsResult, filesResult] = await Promise.allSettled([
+      getDoeTaskLogs(DOE_APP_KEY, numericId),
+      getDoeTaskSteps(DOE_APP_KEY, numericId),
+      getDoeTaskFiles(DOE_APP_KEY, numericId),
+    ])
+
+    const logsData =
+      logsResult.status === 'fulfilled'
+        ? ((logsResult.value.data as { text?: unknown } | undefined) ?? {})
+        : {}
+    const stepsData =
+      stepsResult.status === 'fulfilled'
+        ? ((stepsResult.value.data as { items?: Array<Record<string, unknown>> } | undefined) ?? {})
+        : {}
+    const filesData =
+      filesResult.status === 'fulfilled'
+        ? ((filesResult.value.data as { items?: Array<Record<string, unknown>> } | undefined) ?? {})
+        : {}
+    return {
+      ...normalized,
+      logs: typeof logsData.text === 'string' ? logsData.text : '',
+      steps: (stepsData.items ?? []).map((item) => ({
+        key: String(item.key ?? ''),
+        label: String(item.label ?? item.key ?? ''),
+        status:
+          item.status === 'completed' || item.status === 'running' || item.status === 'pending' || item.status === 'failed'
+            ? item.status
+            : 'pending',
+      })),
+      files: (filesData.items ?? []).map((item) => ({
+        path: String(item.path ?? ''),
+        name: String(item.name ?? ''),
+        is_dir: typeof item.is_dir === 'boolean' ? item.is_dir : undefined,
+        size: typeof item.size === 'number' ? item.size : undefined,
+        updated_at: typeof item.updated_at === 'string' ? item.updated_at : undefined,
+        file_type: typeof item.file_type === 'string' ? item.file_type : undefined,
+      })),
+    }
   } catch {
     return null
   }

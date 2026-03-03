@@ -29,6 +29,10 @@ interface TaskFrameProps {
         creatorName?: string
         type?: string
         params?: Array<{ label: string; value: string }>
+        appKey?: string
+        logs?: string
+        steps?: Array<{ key: string; label: string; status: 'completed' | 'running' | 'pending' | 'failed' }>
+        files?: Array<{ path: string; name: string; is_dir?: boolean; size?: number; updated_at?: string; file_type?: string }>
     } | null
 }
 
@@ -74,7 +78,7 @@ export function TaskFrame({ taskId, onBack, details }: TaskFrameProps) {
             case 'analysis':
                 return <TaskAnalysis type="AIMS" /> // Type would come from details
             case 'results':
-                return <TaskResults />
+                return <TaskResults taskId={String(resolvedDetails.id)} appKey={resolvedDetails.appKey} files={resolvedDetails.files ?? []} />
             default:
                 return <TaskOverview details={resolvedDetails} />
         }

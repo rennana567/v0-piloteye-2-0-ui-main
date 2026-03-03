@@ -18,7 +18,7 @@ npm -v
 
 ```bash
 cat > .env.local << 'EOF'
-NEXT_PUBLIC_COPILOT_API_BASE=http://localhost:8000
+NEXT_PUBLIC_COPILOT_API_BASE=http://127.0.0.1:8000
 EOF
 ```
 
@@ -57,6 +57,6 @@ npm run start
 
 ## 7. 与后端联调（推荐顺序）
 
-1. 先启动后端（`http://localhost:8000`）
+1. 先启动后端（`http://127.0.0.1:8000`）
 2. 再启动前端（`http://localhost:3000`）
 3. 打开前端页面，登录会调用后端 `/api/auth/*` 接口

@@ -19,7 +19,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import * as VisuallyHidden from '@radix-ui/react-visually-hidden'
 import { Trash2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { deleteDoeTask, getDoeTaskDetail, listDoeProjects, submitDoeJob } from '@/lib/doe/api'
+import { listDoeProjects, submitDoeJob } from '@/lib/doe/api'
 import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
 
 type DesignMethod = 'extreme_vertices' | 'simplex_centroid' | 'simplex_lattice' | 'sobol_maximin'
@@ -103,59 +103,15 @@ function initConstraintValues(type: ConstraintType, count: number): number[] {
   return values
 }
 
-function mapJobStatus(status: unknown): 'Running' | 'Completed' | 'Failed' | 'Waiting' {
-  const statusCode =
-    typeof status === 'number'
-      ? status
-      : (typeof status === 'string' && /^-?\d+$/.test(status.trim()) ? Number(status.trim()) : null)
-
-  if (typeof statusCode === 'number' && Number.isFinite(statusCode)) {
-    if (statusCode === 10) return 'Completed'
-    if ([30, 31].includes(statusCode)) return 'Failed'
-    if (statusCode === 0) return 'Waiting'
-
-    if (statusCode === -1) return 'Failed'
-    if (statusCode === 1) return 'Running'
-    if (statusCode === 2) return 'Completed'
-    if ([-11, -10, 0, 3, 4, 5, 6, 9, 20].includes(statusCode)) return 'Waiting'
-    if (statusCode === 21) return 'Running'
-    return 'Waiting'
-  }
-
-  const value = String(status ?? '').toLowerCase()
-  if (value.includes('finish') || value.includes('success') || value.includes('complete')) return 'Completed'
-  if (value.includes('fail') || value.includes('error') || value.includes('stop') || value.includes('terminate')) return 'Failed'
-  if (value.includes('running') || value.includes('run') || value.includes('process') || value.includes('运行')) return 'Running'
-  if (value.includes('queue') || value.includes('pending') || value.includes('wait') || value.includes('排队') || value.includes('提交')) return 'Waiting'
-  return 'Waiting'
-}
-
-function StatusBadge({ status }: { status: 'Running' | 'Completed' | 'Failed' | 'Waiting' }) {
-  if (status === 'Running') {
-    return <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 border-blue-200">Running</Badge>
-  }
-  if (status === 'Completed') {
-    return <Badge variant="secondary" className="bg-green-500/10 text-green-600 border-green-200">Completed</Badge>
-  }
-  if (status === 'Failed') {
-    return <Badge variant="secondary" className="bg-red-500/10 text-red-600 border-red-200">Failed</Badge>
-  }
-  return <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 border-amber-200">Waiting</Badge>
-}
-
 function errorKey(...parts: string[]) {
   return parts.join('.')
 }
 
 export function DoeStudioPanel() {
   const [submitLoading, setSubmitLoading] = useState(false)
-  const [viewLoadingJobId, setViewLoadingJobId] = useState<number | null>(null)
-  const [deleteLoadingJobId, setDeleteLoadingJobId] = useState<number | null>(null)
-  const [refreshLoading, setRefreshLoading] = useState(false)
 
   const [projectsLoading, setProjectsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const [detail, setDetail] = useState<Record<string, unknown> | null>(null)
   const [projects, setProjects] = useState<Array<{ project_id: number; project_name: string }>>([])
 
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -186,15 +142,8 @@ export function DoeStudioPanel() {
   const componentInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
 
   const methodHint = useMemo(() => METHOD_HINT[designMethod], [designMethod])
-  const { tasks: allTasks, refresh: refreshTasksCache } = useUnifiedTasksCache('all')
-  const taskCategory = useMemo(() => DOE_APP_KEY.trim().toLowerCase(), [])
-  const jobs = useMemo(
-    () =>
-      allTasks
-        .filter((item) => item.source === 'app' && item.taskCategory === taskCategory)
-        .map((item): Record<string, unknown> => ({ ...(item.raw ?? {}), id: Number(item.id) })),
-    [allTasks, taskCategory],
-  )
+  const { refresh: refreshTasksCache } = useUnifiedTasksCache('all')
+  const constraintTableMinWidth = 144 + 96 + 96 + (components.length * 96) + 88
 
   useEffect(() => {
     let active = true
@@ -515,91 +464,36 @@ export function DoeStudioPanel() {
     await executeSubmit(payloadContext)
   }
 
-  const onView = async (jobId: number) => {
-    setViewLoadingJobId(jobId)
-    setError(null)
-    try {
-      const resp = await getDoeTaskDetail(DOE_APP_KEY, jobId)
-      setDetail(resp)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Load detail failed')
-    } finally {
-      setViewLoadingJobId(null)
-    }
-  }
-
-  const onDelete = async (jobId: number) => {
-    setDeleteLoadingJobId(jobId)
-    setError(null)
-    try {
-      await deleteDoeTask(DOE_APP_KEY, jobId)
-      if (detail && (detail.data as { id?: number } | undefined)?.id === jobId) {
-        setDetail(null)
-      }
-      await refreshTasksCache()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Delete failed')
-    } finally {
-      setDeleteLoadingJobId(null)
-    }
-  }
-
-  const onRefreshJobs = async () => {
-    setRefreshLoading(true)
-    try {
-      await refreshTasksCache()
-    } finally {
-      setRefreshLoading(false)
-    }
-  }
+  const blockCardClass = 'rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
+  const inputBaseClass = 'h-10 rounded-lg border-slate-300/90 bg-white px-3 text-sm shadow-none focus-visible:ring-2 focus-visible:ring-blue-200'
 
   return (
     <>
       <div className="space-y-6">
-        {error ? <div className="rounded-md border border-red-200 bg-red-50 text-red-700 px-3 py-2 text-sm">{error}</div> : null}
+        <div className="space-y-1 pt-2 px-1">
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">DoE Module</h1>
+          <p className="text-lg leading-relaxed text-slate-600">Design experiments quickly.</p>
+        </div>
 
-        <section className="rounded-xl border p-4 space-y-5">
-          <h2 className="font-semibold">Submit DoE Job</h2>
+        {error ? (
+          <div className="rounded-xl border border-red-200/90 bg-red-50/80 px-3.5 py-2.5 text-sm text-red-700 shadow-sm">
+            {error}
+          </div>
+        ) : null}
 
+        <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/40 p-5 shadow-sm">
           <div className="space-y-4">
-            <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
+            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <label className="space-y-1 text-sm block">
-                <span className="text-muted-foreground">project_id</span>
-                <Select
-                  value={String(projectId)}
-                  onValueChange={(value) => setProjectId(Number(value || '0'))}
-                  disabled={projectsLoading || projects.length === 0}
-                >
-                  <SelectTrigger className="mt-2 h-12 w-full rounded-xl border-border/60 bg-background px-3 text-base shadow-sm">
-                    <SelectValue placeholder={projectsLoading ? 'Loading projects...' : 'No projects'} />
-                  </SelectTrigger>
-                  <SelectContent className="rounded-xl border-border/60">
-                    {projects.length === 0 ? (
-                      <SelectItem value={String(projectId)} disabled>
-                        {projectsLoading ? 'Loading projects...' : 'No projects'}
-                      </SelectItem>
-                    ) : null}
-                    {projects.map((item) => (
-                      <SelectItem key={item.project_id} value={String(item.project_id)}>
-                        {item.project_name} ({item.project_id})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </label>
-            </div>
-
-            <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-              <label className="space-y-1 text-sm block">
-                <span className="text-muted-foreground">design_method</span>
+                <span className="font-medium text-slate-600">design_method</span>
                 <Select
                   value={designMethod}
                   onValueChange={(value) => setDesignMethod(value as DesignMethod)}
                 >
-                  <SelectTrigger className="mt-2 h-12 w-full rounded-xl border-border/60 bg-background px-3 text-base shadow-sm">
+                  <SelectTrigger className="mt-2 h-11 w-full rounded-lg border-slate-300/90 bg-white px-3 text-sm shadow-none">
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent className="rounded-xl border-border/60">
+                  <SelectContent className="rounded-xl border-slate-200">
                     <SelectItem value="extreme_vertices">Extreme Vertices</SelectItem>
                     <SelectItem value="simplex_centroid">Simplex Centroid</SelectItem>
                     <SelectItem value="simplex_lattice">Simplex Lattice</SelectItem>
@@ -609,19 +503,27 @@ export function DoeStudioPanel() {
               </label>
             </div>
 
-            <div className="rounded-xl border border-blue-200/70 bg-blue-50/60 px-3 py-2 text-xs text-blue-900/80">
+            <div className="rounded-xl border border-blue-200/80 bg-blue-50/70 px-3 py-2 text-xs text-blue-900/90 shadow-sm">
               <span className="font-medium">{METHOD_LABEL[designMethod]}</span>: {methodHint}
             </div>
           </div>
 
-          <div className="rounded-xl border p-4 space-y-3">
+          <div className={`${blockCardClass} space-y-3`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">Component Info</h3>
-              <Button size="sm" variant="outline" onClick={addComponent} disabled={components.length >= 18}>Add Component</Button>
+              <h3 className="text-sm font-semibold tracking-tight text-slate-900">Component Info</h3>
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 rounded-lg border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                onClick={addComponent}
+                disabled={components.length >= 18}
+              >
+                Add Component
+              </Button>
             </div>
             <div className="space-y-2.5">
               {components.map((component, index) => (
-                <div key={component.id} className="grid grid-cols-1 md:grid-cols-[140px_1fr_auto] gap-2.5 items-start">
+                <div key={component.id} className="grid grid-cols-1 md:grid-cols-[140px_1fr_40px] gap-2.5 items-center">
                   <div className="space-y-1">
                     <Input
                       ref={(node) => setComponentInputRef(component.id, 'label', node)}
@@ -633,11 +535,11 @@ export function DoeStudioPanel() {
                         e.preventDefault()
                         componentValueRefs.current[component.id]?.focus()
                       }}
-                      className={cn(getFieldError(errorKey('component', component.id, 'label')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
+                      className={cn(inputBaseClass, getFieldError(errorKey('component', component.id, 'label')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
                       placeholder="Label"
                     />
                     {getFieldError(errorKey('component', component.id, 'label')) ? (
-                      <p className="text-[11px] text-red-600">{getFieldError(errorKey('component', component.id, 'label'))}</p>
+                      <p className="text-[11px] font-medium text-red-600">{getFieldError(errorKey('component', component.id, 'label'))}</p>
                     ) : null}
                   </div>
                   <div className="space-y-1">
@@ -652,11 +554,11 @@ export function DoeStudioPanel() {
                         const nextComponent = components[index + 1]
                         if (nextComponent) componentValueRefs.current[nextComponent.id]?.focus()
                       }}
-                      className={cn(getFieldError(errorKey('component', component.id, 'value')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
+                      className={cn(inputBaseClass, getFieldError(errorKey('component', component.id, 'value')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
                       placeholder="Molecule value"
                     />
                     {getFieldError(errorKey('component', component.id, 'value')) ? (
-                      <p className="text-[11px] text-red-600">{getFieldError(errorKey('component', component.id, 'value'))}</p>
+                      <p className="text-[11px] font-medium text-red-600">{getFieldError(errorKey('component', component.id, 'value'))}</p>
                     ) : null}
                   </div>
                   <Button
@@ -664,7 +566,7 @@ export function DoeStudioPanel() {
                     variant="ghost"
                     onClick={() => removeComponent(component.id)}
                     disabled={components.length <= 2}
-                    className="text-red-500 hover:text-red-600 hover:bg-red-50"
+                    className="h-9 w-9 self-center rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600"
                     aria-label={`Remove component ${component.label || component.id}`}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -674,12 +576,13 @@ export function DoeStudioPanel() {
             </div>
           </div>
 
-          <div className="rounded-xl border p-4 space-y-3">
+          <div className={`${blockCardClass} space-y-3`}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold">Constraints</h3>
+              <h3 className="text-sm font-semibold tracking-tight text-slate-900">Constraints</h3>
               <Button
                 size="sm"
                 variant="outline"
+                className="h-8 rounded-lg border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 onClick={addConstraint}
                 disabled={designMethod === 'simplex_centroid'}
               >
@@ -689,26 +592,38 @@ export function DoeStudioPanel() {
             {constraints.length === 0 ? (
               <p className="text-xs text-muted-foreground">No constraints configured.</p>
             ) : (
-              <div className="overflow-auto rounded-lg border border-border/60">
-                <table className="w-full min-w-[820px] text-sm bg-background">
+              <div className="max-h-[440px] overflow-auto rounded-xl border border-slate-200/90 bg-white">
+                <table
+                  className="w-full min-w-full border-collapse bg-background text-sm"
+                  style={{ minWidth: `${constraintTableMinWidth}px` }}
+                >
+                  <colgroup>
+                    <col className="w-[144px] min-w-[144px]" />
+                    <col className="w-[96px] min-w-[96px]" />
+                    <col className="w-[96px] min-w-[96px]" />
+                    {components.map((component) => (
+                      <col key={`col-${component.id}`} className="w-[96px] min-w-[96px]" />
+                    ))}
+                    <col className="w-[88px] min-w-[88px]" />
+                  </colgroup>
                   <thead>
-                    <tr className="border-b bg-muted/30">
-                      <th className="text-left p-2.5">Type</th>
-                      <th className="text-left p-2.5">Lower</th>
-                      <th className="text-left p-2.5">Upper</th>
+                    <tr className="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
+                      <th className="w-[144px] min-w-[144px] bg-slate-50/90 p-2.5 text-center">Type</th>
+                      <th className="w-[96px] min-w-[96px] bg-slate-50/90 p-2.5 text-center">Lower</th>
+                      <th className="w-[96px] min-w-[96px] bg-slate-50/90 p-2.5 text-center">Upper</th>
                       {components.map((component) => (
-                        <th key={component.id} className="text-left p-2.5">{component.label || '-'}</th>
+                        <th key={component.id} className="w-[96px] min-w-[96px] p-2.5 text-center">{component.label || '-'}</th>
                       ))}
-                      <th className="text-left p-2.5">Action</th>
+                      <th className="w-[88px] min-w-[88px] bg-slate-50/90 p-2.5 text-center">Action</th>
                     </tr>
                   </thead>
                   <tbody>
                     {constraints.map((constraint) => (
-                      <tr key={constraint.id} className="border-b align-top">
-                        <td className="p-2.5">
+                      <tr key={constraint.id} className="border-b border-slate-200/70 align-middle transition-colors hover:bg-slate-50/55">
+                        <td className="w-[144px] min-w-[144px] bg-background p-2 align-middle">
                           <select
                             className={cn(
-                              'h-10 rounded-xl border bg-background px-2.5 text-sm',
+                              'h-9 w-full rounded-lg border bg-white px-2 pr-7 text-xs',
                               getFieldError(errorKey('constraint', constraint.id, 'type')) ? 'border-red-300' : 'border-border/70',
                             )}
                             value={constraint.type}
@@ -722,50 +637,74 @@ export function DoeStudioPanel() {
                             <p className="mt-1 text-[11px] text-red-600">{getFieldError(errorKey('constraint', constraint.id, 'type'))}</p>
                           ) : null}
                         </td>
-                        <td className="p-2.5">
+                        <td className="w-[96px] min-w-[96px] bg-background p-2 text-center align-middle">
                           <Input
                             type="number"
+                            step={0.01}
                             value={constraint.lowerBound}
                             onChange={(e) => {
                               const v = Number(e.target.value)
                               setConstraints((prev) => prev.map((item) => item.id === constraint.id ? { ...item, lowerBound: Number.isFinite(v) ? v : 0 } : item))
                             }}
-                            className={cn(getFieldError(errorKey('constraint', constraint.id, 'lower')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
+                            className={cn(
+                              'mx-auto h-9 w-[72px] rounded-lg border-slate-300/90 bg-white px-2 text-center text-xs',
+                              getFieldError(errorKey('constraint', constraint.id, 'lower')) ? 'border-red-300 focus-visible:ring-red-300' : '',
+                            )}
                             disabled={constraint.type === 'equality'}
                           />
                           {getFieldError(errorKey('constraint', constraint.id, 'lower')) ? (
                             <p className="mt-1 text-[11px] text-red-600">{getFieldError(errorKey('constraint', constraint.id, 'lower'))}</p>
                           ) : null}
                         </td>
-                        <td className="p-2.5">
+                        <td className="w-[96px] min-w-[96px] bg-background p-2 text-center align-middle">
                           <Input
                             type="number"
+                            step={0.01}
                             value={constraint.upperBound}
                             onChange={(e) => {
                               const v = Number(e.target.value)
                               setConstraints((prev) => prev.map((item) => item.id === constraint.id ? { ...item, upperBound: Number.isFinite(v) ? v : 0 } : item))
                             }}
-                            className={cn(getFieldError(errorKey('constraint', constraint.id, 'upper')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
+                            className={cn(
+                              'mx-auto h-9 w-[72px] rounded-lg border-slate-300/90 bg-white px-2 text-center text-xs',
+                              getFieldError(errorKey('constraint', constraint.id, 'upper')) ? 'border-red-300 focus-visible:ring-red-300' : '',
+                            )}
                             disabled={constraint.type === 'equality'}
                           />
                           {getFieldError(errorKey('constraint', constraint.id, 'upper')) ? (
                             <p className="mt-1 text-[11px] text-red-600">{getFieldError(errorKey('constraint', constraint.id, 'upper'))}</p>
                           ) : null}
                         </td>
-                        {constraint.componentValues.map((value, index) => (
-                          <td key={`${constraint.id}-${index}`} className="p-2.5">
+                        {components.map((component, visibleIndex) => {
+                          const index = components.findIndex((item) => item.id === component.id)
+                          const value = constraint.componentValues[index] ?? 0
+                          return (
+                            <td key={`${constraint.id}-${component.id}-${visibleIndex}`} className="w-[96px] min-w-[96px] bg-background p-2 text-center align-middle">
                             <Input
                               type="number"
+                              step={constraint.type === 'bounds' ? 1 : 0.1}
                               value={value}
                               onChange={(e) => updateConstraintValue(constraint.id, index, e.target.value)}
+                              className="mx-auto h-9 w-[72px] rounded-lg border-slate-300/90 bg-white px-2 text-center text-xs"
                             />
                             {index === 0 && getFieldError(errorKey('constraint', constraint.id, 'coeff')) ? (
                               <p className="mt-1 text-[11px] text-red-600">{getFieldError(errorKey('constraint', constraint.id, 'coeff'))}</p>
                             ) : null}
                           </td>
-                        ))}
-                        <td className="p-2.5">
-                          <Button size="sm" variant="ghost" onClick={() => setConstraints((prev) => prev.filter((item) => item.id !== constraint.id))}>Delete</Button>
+                          )
+                        })}
+                        <td className="w-[88px] min-w-[88px] bg-background p-2 text-center align-middle">
+                          <div className="flex h-9 items-center justify-center">
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-8 w-8 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600"
+                              onClick={() => setConstraints((prev) => prev.filter((item) => item.id !== constraint.id))}
+                              aria-label="Delete constraint"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -775,22 +714,22 @@ export function DoeStudioPanel() {
             )}
           </div>
 
-          <div className="rounded-xl border p-4 space-y-4">
-            <h3 className="text-sm font-semibold">Algorithm Params</h3>
+          <div className={`${blockCardClass} space-y-4`}>
+            <h3 className="text-sm font-semibold tracking-tight text-slate-900">Algorithm Params</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {(designMethod === 'extreme_vertices' || designMethod === 'simplex_lattice') ? (
-                <label className="space-y-1.5 text-sm rounded-xl border border-border/60 bg-muted/20 p-3 block">
-                  <span className="font-medium">degree</span>
+                <label className="block space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 text-sm">
+                  <span className="font-medium text-slate-700">degree</span>
                   <Input
                     type="text"
                     inputMode="numeric"
                     value={degreeInput}
                     onChange={(e) => setDegreeInput(e.target.value)}
                     placeholder="e.g. 1"
-                    className={cn(getFieldError(errorKey('algo', 'degree')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
+                    className={cn(inputBaseClass, getFieldError(errorKey('algo', 'degree')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
                   />
                   {getFieldError(errorKey('algo', 'degree')) ? (
-                    <p className="text-[11px] text-red-600">{getFieldError(errorKey('algo', 'degree'))}</p>
+                    <p className="text-[11px] font-medium text-red-600">{getFieldError(errorKey('algo', 'degree'))}</p>
                   ) : (
                     <p className="text-[11px] text-muted-foreground">Must be an integer between 1 and {components.length}.</p>
                   )}
@@ -798,18 +737,18 @@ export function DoeStudioPanel() {
               ) : null}
 
               {designMethod === 'sobol_maximin' ? (
-                <label className="space-y-1.5 text-sm rounded-xl border border-border/60 bg-muted/20 p-3 block">
-                  <span className="font-medium">n_points</span>
+                <label className="block space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 text-sm">
+                  <span className="font-medium text-slate-700">n_points</span>
                   <Input
                     type="text"
                     inputMode="numeric"
                     value={nPointsInput}
                     onChange={(e) => setNPointsInput(e.target.value)}
                     placeholder="e.g. 255"
-                    className={cn(getFieldError(errorKey('algo', 'n_points')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
+                    className={cn(inputBaseClass, getFieldError(errorKey('algo', 'n_points')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
                   />
                   {getFieldError(errorKey('algo', 'n_points')) ? (
-                    <p className="text-[11px] text-red-600">{getFieldError(errorKey('algo', 'n_points'))}</p>
+                    <p className="text-[11px] font-medium text-red-600">{getFieldError(errorKey('algo', 'n_points'))}</p>
                   ) : (
                     <p className="text-[11px] text-muted-foreground">Must be a positive integer and not 0.</p>
                   )}
@@ -818,15 +757,15 @@ export function DoeStudioPanel() {
             </div>
 
             {designMethod === 'extreme_vertices' ? (
-              <div className="rounded-xl border border-border/60 bg-muted/20 p-3">
-                <p className="text-sm font-medium mb-2">extra options</p>
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
+                <p className="mb-2 text-sm font-medium text-slate-700">extra options</p>
                 <div className="flex flex-wrap items-center gap-6 text-sm">
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={centerPoints} onChange={(e) => setCenterPoints(e.target.checked)} />
+                  <label className="flex items-center gap-2 text-slate-700">
+                    <input className="h-4 w-4 rounded border-slate-300" type="checkbox" checked={centerPoints} onChange={(e) => setCenterPoints(e.target.checked)} />
                     center_points
                   </label>
-                  <label className="flex items-center gap-2">
-                    <input type="checkbox" checked={axialPoints} onChange={(e) => setAxialPoints(e.target.checked)} />
+                  <label className="flex items-center gap-2 text-slate-700">
+                    <input className="h-4 w-4 rounded border-slate-300" type="checkbox" checked={axialPoints} onChange={(e) => setAxialPoints(e.target.checked)} />
                     axial_points
                   </label>
                 </div>
@@ -834,56 +773,44 @@ export function DoeStudioPanel() {
             ) : null}
           </div>
 
-          <Button onClick={() => void onSubmit()} disabled={submitLoading}>
-            {submitLoading ? 'Submitting...' : 'Submit Job'}
-          </Button>
-        </section>
-
-        <section className="rounded-xl border p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Jobs</h2>
-            <Button variant="outline" onClick={() => void onRefreshJobs()} disabled={refreshLoading}>
-              {refreshLoading ? 'Refreshing...' : 'Refresh'}
-            </Button>
-          </div>
-          <div className="space-y-2">
-            {jobs.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No jobs.</p>
-            ) : jobs.map((item) => {
-              const id = Number(item.id)
-              const status = mapJobStatus(item.webStatus ?? item.status ?? item.statusEn ?? item.stateEn)
-              const title = String(item.jobName ?? item.appTitle ?? `job-${id}`)
-              return (
-                <div key={id} className="rounded-md border p-3 flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-medium truncate">{title}</p>
-                    <p className="text-xs text-muted-foreground">id={id}</p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <StatusBadge status={status} />
-                    <Button variant="outline" onClick={() => void onView(id)} disabled={viewLoadingJobId === id}>
-                      {viewLoadingJobId === id ? 'Loading...' : 'View'}
-                    </Button>
-                    <Button variant="destructive" onClick={() => void onDelete(id)} disabled={deleteLoadingJobId === id}>
-                      {deleteLoadingJobId === id ? 'Deleting...' : 'Delete'}
-                    </Button>
-                  </div>
-                </div>
-              )
-            })}
+          <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <label className="space-y-1 text-sm block md:min-w-[380px]">
+                <span className="font-medium text-slate-600">project_id</span>
+                <Select
+                  value={String(projectId)}
+                  onValueChange={(value) => setProjectId(Number(value || '0'))}
+                  disabled={projectsLoading || projects.length === 0}
+                >
+                  <SelectTrigger className="mt-2 h-11 w-full rounded-lg border-slate-300/90 bg-white px-3 text-sm shadow-none">
+                    <SelectValue placeholder={projectsLoading ? 'Loading projects...' : 'No projects'} />
+                  </SelectTrigger>
+                  <SelectContent className="rounded-xl border-slate-200">
+                    {projects.length === 0 ? (
+                      <SelectItem value={String(projectId)} disabled>
+                        {projectsLoading ? 'Loading projects...' : 'No projects'}
+                      </SelectItem>
+                    ) : (
+                      projects.map((item) => (
+                        <SelectItem key={item.project_id} value={String(item.project_id)}>
+                          {item.project_id} · {item.project_name}
+                        </SelectItem>
+                      ))
+                    )}
+                  </SelectContent>
+                </Select>
+              </label>
+              <Button
+                onClick={() => void onSubmit()}
+                disabled={submitLoading}
+                className="h-10 rounded-lg bg-slate-900 px-5 text-white hover:bg-slate-800 md:self-end"
+              >
+                {submitLoading ? 'Submitting...' : 'Submit Job'}
+              </Button>
+            </div>
           </div>
         </section>
 
-        <section className="rounded-xl border p-4 space-y-2">
-          <h2 className="font-semibold">Selected Job Detail</h2>
-          {detail ? (
-            <pre className="rounded-md bg-muted p-3 text-xs overflow-auto max-h-[420px]">
-              {JSON.stringify(detail, null, 2)}
-            </pre>
-          ) : (
-            <p className="text-sm text-muted-foreground">Click View on a job to load details.</p>
-          )}
-        </section>
       </div>
 
       <AlertDialog open={warningDialogOpen} onOpenChange={setWarningDialogOpen}>

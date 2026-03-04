@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
 import {
     Clock,
@@ -14,26 +14,12 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import type { UnifiedTaskDetail } from '@/lib/tasks/types'
 
 interface TaskFrameProps {
     taskId: string
     onBack: () => void
-    details?: {
-        id?: string
-        name?: string
-        status?: string
-        duration?: string
-        startedAt?: string
-        progress?: number
-        author?: string
-        creatorName?: string
-        type?: string
-        params?: Array<{ label: string; value: string }>
-        appKey?: string
-        logs?: string
-        steps?: Array<{ key: string; label: string; status: 'completed' | 'running' | 'pending' | 'failed' }>
-        files?: Array<{ path: string; name: string; is_dir?: boolean; size?: number; updated_at?: string; file_type?: string }>
-    } | null
+    details?: (UnifiedTaskDetail & { author?: string }) | null
 }
 
 import { TaskSidebar } from './task-sidebar'
@@ -41,34 +27,19 @@ import { TaskOverview } from './views/task-overview'
 import { TaskAnalysis } from './views/task-analysis'
 import { TaskResults } from './views/task-results'
 
-// Mock Data (Ideally passed from parent or fetched here)
-const MOCK_DETAILS = {
-    id: '1',
-    name: 'Electrolyte Screening Batch A',
-    status: 'running',
-    duration: '2h 15m',
-    startedAt: '2023-10-27 10:30',
-    progress: 45,
-    author: 'Dr. Reeve',
-    type: 'High-Throughput Screening',
-    params: [
-        { label: 'Temperature', value: '298 K' },
-        { label: 'Pressure', value: '1 atm' },
-        { label: 'Solvent', value: 'EC/DMC' },
-        { label: 'Salt Conc', value: '1.0 M' },
-        { label: 'Force Field', value: 'OPLS-AA' },
-        { label: 'Ensemble', value: 'NPT' },
-    ]
-}
-
 export function TaskFrame({ taskId, onBack, details }: TaskFrameProps) {
     const [activeSection, setActiveSection] = useState('overview')
-    const resolvedDetails = {
-        ...MOCK_DETAILS,
+    const resolvedDetails = useMemo(() => ({
         ...details,
         id: details?.id ?? taskId,
-        author: details?.author ?? details?.creatorName ?? MOCK_DETAILS.author,
-    }
+        name: details?.name ?? `Task ${taskId}`,
+        status: details?.status ?? 'Waiting',
+        duration: details?.duration ?? '-',
+        startedAt: details?.startedAt ?? '-',
+        type: details?.type ?? 'Task',
+        author: details?.author ?? details?.creatorName ?? '-',
+        files: details?.files ?? [],
+    }), [details, taskId])
 
     // Render Content Based on Active Section
     const renderContent = () => {
@@ -76,7 +47,7 @@ export function TaskFrame({ taskId, onBack, details }: TaskFrameProps) {
             case 'overview':
                 return <TaskOverview details={resolvedDetails} />
             case 'analysis':
-                return <TaskAnalysis type="AIMS" /> // Type would come from details
+                return <TaskAnalysis type="AIMS" />
             case 'results':
                 return <TaskResults taskId={String(resolvedDetails.id)} appKey={resolvedDetails.appKey} files={resolvedDetails.files ?? []} />
             default:

@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react'
 import { TaskFrame } from './task/task-frame'
 import { getUnifiedTaskDetail } from '@/lib/tasks/api'
-import type { ModuleId } from '@/lib/tasks/types'
+import type { ModuleId, UnifiedTaskDetail } from '@/lib/tasks/types'
 
 interface ModuleTaskDetailsProps {
     taskId: string
@@ -17,7 +17,7 @@ interface ModuleTaskDetailsProps {
  * and passing it to the purely presentational TaskFrame.
  */
 export function ModuleTaskDetails({ taskId, onBack, moduleId }: ModuleTaskDetailsProps) {
-    const [detail, setDetail] = useState<any | null>(null)
+    const [detail, setDetail] = useState<UnifiedTaskDetail | null>(null)
 
     useEffect(() => {
         let active = true

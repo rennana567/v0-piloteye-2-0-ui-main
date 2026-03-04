@@ -65,7 +65,7 @@ function mapDoeJob(item: Record<string, unknown>): UnifiedTask {
     createdAt,
     creator: 'User',
     creatorName,
-    source: 'doe',
+    source: 'app',
     raw: item,
   }
 }
@@ -105,10 +105,6 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId, taskId: string): 
     return demo ? normalizeTaskDetail(demo) : null
   }
 
-  if (moduleId !== 'uni-elf') {
-    return null
-  }
-
   const numericId = Number(taskId)
   if (!Number.isFinite(numericId) || numericId <= 0) {
     return null
@@ -119,11 +115,12 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId, taskId: string): 
     const data = (detailBody.data as Record<string, unknown> | undefined) ?? {}
     const merged = mapDoeJob({ ...data, id: numericId })
     const normalized = normalizeTaskDetail(merged)
+    const resolvedAppKey = merged.appKey || DOE_APP_KEY
 
     const [logsResult, stepsResult, filesResult] = await Promise.allSettled([
-      getDoeTaskLogs(DOE_APP_KEY, numericId),
-      getDoeTaskSteps(DOE_APP_KEY, numericId),
-      getDoeTaskFiles(DOE_APP_KEY, numericId),
+      getDoeTaskLogs(resolvedAppKey, numericId),
+      getDoeTaskSteps(resolvedAppKey, numericId),
+      getDoeTaskFiles(resolvedAppKey, numericId),
     ])
 
     const logsData =
@@ -140,6 +137,8 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId, taskId: string): 
         : {}
     return {
       ...normalized,
+      appKey: resolvedAppKey,
+      workspacePath: typeof data.workPath === 'string' ? data.workPath : undefined,
       logs: typeof logsData.text === 'string' ? logsData.text : '',
       steps: (stepsData.items ?? []).map((item) => ({
         key: String(item.key ?? ''),
@@ -157,6 +156,9 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId, taskId: string): 
         updated_at: typeof item.updated_at === 'string' ? item.updated_at : undefined,
         file_type: typeof item.file_type === 'string' ? item.file_type : undefined,
       })),
+      subtasks: Array.isArray(data.subTasks)
+        ? data.subTasks.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
+        : [],
     }
   } catch {
     return null

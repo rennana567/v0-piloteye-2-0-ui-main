@@ -2,8 +2,8 @@
 
 import React from 'react'
 import { motion } from 'framer-motion'
-import { BarChart3, Terminal, FileText, Settings, PieChart, ClipboardCheck } from 'lucide-react'
-import { Card } from '@/components/ui/card'
+import { BarChart3, PieChart, FileText } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 
 interface TaskSidebarProps {
     activeSection: string
@@ -36,13 +36,11 @@ export function TaskSidebar({ activeSection, setActiveSection }: TaskSidebarProp
                 icon={FileText}
                 label="Results"
             />
-
-
         </motion.div>
     )
 }
 
-function NavButton({ active, onClick, icon: Icon, label, indicator }: { active: boolean, onClick: () => void, icon: any, label: string, indicator?: boolean }) {
+function NavButton({ active, onClick, icon: Icon, label, indicator }: { active: boolean, onClick: () => void, icon: LucideIcon, label: string, indicator?: boolean }) {
     return (
         <button
             onClick={onClick}

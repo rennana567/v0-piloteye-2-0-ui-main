@@ -141,6 +141,13 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
     }, [activeTab])
 
     useEffect(() => {
+        const exists = tabs.some((tab) => tab.id === activeTab)
+        if (!exists) {
+            setActiveTab(tabs[0].id)
+        }
+    }, [activeTab, tabs])
+
+    useEffect(() => {
         if (typeof window === 'undefined') return
         const params = new URLSearchParams(window.location.search)
         const taskId = params.get('taskId')
@@ -163,6 +170,12 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
 
     const handleViewAsset = (assetId: string) => {
         setSelectedAssetId(assetId)
+    }
+
+    const navigateToTab = (tab: ModuleTab) => {
+        if (tabs.some((item) => item.id === tab)) {
+            setActiveTab(tab)
+        }
     }
 
     // When in Task Details view, render full-page Details
@@ -265,7 +278,7 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
                     {/* Studio Content */}
                     <div>
                         {renderStudio({
-                            navigate: (tab: ModuleTab) => {
+                                                navigate: (tab: ModuleTab) => {
                                 if (tab === 'monitor') {
                                     setGroupView('monitor')
                                 } else {
@@ -441,7 +454,7 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
                                                 setGroupView('monitor')
                                             } else {
                                                 // Navigate to a different tab entirely
-                                                setActiveTab(tab)
+                                                navigateToTab(tab)
                                             }
                                         },
                                         activeGroupId,
@@ -457,7 +470,7 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
                                                 setGroupView('studio')
                                             } else {
                                                 // Navigate to a different tab
-                                                setActiveTab(tab)
+                                                navigateToTab(tab)
                                             }
                                         },
                                         activeGroupId,
@@ -470,20 +483,15 @@ export function ModuleShell({ config, renderStudio, renderMonitor, renderAssets,
                             // If it's a "database" type tab, show Assets
                             if (currentTab?.type === 'database') {
                                 return renderAssets({
-                                    navigate: setActiveTab,
+                                    navigate: navigateToTab,
                                     activeGroupId,
                                     onViewTask: handleViewTask,
                                     onViewAsset: handleViewAsset
                                 })
                             }
 
-                            // Legacy tabs (from DEFAULT_TABS) - fallback for backwards compatibility
-                            if (activeTab === 'studio') return renderStudio({ navigate: setActiveTab, activeGroupId, onViewTask: handleViewTask, onViewAsset: handleViewAsset })
-                            if (activeTab === 'monitor') return renderMonitor({ navigate: setActiveTab, activeGroupId, onViewTask: handleViewTask, onViewAsset: handleViewAsset })
-                            if (activeTab === 'assets') return renderAssets({ navigate: setActiveTab, activeGroupId, onViewTask: handleViewTask, onViewAsset: handleViewAsset })
-
                             // Final fallback
-                            return renderMonitor({ navigate: setActiveTab, activeGroupId, onViewTask: handleViewTask, onViewAsset: handleViewAsset })
+                            return renderMonitor({ navigate: navigateToTab, activeGroupId, onViewTask: handleViewTask, onViewAsset: handleViewAsset })
                         })()}
                     </motion.div>
                 </AnimatePresence>

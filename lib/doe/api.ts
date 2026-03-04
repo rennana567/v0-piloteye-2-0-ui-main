@@ -117,6 +117,21 @@ export async function getDoeTaskFiles(
   return handleJson<Record<string, unknown>>(res)
 }
 
+export async function getDoeTaskFileContent(
+  appKey: string,
+  taskId: number,
+  path: string,
+): Promise<Record<string, unknown>> {
+  const res = await fetch(
+    `${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks/${taskId}/files/content?path=${encodeURIComponent(path)}`,
+    {
+      cache: 'no-store',
+      credentials: 'include',
+    },
+  )
+  return handleJson<Record<string, unknown>>(res)
+}
+
 export function getDoeTaskFileDownloadUrl(appKey: string, taskId: number, path: string): string {
   return `${API_BASE}/api/apps/${encodeURIComponent(appKey)}/tasks/${taskId}/files/download?path=${encodeURIComponent(path)}`
 }

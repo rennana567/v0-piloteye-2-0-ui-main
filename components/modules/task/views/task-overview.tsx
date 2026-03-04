@@ -5,7 +5,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Button } from '@/components/ui/button'
 import { Terminal, Download, FileText, CheckCircle2, Clock, Play, Box, User, Calendar, HardDrive, Folder } from 'lucide-react'
 import { motion } from 'framer-motion'
-import { getDoeTaskFileDownloadUrl } from '@/lib/doe/api'
+import { WorkspacePanel } from './workspace-panel'
 
 function humanSize(size?: number): string {
   if (!size || !Number.isFinite(size)) return '-'
@@ -19,10 +19,10 @@ export function TaskOverview({ details }: { details: any }) {
   const steps = Array.isArray(details.steps) && details.steps.length > 0
     ? details.steps
     : [
-        { key: 'submitted', label: 'Submitted', status: 'completed' },
-        { key: 'running', label: 'Running', status: 'pending' },
-        { key: 'completed', label: 'Completed', status: 'pending' },
-      ]
+      { key: 'submitted', label: 'Submitted', status: 'completed' },
+      { key: 'running', label: 'Running', status: 'pending' },
+      { key: 'completed', label: 'Completed', status: 'pending' },
+    ]
 
   const logLines = useMemo(() => {
     const text = typeof details.logs === 'string' ? details.logs : ''
@@ -34,6 +34,7 @@ export function TaskOverview({ details }: { details: any }) {
   }, [details.logs])
 
   const files = Array.isArray(details.files) ? details.files : []
+  const isRealDoeTask = Boolean(details?.appKey) && Number(details?.id) > 0
 
   const container = {
     hidden: { opacity: 0 },
@@ -48,13 +49,6 @@ export function TaskOverview({ details }: { details: any }) {
   const item = {
     hidden: { opacity: 0, y: 20 },
     show: { opacity: 1, y: 0 },
-  }
-
-  const openDownload = (path: string, isDir?: boolean) => {
-    if (isDir) return
-    if (!details.appKey || !details.id) return
-    const url = getDoeTaskFileDownloadUrl(details.appKey, Number(details.id), path)
-    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -164,50 +158,58 @@ export function TaskOverview({ details }: { details: any }) {
       </motion.div>
 
       <motion.div variants={item}>
-        <Card className="bg-background/20 backdrop-blur-md border-white/5 flex flex-col overflow-hidden">
-          <div className="p-6 border-b border-white/5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="p-2 rounded-lg bg-orange-500/10 text-orange-500">
-                <HardDrive className="h-5 w-5" />
-              </div>
-              <h3 className="font-display font-bold text-lg">Workspace Files</h3>
-            </div>
-          </div>
-
-          <div className="divide-y divide-white/5">
-            <div className="grid grid-cols-[2fr_1fr_1fr_100px] gap-4 px-6 py-3 bg-white/5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              <div>File Name</div>
-              <div>Size</div>
-              <div>Modified</div>
-              <div className="text-right">Actions</div>
-            </div>
-            {files.length === 0 ? (
-              <div className="px-6 py-5 text-sm text-muted-foreground">No files available yet.</div>
-            ) : (
-              files.slice(0, 50).map((file: any, i: number) => (
-                <div key={`${file.path}-${i}`} className="grid grid-cols-[2fr_1fr_1fr_100px] items-center gap-4 px-6 py-4 hover:bg-white/5 transition-colors">
-                  <div className="font-medium text-sm text-foreground/90 truncate flex items-center gap-2">
-                    {file.is_dir ? <Folder className="h-4 w-4 text-amber-400" /> : <FileText className="h-4 w-4 text-primary/70" />}
-                    <span>{file.name}</span>
-                  </div>
-                  <div className="text-sm font-mono text-muted-foreground">{humanSize(file.size)}</div>
-                  <div className="text-sm font-mono text-muted-foreground">{file.updated_at || '-'}</div>
-                  <div className="flex justify-end gap-2">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8"
-                      onClick={() => openDownload(file.path, file.is_dir)}
-                      disabled={Boolean(file.is_dir)}
-                    >
-                      <Download className="h-4 w-4" />
-                    </Button>
-                  </div>
+        {isRealDoeTask ? (
+          <WorkspacePanel
+            appKey={details.appKey}
+            taskId={String(details.id)}
+            workspacePath={details.workspacePath}
+            initialFiles={files}
+          />
+        ) : (
+          <Card className="bg-background/20 backdrop-blur-md border-white/5 flex flex-col overflow-hidden">
+            <div className="p-6 border-b border-white/5 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-orange-500/10 text-orange-500">
+                  <HardDrive className="h-5 w-5" />
                 </div>
-              ))
-            )}
-          </div>
-        </Card>
+                <h3 className="font-display font-bold text-lg">Workspace Files</h3>
+              </div>
+            </div>
+
+            <div className="divide-y divide-white/5">
+              <div className="grid grid-cols-[2fr_1fr_1fr_100px] gap-4 px-6 py-3 bg-white/5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                <div>File Name</div>
+                <div>Size</div>
+                <div>Modified</div>
+                <div className="text-right">Actions</div>
+              </div>
+              {files.length === 0 ? (
+                <div className="px-6 py-5 text-sm text-muted-foreground">No files available yet.</div>
+              ) : (
+                files.slice(0, 50).map((file: any, i: number) => (
+                  <div key={`${file.path}-${i}`} className="grid grid-cols-[2fr_1fr_1fr_100px] items-center gap-4 px-6 py-4 hover:bg-white/5 transition-colors">
+                    <div className="font-medium text-sm text-foreground/90 truncate flex items-center gap-2">
+                      {file.is_dir ? <Folder className="h-4 w-4 text-amber-400" /> : <FileText className="h-4 w-4 text-primary/70" />}
+                      <span>{file.name}</span>
+                    </div>
+                    <div className="text-sm font-mono text-muted-foreground">{humanSize(file.size)}</div>
+                    <div className="text-sm font-mono text-muted-foreground">{file.updated_at || '-'}</div>
+                    <div className="flex justify-end gap-2">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        disabled
+                      >
+                        <Download className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+        )}
       </motion.div>
     </motion.div>
   )

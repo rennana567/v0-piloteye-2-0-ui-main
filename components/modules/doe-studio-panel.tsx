@@ -191,7 +191,7 @@ export function DoeStudioPanel() {
   const jobs = useMemo(
     () =>
       allTasks
-        .filter((item) => item.source === 'doe' && item.taskCategory === taskCategory)
+        .filter((item) => item.source === 'app' && item.taskCategory === taskCategory)
         .map((item): Record<string, unknown> => ({ ...(item.raw ?? {}), id: Number(item.id) })),
     [allTasks, taskCategory],
   )

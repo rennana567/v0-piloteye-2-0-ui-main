@@ -1,7 +1,7 @@
 'use client'
 
-import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { ArrowRight, Search, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils'
 
 export default function OverviewPage() {
   const router = useRouter()
+  const pathname = usePathname()
   const searchParams = useSearchParams()
   const activeScenarioId = searchParams.get('scenario')
   const preferredConversationId = searchParams.get('conversation')
@@ -43,6 +44,22 @@ export default function OverviewPage() {
   const [input, setInput] = useState('')
   const [sessionCollapsed, setSessionCollapsed] = useState(false)
 
+  const updateConversationInUrl = useCallback(
+    (conversationId: string, mode: 'push' | 'replace' = 'replace') => {
+      const next = new URLSearchParams(searchParams.toString())
+      next.set('conversation', conversationId)
+      next.delete('scenario')
+      const query = next.toString()
+      const url = query ? `${pathname}?${query}` : pathname
+      if (mode === 'push') {
+        router.push(url)
+        return
+      }
+      router.replace(url)
+    },
+    [pathname, router, searchParams],
+  )
+
   useEffect(() => {
     if (error === 'AUTH_REQUIRED') {
       router.replace('/login')
@@ -53,6 +70,23 @@ export default function OverviewPage() {
     if (!activeConversationId) return
     setInput(getDraft(activeConversationId))
   }, [activeConversationId, getDraft])
+
+  useEffect(() => {
+    if (!activeConversationId) return
+    const currentConversation = searchParams.get('conversation')
+    const hasScenario = searchParams.has('scenario')
+    if (currentConversation) {
+      const conversationExists = conversations.some((item) => item.id === currentConversation)
+      if (!conversationExists) {
+        updateConversationInUrl(activeConversationId, 'replace')
+        return
+      }
+      // URL is source-of-truth during an in-flight conversation switch.
+      if (currentConversation !== activeConversationId) return
+      if (!hasScenario) return
+    }
+    updateConversationInUrl(activeConversationId, 'replace')
+  }, [activeConversationId, conversations, searchParams, updateConversationInUrl])
 
   const hasMessages = messages.length > 0
 
@@ -78,7 +112,7 @@ export default function OverviewPage() {
     return (
       <ExampleViewer
         scenario={activeScenario}
-        onBack={() => router.push('/dashboard/overview')}
+        onBack={() => router.push('/dashboard/copilot')}
       />
     )
   }
@@ -100,9 +134,11 @@ export default function OverviewPage() {
           <SessionList
             conversations={conversations}
             activeConversationId={activeConversationId}
-            onCreate={createNewConversation}
+            onCreate={() => {
+              void createNewConversation()
+            }}
             onSelect={(id) => {
-              void selectConversation(id)
+              updateConversationInUrl(id, 'push')
             }}
             onRenameConversation={(conversationId) => {
               const target = conversations.find((item) => item.id === conversationId)
@@ -190,7 +226,7 @@ export default function OverviewPage() {
                     <button
                       key={scenario.id}
                       type="button"
-                      onClick={() => router.push(`/dashboard/overview?scenario=${scenario.id}`)}
+                      onClick={() => router.push(`/dashboard/copilot?scenario=${scenario.id}`)}
                       className="relative group flex flex-col h-full overflow-hidden rounded-3xl border border-white/10 bg-white/5 dark:bg-black/5 p-6 md:p-7 text-left transition-all duration-300 hover:border-primary/20 hover:shadow-2xl hover:shadow-primary/5 hover:-translate-y-1"
                     >
                       <div

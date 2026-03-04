@@ -37,6 +37,8 @@ export function useCopilot(options: UseCopilotOptions = {}) {
 
   const abortControllerRef = useRef<AbortController | null>(null)
   const abortReasonRef = useRef<'cancelled' | 'timeout' | null>(null)
+  const initialPreferredConversationIdRef = useRef(preferredConversationId)
+  const lastAppliedPreferredConversationIdRef = useRef<string | null>(null)
 
   const activeConversation = useMemo(
     () => conversations.find((conversation) => conversation.id === activeConversationId) ?? null,
@@ -257,38 +259,63 @@ export function useCopilot(options: UseCopilotOptions = {}) {
   }, [])
 
   useEffect(() => {
+    let cancelled = false
     const bootstrap = async () => {
       try {
         const next = await refreshConversations()
+        if (cancelled) return
         const cachedId = localStorage.getItem(ACTIVE_CONVERSATION_KEY)
 
+        const firstPreferredConversationId = initialPreferredConversationIdRef.current
         const firstId =
-          preferredConversationId && next.some((item) => item.id === preferredConversationId)
-            ? preferredConversationId
+          firstPreferredConversationId && next.some((item) => item.id === firstPreferredConversationId)
+            ? firstPreferredConversationId
             : cachedId && next.some((item) => item.id === cachedId)
               ? cachedId
               : next[0]?.id
 
         if (firstId) {
+          if (cancelled) return
           await selectConversation(firstId)
         } else {
           const conversation = await createConversation()
+          if (cancelled) return
           await refreshConversations()
+          if (cancelled) return
           await selectConversation(conversation.id)
         }
       } catch (err) {
+        if (cancelled) return
         if (err instanceof ApiError && err.status === 401) {
           setError('AUTH_REQUIRED')
         } else {
           setError(err instanceof Error ? err.message : 'Bootstrap failed')
         }
       } finally {
-        setIsBootstrapping(false)
+        if (!cancelled) {
+          setIsBootstrapping(false)
+        }
       }
     }
 
-    bootstrap()
-  }, [preferredConversationId, refreshConversations, selectConversation])
+    void bootstrap()
+    return () => {
+      cancelled = true
+    }
+  }, [refreshConversations, selectConversation])
+
+  useEffect(() => {
+    if (isBootstrapping) return
+    if (!preferredConversationId) {
+      lastAppliedPreferredConversationIdRef.current = null
+      return
+    }
+    if (lastAppliedPreferredConversationIdRef.current === preferredConversationId) return
+    if (!conversations.some((item) => item.id === preferredConversationId)) return
+    lastAppliedPreferredConversationIdRef.current = preferredConversationId
+    if (preferredConversationId === activeConversationId) return
+    void selectConversation(preferredConversationId)
+  }, [activeConversationId, conversations, isBootstrapping, preferredConversationId, selectConversation])
 
   return {
     conversations,

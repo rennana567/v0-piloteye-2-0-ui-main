@@ -37,10 +37,10 @@ export default function LandingPage() {
             <Link href="#pricing" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               Pricing
             </Link>
-            <Link href="/dashboard/overview">
+            <Link href="/login">
               <Button variant="ghost" size="sm">Sign in</Button>
             </Link>
-            <Link href="/dashboard/overview">
+            <Link href="/login">
               <Button size="sm" className="shadow-lg shadow-primary/20">Get Started</Button>
             </Link>
           </div>
@@ -64,7 +64,7 @@ export default function LandingPage() {
               Next-generation electrochemical R&D collaboration platform powered by AI. Accelerate research, streamline workflows, and unlock discoveries.
             </p>
             <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <Link href="/dashboard/overview">
+              <Link href="/login">
                 <Button size="lg" className="gap-2 shadow-lg shadow-primary/25">
                   Quick Start
                   <ArrowRight className="h-4 w-4" />

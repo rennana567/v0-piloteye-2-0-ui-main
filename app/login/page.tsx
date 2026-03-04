@@ -22,7 +22,7 @@ export default function LoginPage() {
     setError(null)
     try {
       await loginWithAccessKey(value)
-      router.replace('/dashboard/overview')
+      router.replace('/dashboard/copilot')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed')
     } finally {

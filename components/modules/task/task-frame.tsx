@@ -15,10 +15,10 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { UnifiedTaskDetail } from '@/lib/tasks/types'
+import { formatTaskDateTime } from '@/lib/tasks/time-format'
 
 interface TaskFrameProps {
     taskId: string
-    onBack: () => void
     details?: (UnifiedTaskDetail & { author?: string }) | null
 }
 
@@ -27,8 +27,9 @@ import { TaskOverview } from './views/task-overview'
 import { TaskAnalysis } from './views/task-analysis'
 import { TaskResults } from './views/task-results'
 
-export function TaskFrame({ taskId, onBack, details }: TaskFrameProps) {
+export function TaskFrame({ taskId, details }: TaskFrameProps) {
     const [activeSection, setActiveSection] = useState('overview')
+    const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const resolvedDetails = useMemo(() => ({
         ...details,
         id: details?.id ?? taskId,
@@ -78,7 +79,7 @@ export function TaskFrame({ taskId, onBack, details }: TaskFrameProps) {
                             <span className="w-1 h-1 rounded-full bg-border" />
                             <span className="flex items-center gap-1.5">
                                 <Clock className="h-3 w-3" />
-                                Started {resolvedDetails.startedAt}
+                                Started {formatTaskDateTime(resolvedDetails.startedAt)}
                             </span>
                         </div>
                     </div>
@@ -101,10 +102,15 @@ export function TaskFrame({ taskId, onBack, details }: TaskFrameProps) {
             </motion.div>
 
             {/* 2. Main Layout - 2 Columns (Sidebar + Content) */}
-            <div className="flex-1 grid grid-cols-12 gap-8 min-h-0">
+            <div className={`flex-1 grid min-h-0 ${sidebarCollapsed ? 'grid-cols-[64px_minmax(0,1fr)] gap-5' : 'grid-cols-[220px_minmax(0,1fr)] gap-8'}`}>
 
                 {/* Left Column: Navigation (2 cols) */}
-                <TaskSidebar activeSection={activeSection} setActiveSection={setActiveSection} />
+                <TaskSidebar
+                    activeSection={activeSection}
+                    setActiveSection={setActiveSection}
+                    collapsed={sidebarCollapsed}
+                    onToggleCollapsed={() => setSidebarCollapsed((prev) => !prev)}
+                />
 
                 {/* Right Column: Dynamic Content (10 cols) */}
                 <motion.div
@@ -112,7 +118,7 @@ export function TaskFrame({ taskId, onBack, details }: TaskFrameProps) {
                     initial={{ opacity: 0, x: 20 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.3 }}
-                    className="col-span-10 flex flex-col min-h-[500px]"
+                    className="flex flex-col min-h-[500px]"
                 >
                     {renderContent()}
                 </motion.div>

@@ -50,6 +50,7 @@ import {
     RefreshCw
 } from "lucide-react"
 import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
+import { formatTaskDateTime } from '@/lib/tasks/time-format'
 
 type TaskStatus = 'Running' | 'Completed' | 'Failed' | 'Waiting'
 type ModuleType = 'Uni-ELF' | 'ETA' | 'Uni-AIMS'
@@ -58,6 +59,7 @@ interface Task {
     id: string
     name: string
     module: ModuleType
+    moduleId: 'uni-elf' | 'eta' | 'uni-aims'
     status: TaskStatus
     createdAt: string
     creator: string // 'Agent' | 'User'
@@ -80,6 +82,7 @@ export default function TasksPage() {
             id: item.id,
             name: item.name,
             module: item.module,
+            moduleId: item.moduleId,
             status: item.status,
             createdAt: item.createdAt,
             creator: item.creator,
@@ -87,6 +90,11 @@ export default function TasksPage() {
         })),
         [unifiedTasks],
     )
+
+    const buildTaskHref = (task: Task) => {
+        const query = new URLSearchParams({ src: 'tasks', m: task.moduleId })
+        return `/dashboard/tasks/${encodeURIComponent(task.id)}?${query.toString()}`
+    }
 
     // Filter tasks based on search and status
     const filteredTasks = tasks.filter(task => {
@@ -516,10 +524,7 @@ export default function TasksPage() {
                                         <TableCell className="font-medium">
                                             <div className="flex flex-col">
                                                 <Link
-                                                    href={`/apps/${task.module === 'Uni-ELF' ? 'uni-elf' :
-                                                        task.module === 'ETA' ? 'eta' :
-                                                            'uni-aims'
-                                                        }?taskId=${task.id}`}
+                                                    href={buildTaskHref(task)}
                                                     className="hover:underline hover:text-primary transition-colors text-base"
                                                 >
                                                     {task.name}
@@ -537,7 +542,7 @@ export default function TasksPage() {
                                             {getStatusBadge(task.status)}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {task.createdAt}
+                                            {formatTaskDateTime(task.createdAt)}
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex items-center gap-2">
@@ -562,10 +567,7 @@ export default function TasksPage() {
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem asChild>
-                                                        <Link href={`/apps/${task.module === 'Uni-ELF' ? 'uni-elf' :
-                                                                task.module === 'ETA' ? 'eta' :
-                                                                    'uni-aims'
-                                                            }?taskId=${task.id}`}>
+                                                        <Link href={buildTaskHref(task)}>
                                                             View Details
                                                         </Link>
                                                     </DropdownMenuItem>

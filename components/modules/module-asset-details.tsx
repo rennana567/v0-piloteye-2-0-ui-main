@@ -1,8 +1,7 @@
 'use client'
 
-import React, { useState } from 'react'
+import React from 'react'
 import {
-    ChevronLeft,
     User,
     Calendar,
     Tag,
@@ -61,7 +60,7 @@ const LINKED_TASKS = [
     { id: '102', name: 'High Temp Cycle - Batch 1', type: 'Cycle Life', status: 'running', createdAt: '2024-03-15', author: 'System' },
 ]
 
-export function ModuleAssetDetails({ assetId, onBack, initialAsset }: { assetId: string, onBack: () => void, initialAsset?: DataAsset }) {
+export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string, initialAsset?: DataAsset }) {
     // In a real app, you'd fetch the asset by ID here.
     // For now, we use the passed initialAsset or a mock.
 
@@ -78,8 +77,6 @@ export function ModuleAssetDetails({ assetId, onBack, initialAsset }: { assetId:
     }
 
     const files = getMockFiles(asset.id)
-    const [activeTab, setActiveTab] = useState('overview')
-
     return (
         <div className="space-y-6 animate-in fade-in duration-300">
             {/* Header */}
@@ -98,7 +95,7 @@ export function ModuleAssetDetails({ assetId, onBack, initialAsset }: { assetId:
                 </div>
             </div>
 
-            <Tabs defaultValue="overview" className="w-full" onValueChange={setActiveTab}>
+            <Tabs defaultValue="overview" className="w-full">
                 <div className="flex items-center justify-between mb-6">
                     <TabsList className="bg-white/5 border border-white/10">
                         <TabsTrigger value="overview">Overview</TabsTrigger>

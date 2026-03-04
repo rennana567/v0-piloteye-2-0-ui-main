@@ -7,8 +7,7 @@ import type { ModuleId, UnifiedTaskDetail } from '@/lib/tasks/types'
 
 interface ModuleTaskDetailsProps {
     taskId: string
-    onBack: () => void
-    moduleId: ModuleId
+    moduleId?: ModuleId | 'all'
 }
 
 /**
@@ -16,13 +15,13 @@ interface ModuleTaskDetailsProps {
  * This component is responsible for fetching data (if needed in the future)
  * and passing it to the purely presentational TaskFrame.
  */
-export function ModuleTaskDetails({ taskId, onBack, moduleId }: ModuleTaskDetailsProps) {
+export function ModuleTaskDetails({ taskId, moduleId }: ModuleTaskDetailsProps) {
     const [detail, setDetail] = useState<UnifiedTaskDetail | null>(null)
 
     useEffect(() => {
         let active = true
         const load = async () => {
-            const data = await getUnifiedTaskDetail(moduleId, taskId)
+            const data = await getUnifiedTaskDetail(moduleId ?? 'all', taskId)
             if (!active) return
             setDetail(data)
         }
@@ -42,7 +41,6 @@ export function ModuleTaskDetails({ taskId, onBack, moduleId }: ModuleTaskDetail
     return (
         <TaskFrame
             taskId={taskId}
-            onBack={onBack}
             details={detail}
         />
     )

@@ -6,6 +6,14 @@ import type { ModuleId, TaskStatus, UnifiedTask, UnifiedTaskDetail } from './typ
 export const UNIFIED_TASKS_ALL_SWR_KEY = 'tasks:unified:all'
 const DOE_APP_KEY = 'unielf-doe'
 
+function firstNonEmptyString(...values: unknown[]): string {
+  for (const value of values) {
+    if (typeof value === 'string' && value.trim()) return value.trim()
+    if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  }
+  return ''
+}
+
 function mapDoeStatus(status: unknown): TaskStatus {
   const statusCode =
     typeof status === 'number'
@@ -49,8 +57,27 @@ function mapDoeJob(item: Record<string, unknown>): UnifiedTask {
   const rawId = item.id ?? item.jobId ?? item.bohrId
   const id = String(rawId ?? '')
   const title = String(item.jobName ?? item.appTitle ?? item.subModelName ?? `Job ${id}`)
-  const creatorName = String(item.submitUserName ?? item.username ?? item.userName ?? 'Unknown')
-  const createdAt = toDateText(item.createTime ?? item.createdAt ?? item.gmtCreate ?? item.ctime)
+  const creatorName =
+    firstNonEmptyString(
+      item.creator,
+      item.submitUserName,
+      item.userName,
+      item.username,
+      item.creatorName,
+      item.createUserName,
+      item.createdBy,
+      item.ownerName,
+      item.bohriumUsername,
+    ) || 'Unknown'
+  const createdAt = toDateText(
+    item.createTime ??
+      item.createdAt ??
+      item.gmtCreate ??
+      item.ctime ??
+      item.startTime ??
+      item.submitTime ??
+      item.gmtCreateTime,
+  )
   const { module, moduleId } = inferModule(item)
   const identity = getTaskIdentity(item)
 
@@ -99,9 +126,10 @@ export async function listUnifiedTasks(moduleId: ModuleId | 'all'): Promise<Unif
   }
 }
 
-export async function getUnifiedTaskDetail(moduleId: ModuleId, taskId: string): Promise<UnifiedTaskDetail | null> {
+export async function getUnifiedTaskDetail(moduleId: ModuleId | 'all', taskId: string): Promise<UnifiedTaskDetail | null> {
   if (taskId.startsWith('demo-')) {
-    const demo = getDemoTasks(moduleId).find((item) => item.id === taskId)
+    const scoped = moduleId === 'all' ? getDemoTasks('all') : getDemoTasks(moduleId)
+    const demo = scoped.find((item) => item.id === taskId)
     return demo ? normalizeTaskDetail(demo) : null
   }
 
@@ -114,8 +142,31 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId, taskId: string): 
     const detailBody = await getDoeTaskDetail(DOE_APP_KEY, numericId)
     const data = (detailBody.data as Record<string, unknown> | undefined) ?? {}
     const merged = mapDoeJob({ ...data, id: numericId })
-    const normalized = normalizeTaskDetail(merged)
-    const resolvedAppKey = merged.appKey || DOE_APP_KEY
+    let hydrated = merged
+    const missingCreator = hydrated.creatorName === 'Unknown'
+    const missingCreatedAt = hydrated.createdAt === '-'
+
+    // Only backfill from list when detail payload lacks metadata.
+    if (missingCreator || missingCreatedAt) {
+      try {
+        const listBody = await listDoeTasks({ appKey: DOE_APP_KEY, page: 1, pageSize: 200, queryType: 'all' })
+        const items = (listBody.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? []
+        const fromListRaw = items.find((item) => String(item.id ?? item.jobId ?? item.bohrId ?? '') === String(numericId))
+        if (fromListRaw) {
+          const fromList = mapDoeJob(fromListRaw)
+          hydrated = {
+            ...hydrated,
+            creatorName: missingCreator ? fromList.creatorName : hydrated.creatorName,
+            createdAt: missingCreatedAt ? fromList.createdAt : hydrated.createdAt,
+            creator: missingCreator ? fromList.creator : hydrated.creator,
+          }
+        }
+      } catch {
+        // Keep detail payload as source of truth when list backfill is unavailable.
+      }
+    }
+    const normalized = normalizeTaskDetail(hydrated)
+    const resolvedAppKey = hydrated.appKey || DOE_APP_KEY
 
     const [logsResult, stepsResult, filesResult] = await Promise.allSettled([
       getDoeTaskLogs(resolvedAppKey, numericId),

@@ -12,7 +12,6 @@ import {
     Calendar,
     User,
     Tag,
-    ChevronLeft,
     ArrowRight
 } from 'lucide-react'
 import { motion } from 'framer-motion'
@@ -45,7 +44,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select"
-import { ModuleTab } from './module-shell'
 
 export interface DataAsset {
     id: string
@@ -64,19 +62,8 @@ const MOCK_ASSETS: DataAsset[] = [
     { id: '3', name: 'Electrolyte Formulation v2', description: 'Optimized solvent candidates', createdAt: '2024-03-08', creator: 'Reeve Ni', tags: ['Formulation', 'Design'], size: '2.5 MB', fileCount: 1 },
 ]
 
-export function ModuleAssets({ navigate, onViewAsset }: { navigate: (tab: ModuleTab) => void, onViewAsset?: (assetId: string) => void }) {
-    // Simplified: Just render list, delegation of details to parent via onViewAsset
-
-    // Fallback for independent usage or testing
-    const handleView = (asset: DataAsset) => {
-        if (onViewAsset) {
-            onViewAsset(asset.id)
-        } else {
-            console.warn('onViewAsset not provided')
-        }
-    }
-
-    return <AssetListView onView={handleView} />
+export function ModuleAssets({ onViewAsset }: { onViewAsset: (assetId: string) => void }) {
+    return <AssetListView onView={(asset) => onViewAsset(asset.id)} />
 }
 
 function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {

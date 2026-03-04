@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Terminal, Download, FileText, CheckCircle2, Clock, Play, Box, User, Calendar, HardDrive, Folder } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { WorkspacePanel } from './workspace-panel'
+import { formatTaskDateTime } from '@/lib/tasks/time-format'
 
 function humanSize(size?: number): string {
   if (!size || !Number.isFinite(size)) return '-'
@@ -15,14 +16,47 @@ function humanSize(size?: number): string {
   return `${(size / 1024 / 1024 / 1024).toFixed(1)} GB`
 }
 
+function formatDurationCompact(raw: unknown): string {
+  if (raw == null) return '-'
+
+  const toSeconds = (input: unknown): number | null => {
+    if (typeof input === 'number' && Number.isFinite(input)) return input
+    if (typeof input !== 'string') return null
+    const text = input.trim().toLowerCase()
+    if (!text) return null
+    if (/^\d+(\.\d+)?$/.test(text)) return Number(text)
+
+    const minSec = text.match(/^(\d+)\s*m(?:in)?\s*(\d+)\s*s(?:ec)?$/)
+    if (minSec) return Number(minSec[1]) * 60 + Number(minSec[2])
+    const secOnly = text.match(/^(\d+)\s*s(?:ec)?$/)
+    if (secOnly) return Number(secOnly[1])
+    const minOnly = text.match(/^(\d+)\s*m(?:in)?$/)
+    if (minOnly) return Number(minOnly[1]) * 60
+    return null
+  }
+
+  const seconds = toSeconds(raw)
+  if (seconds == null || seconds < 0) return typeof raw === 'string' ? raw : '-'
+
+  const rounded = Math.floor(seconds)
+  const mins = Math.floor(rounded / 60)
+  const secs = rounded % 60
+  if (mins <= 0) return `${secs}s`
+  return `${mins}min ${secs}s`
+}
+
 export function TaskOverview({ details }: { details: any }) {
-  const steps = Array.isArray(details.steps) && details.steps.length > 0
-    ? details.steps
-    : [
-      { key: 'submitted', label: 'Submitted', status: 'completed' },
-      { key: 'running', label: 'Running', status: 'pending' },
-      { key: 'completed', label: 'Completed', status: 'pending' },
-    ]
+  const steps = useMemo(
+    () =>
+      Array.isArray(details.steps) && details.steps.length > 0
+        ? details.steps
+        : [
+            { key: 'submitted', label: 'Submitted', status: 'completed' },
+            { key: 'running', label: 'Running', status: 'pending' },
+            { key: 'completed', label: 'Completed', status: 'pending' },
+          ],
+    [details.steps],
+  )
 
   const logLines = useMemo(() => {
     const text = typeof details.logs === 'string' ? details.logs : ''
@@ -35,6 +69,20 @@ export function TaskOverview({ details }: { details: any }) {
 
   const files = Array.isArray(details.files) ? details.files : []
   const isRealDoeTask = Boolean(details?.appKey) && Number(details?.id) > 0
+  const displayCreatedAt = useMemo(() => formatTaskDateTime(details.startedAt), [details.startedAt])
+  const displayDuration = useMemo(() => formatDurationCompact(details.duration), [details.duration])
+  const progressPercent = useMemo(() => {
+    if (typeof details.progress === 'number' && Number.isFinite(details.progress)) {
+      const normalized = details.progress <= 1 ? details.progress * 100 : details.progress
+      return Math.max(0, Math.min(100, Math.round(normalized)))
+    }
+    const total = steps.length || 1
+    const completed = steps.filter((step: any) => step.status === 'completed').length
+    const running = steps.some((step: any) => step.status === 'running')
+    const base = (completed / total) * 100
+    const inferred = running ? Math.min(95, base + 15) : base
+    return Math.max(0, Math.min(100, Math.round(inferred)))
+  }, [details.progress, steps])
 
   const container = {
     hidden: { opacity: 0 },
@@ -81,13 +129,13 @@ export function TaskOverview({ details }: { details: any }) {
               <div className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
                 <Calendar className="h-3.5 w-3.5" /> Created At
               </div>
-              <div className="font-mono text-base">{details.startedAt}</div>
+              <div className="font-medium text-base">{displayCreatedAt}</div>
             </div>
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-xs text-muted-foreground uppercase tracking-wider">
                 <Clock className="h-3.5 w-3.5" /> Duration
               </div>
-              <div className="font-mono text-base">{details.duration}</div>
+              <div className="font-medium text-base">{displayDuration}</div>
             </div>
           </div>
         </Card>
@@ -95,37 +143,44 @@ export function TaskOverview({ details }: { details: any }) {
 
       <motion.div variants={item}>
         <Card className="bg-background/20 backdrop-blur-md border-white/5 p-8 relative overflow-hidden">
-          <div className="flex items-center gap-3 mb-10">
-            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500">
-              <Play className="h-5 w-5" />
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500">
+                <Play className="h-5 w-5" />
+              </div>
+              <h3 className="font-display font-bold text-lg">Task Progress</h3>
             </div>
-            <h3 className="font-display font-bold text-lg">Task Progress</h3>
+            <Badge variant="outline" className="font-mono text-xs bg-background/70">
+              {progressPercent}%
+            </Badge>
           </div>
 
-          <div className="relative flex items-center justify-between w-full px-8">
-            <div className="absolute left-0 top-[15px] w-full h-0.5 bg-white/10 z-0" />
-
+          <div className="flex flex-wrap items-center gap-2 md:gap-3">
             {steps.map((step: any, i: number) => {
               const isCompleted = step.status === 'completed'
               const isRunning = step.status === 'running'
               const isFailed = step.status === 'failed'
+
               return (
-                <div key={step.key || i} className="relative z-10 flex flex-col items-center gap-4 min-w-[80px]">
+                <React.Fragment key={step.key || i}>
                   <div
                     className={`
-                      w-8 h-8 rounded-full flex items-center justify-center border transition-all duration-300 relative
-                      ${isCompleted ? 'bg-primary border-primary text-primary-foreground' : ''}
-                      ${isRunning ? 'bg-background border-primary text-primary ring-4 ring-primary/10' : ''}
-                      ${isFailed ? 'bg-red-500/10 border-red-500 text-red-500' : ''}
-                      ${!isCompleted && !isRunning && !isFailed ? 'bg-background border-white/10 text-muted-foreground' : ''}
+                      inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium
+                      ${isCompleted ? 'border-emerald-300 bg-emerald-50/60 text-emerald-700' : ''}
+                      ${isRunning ? 'border-blue-300 bg-blue-50/70 text-blue-700' : ''}
+                      ${isFailed ? 'border-red-300 bg-red-50/70 text-red-700' : ''}
+                      ${!isCompleted && !isRunning && !isFailed ? 'border-border/60 bg-background/70 text-muted-foreground' : ''}
                     `}
                   >
-                    {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : <span className="text-xs font-mono">{i + 1}</span>}
+                    {isCompleted ? (
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                    ) : (
+                      <span className={`h-2 w-2 rounded-full ${isRunning ? 'bg-blue-500 animate-pulse' : isFailed ? 'bg-red-500' : 'bg-muted-foreground/50'}`} />
+                    )}
+                    <span className="whitespace-nowrap">{step.label}</span>
                   </div>
-                  <span className={`text-xs font-medium text-center ${isCompleted || isRunning ? 'text-foreground' : 'text-muted-foreground'}`}>
-                    {step.label}
-                  </span>
-                </div>
+                  {i < steps.length - 1 ? <span className="text-muted-foreground/50 text-xs">→</span> : null}
+                </React.Fragment>
               )
             })}
           </div>

@@ -5,6 +5,14 @@ import { SubmissionSchema } from './submission/schema-types'
 import { ModuleSubmissionFrame } from './submission/submission-frame'
 import { StudioFunction } from './module-studio'
 import { DoeStudioPanel } from './doe-studio-panel'
+import {
+    ElectrolyteSimulationPanel,
+    FormulationPropertyPanel,
+    MolecularGenerationPanel,
+    MolecularPropertyPanel,
+    MolecularRedoxPanel,
+    UniElfUnavailablePanel,
+} from './uni-elf'
 
 // --- SAMPLE SCHEMA FRAMEWORK ---
 // In a real app, this would be fetched based on the function ID
@@ -73,12 +81,18 @@ interface ModuleStudioSubmissionProps {
 }
 
 export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioSubmissionProps) {
-    if (targetFunction?.id === 'doe-mod') {
-        return (
-            <div className="relative h-full">
-                <DoeStudioPanel />
-            </div>
-        )
+    const panelMap: Record<string, React.ReactNode> = {
+        'mol-gen': <MolecularGenerationPanel />,
+        'doe-mod': <DoeStudioPanel />,
+        redox: <MolecularRedoxPanel />,
+        'elec-sim': <ElectrolyteSimulationPanel />,
+        'mol-prop': <MolecularPropertyPanel />,
+        'form-prop': <FormulationPropertyPanel />,
+        qsar: <UniElfUnavailablePanel />,
+    }
+
+    if (targetFunction?.id && panelMap[targetFunction.id]) {
+        return <div className="relative h-full">{panelMap[targetFunction.id]}</div>
     }
 
     // Construct a dynamic schema based on the selected function

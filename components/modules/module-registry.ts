@@ -53,10 +53,10 @@ const UNI_ELF: ModuleDefinition = {
       description: 'Comprehensive electrolyte design and simulation tools.',
       icon: FlaskConical,
       items: [
-        { id: 'mol-gen', name: 'Molecular Generation', description: 'Generate novel candidate molecules.', icon: Wand2, isNew: true },
-        { id: 'doe-mod', name: 'DoE Module', description: 'Design of Experiments for electrolyte optimization.', icon: Table },
-        { id: 'redox', name: 'Molecular Redox Calculation', description: 'Calculate HOMO/LUMO and oxidation potentials.', icon: Zap },
-        { id: 'elec-sim', name: 'Electrolyte Simulation', description: 'Simulate bulk electrolyte behavior.', icon: Atom },
+        { id: 'mol-gen', name: 'Group1.1 · Molecular Generation', description: 'Generate novel candidate molecules.', icon: Wand2, isNew: true },
+        { id: 'doe-mod', name: 'Group1.2 · DoE Module', description: 'Design of Experiments for electrolyte optimization.', icon: Table },
+        { id: 'redox', name: 'Group1.3 · Molecular Redox Calculation', description: 'Calculate HOMO/LUMO and oxidation potentials.', icon: Zap },
+        { id: 'elec-sim', name: 'Group1.4 · Electrolyte Simulation', description: 'Simulate bulk electrolyte behavior.', icon: Atom },
       ],
     },
     {
@@ -65,9 +65,9 @@ const UNI_ELF: ModuleDefinition = {
       description: 'Advanced property prediction and modeling.',
       icon: BrainCircuit,
       items: [
-        { id: 'mol-prop', name: 'Molecular Property Prediction', description: 'Predict physiochemical properties.', icon: Microscope },
-        { id: 'form-prop', name: 'Formulation Property Prediction', description: 'Predict complex formulation outcomes.', icon: Layers },
-        { id: 'qsar', name: 'UniELF-QSAR', description: 'DoE, Finetune, Inference, & Scoring.', icon: Calculator },
+        { id: 'mol-prop', name: 'Group2.1 · Molecular Property Prediction', description: 'Predict physiochemical properties.', icon: Microscope },
+        { id: 'form-prop', name: 'Group2.2 · Formulation Property Prediction', description: 'Predict complex formulation outcomes.', icon: Layers },
+        { id: 'qsar', name: 'Group2.3 · UniELF-QSAR', description: 'DoE, Finetune, Inference, & Scoring.', icon: Calculator },
       ],
     },
   ],

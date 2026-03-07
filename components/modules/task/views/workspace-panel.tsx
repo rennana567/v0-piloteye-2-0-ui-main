@@ -3,7 +3,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Download, Eye, FileText, Folder, ChevronRight, FolderOpen } from 'lucide-react'
-import { getDoeTaskFileContent, getDoeTaskFiles, getDoeTaskFileDownloadUrl } from '@/lib/doe/api'
+import { getUniElfTaskFileContent, getUniElfTaskFiles, getUniElfTaskFileDownloadUrl } from '@/lib/uni-elf/api'
 
 interface WorkspaceFileItem {
   path: string
@@ -61,7 +61,7 @@ export function WorkspacePanel({ appKey, taskId, workspacePath, initialFiles = [
   useEffect(() => {
     if (!canLoad) return
     setLoadingFiles(true)
-    void getDoeTaskFiles(String(appKey), numericTaskId, remoteTarget)
+    void getUniElfTaskFiles(numericTaskId, remoteTarget)
       .then((res) => {
         const items = ((res.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? [])
           .map((item) => ({
@@ -96,11 +96,11 @@ export function WorkspacePanel({ appKey, taskId, workspacePath, initialFiles = [
     setPreviewImageUrl('')
     const ext = activeFile.name.split('.').pop()?.toLowerCase() ?? ''
     if (IMAGE_EXTENSIONS.has(ext)) {
-      setPreviewImageUrl(getDoeTaskFileDownloadUrl(String(appKey), numericTaskId, activeFile.path))
+      setPreviewImageUrl(getUniElfTaskFileDownloadUrl(numericTaskId, activeFile.path))
       setPreviewLoading(false)
       return
     }
-    void getDoeTaskFileContent(String(appKey), numericTaskId, activeFile.path)
+    void getUniElfTaskFileContent(numericTaskId, activeFile.path)
       .then((res) => {
         const text = String(((res.data as { text?: unknown } | undefined)?.text ?? ''))
         setPreviewText(text)
@@ -127,7 +127,7 @@ export function WorkspacePanel({ appKey, taskId, workspacePath, initialFiles = [
 
   const openDownload = (file: WorkspaceFileItem) => {
     if (file.is_dir || !canLoad) return
-    const url = getDoeTaskFileDownloadUrl(String(appKey), numericTaskId, file.path)
+    const url = getUniElfTaskFileDownloadUrl(numericTaskId, file.path)
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 

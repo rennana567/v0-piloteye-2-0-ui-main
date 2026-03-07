@@ -79,55 +79,28 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
                     whileHover={{ transition: { duration: 0.2 } }}
                     whileTap={{ scale: 0.99 }}
                     onClick={() => navigate('studio')}
-                    className="group relative flex-1 min-h-[160px] p-6 rounded-2xl border-2 border-dashed border-primary/20 hover:border-primary/50 bg-primary/5 hover:bg-primary/10 transition-colors duration-200 flex flex-col justify-between text-left overflow-hidden"
+                    className="group relative flex-1 min-h-[90px] p-5 rounded-2xl border-2 border-dashed border-primary/20 hover:border-primary/50 bg-primary/5 hover:bg-primary/10 transition-colors duration-200 flex flex-col justify-between text-left overflow-hidden"
                 >
-                    <div className="relative z-10">
-                        <div className="space-y-2 max-w-[80%]">
-                            <h3 className="text-xl font-bold font-display">Create New Task</h3>
-                            <p className="text-muted-foreground text-sm max-w-sm leading-relaxed">
+                    <div className="relative z-10 flex items-center justify-between w-full h-full">
+                        <div className="space-y-1.5 max-w-[80%]">
+                            <h3 className="text-lg font-bold font-display flex items-center gap-2">
+                                <span className="p-1.5 rounded-lg bg-primary/10 text-primary">
+                                    <Plus className="h-4 w-4" />
+                                </span>
+                                Create New Task
+                            </h3>
+                            <p className="text-muted-foreground text-sm leading-relaxed">
                                 Configure a new simulation, analysis, or design task using the studio tools.
                             </p>
                         </div>
-                    </div>
-
-                    <div className="absolute right-6 top-1/2 -translate-y-1/2 p-3 rounded-2xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground group-hover:scale-110 group-hover:rotate-90 transition-all duration-500 shadow-sm z-20">
-                        <Plus className="h-6 w-6" />
-                    </div>
-
-                    <div className="relative z-10 mt-auto pt-4 flex items-center gap-2 text-sm font-bold text-primary transition-transform duration-300 group-hover:translate-x-2">
-                        Enter Studio <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        <div className="relative z-10 flex items-center gap-2 text-sm font-bold text-primary transition-transform duration-300 group-hover:translate-x-2">
+                            Enter Studio <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        </div>
                     </div>
 
                     {/* Decorative Background Blur */}
                     <div className="absolute -right-12 -bottom-12 w-48 h-48 bg-primary/5 rounded-full blur-3xl group-hover:bg-primary/10 transition-colors duration-500" />
                 </motion.button>
-
-                {/* KPI Cards (Optional Stats) */}
-                <motion.div
-                    initial={{ opacity: 0, filter: 'blur(4px)' }}
-                    animate={{ opacity: 1, filter: 'blur(0px)' }}
-                    transition={{ duration: 0.5, delay: 0.1 }}
-                    className="flex-1 grid grid-cols-2 gap-4"
-                >
-                    <Card className="p-6 bg-white/5 border-white/10 backdrop-blur-sm flex flex-col justify-between hover:bg-white/10 transition-colors duration-300">
-                        <div className="flex justify-between items-start">
-                            <div className="p-2 rounded-lg bg-green-500/10 text-green-500">
-                                <CheckCircle2 className="h-5 w-5" />
-                            </div>
-                            <span className="text-4xl font-mono font-bold">{stats.completed}</span>
-                        </div>
-                        <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Completed Today</p>
-                    </Card>
-                    <Card className="p-6 bg-white/5 border-white/10 backdrop-blur-sm flex flex-col justify-between hover:bg-white/10 transition-colors duration-300">
-                        <div className="flex justify-between items-start">
-                            <div className="p-2 rounded-lg bg-blue-500/10 text-blue-500">
-                                <Play className="h-5 w-5 fill-current" />
-                            </div>
-                            <span className="text-4xl font-mono font-bold">{stats.running}</span>
-                        </div>
-                        <p className="text-sm text-muted-foreground font-medium uppercase tracking-wider">Running Now</p>
-                    </Card>
-                </motion.div>
             </div>
 
             {/* 2. Task List */}

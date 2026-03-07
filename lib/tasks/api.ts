@@ -1,10 +1,17 @@
-import { getDoeTaskDetail, getDoeTaskFiles, getDoeTaskLogs, getDoeTaskSteps, listDoeTasks } from '@/lib/doe/api'
+import {
+  getUniElfTaskDetail,
+  getUniElfTaskFiles,
+  getUniElfTaskLogs,
+  getUniElfTaskSteps,
+  listUniElfTasks,
+  UNI_ELF_APP_KEY,
+} from '@/lib/uni-elf/api'
 import { getDemoTasks } from './demo'
 import { getTaskIdentity, inferModule, inferTaskCategory } from './visibility'
 import type { ModuleId, TaskStatus, UnifiedTask, UnifiedTaskDetail } from './types'
+import { getUniElfTaskType, getUniElfModuleLabel } from '@/components/modules/uni-elf/module-meta'
 
 export const UNIFIED_TASKS_ALL_SWR_KEY = 'tasks:unified:all'
-const DOE_APP_KEY = 'unielf-doe'
 
 function firstNonEmptyString(...values: unknown[]): string {
   for (const value of values) {
@@ -87,7 +94,7 @@ function mapDoeJob(item: Record<string, unknown>): UnifiedTask {
     module,
     moduleId,
     taskCategory: inferTaskCategory(item),
-    appKey: identity.appKey || DOE_APP_KEY,
+    appKey: identity.appKey || UNI_ELF_APP_KEY,
     status: mapDoeStatus(item.webStatus ?? item.status ?? item.statusEn ?? item.stateEn),
     createdAt,
     creator: 'User',
@@ -104,9 +111,10 @@ function normalizeTaskDetail(task: UnifiedTask): UnifiedTaskDetail {
     startedAt: task.createdAt,
     duration: String(raw.spendTime ?? raw.duration ?? '-'),
     progress: typeof raw.progress === 'number' ? raw.progress : undefined,
-    type: String(raw.subModelName ?? raw.appTitle ?? 'DoE'),
+    type: getUniElfTaskType(typeof raw.moduleId === 'string' ? raw.moduleId : undefined, String(raw.subModelName ?? raw.appTitle ?? 'Uni-ELF')),
     params: [
-      { label: 'App', value: String(raw.appKey ?? raw.appTitle ?? 'unielf-doe') },
+      { label: 'App', value: String(raw.appKey ?? raw.appTitle ?? UNI_ELF_APP_KEY) },
+      { label: 'Module', value: getUniElfModuleLabel(typeof raw.moduleId === 'string' ? raw.moduleId : undefined) },
       { label: 'Sub Model', value: String(raw.subModelName ?? '-') },
       { label: 'Project', value: String(raw.projectId ?? raw.project_id ?? '-') },
       { label: 'Job ID', value: task.id },
@@ -117,7 +125,7 @@ function normalizeTaskDetail(task: UnifiedTask): UnifiedTaskDetail {
 export async function listUnifiedTasks(moduleId: ModuleId | 'all'): Promise<UnifiedTask[]> {
   const demoTasks = getDemoTasks(moduleId)
   try {
-    const body = await listDoeTasks({ appKey: DOE_APP_KEY, page: 1, pageSize: 200, queryType: 'all' })
+    const body = await listUniElfTasks({ page: 1, pageSize: 200, queryType: 'all' })
     const items = (body.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? []
     const realTasks = items.map(mapDoeJob).filter((item) => moduleId === 'all' || item.moduleId === moduleId)
     return [...realTasks, ...demoTasks]
@@ -139,7 +147,7 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId | 'all', taskId: s
   }
 
   try {
-    const detailBody = await getDoeTaskDetail(DOE_APP_KEY, numericId)
+    const detailBody = await getUniElfTaskDetail(numericId)
     const data = (detailBody.data as Record<string, unknown> | undefined) ?? {}
     const merged = mapDoeJob({ ...data, id: numericId })
     let hydrated = merged
@@ -149,7 +157,7 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId | 'all', taskId: s
     // Only backfill from list when detail payload lacks metadata.
     if (missingCreator || missingCreatedAt) {
       try {
-        const listBody = await listDoeTasks({ appKey: DOE_APP_KEY, page: 1, pageSize: 200, queryType: 'all' })
+        const listBody = await listUniElfTasks({ page: 1, pageSize: 200, queryType: 'all' })
         const items = (listBody.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? []
         const fromListRaw = items.find((item) => String(item.id ?? item.jobId ?? item.bohrId ?? '') === String(numericId))
         if (fromListRaw) {
@@ -166,12 +174,12 @@ export async function getUnifiedTaskDetail(moduleId: ModuleId | 'all', taskId: s
       }
     }
     const normalized = normalizeTaskDetail(hydrated)
-    const resolvedAppKey = hydrated.appKey || DOE_APP_KEY
+    const resolvedAppKey = hydrated.appKey || UNI_ELF_APP_KEY
 
     const [logsResult, stepsResult, filesResult] = await Promise.allSettled([
-      getDoeTaskLogs(resolvedAppKey, numericId),
-      getDoeTaskSteps(resolvedAppKey, numericId),
-      getDoeTaskFiles(resolvedAppKey, numericId),
+      getUniElfTaskLogs(numericId),
+      getUniElfTaskSteps(numericId),
+      getUniElfTaskFiles(numericId),
     ])
 
     const logsData =

@@ -93,8 +93,19 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
                                 Configure a new simulation, analysis, or design task using the studio tools.
                             </p>
                         </div>
-                        <div className="relative z-10 flex items-center gap-2 text-sm font-bold text-primary transition-transform duration-300 group-hover:translate-x-2">
-                            Enter Studio <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                        <div
+                            className="
+                                relative z-10 inline-flex shrink-0 items-center gap-2 self-center rounded-full
+                                border border-primary/20 bg-white/80 px-4 py-2 text-sm font-semibold text-primary
+                                shadow-[0_8px_24px_-16px_rgba(37,99,235,0.55)] backdrop-blur-sm
+                                transition-all duration-200
+                                group-hover:border-primary/40 group-hover:bg-primary group-hover:text-primary-foreground group-hover:shadow-[0_12px_28px_-14px_rgba(37,99,235,0.45)]
+                                group-active:scale-[0.98]
+                                group-focus-visible:ring-2 group-focus-visible:ring-primary/30
+                            "
+                        >
+                            <span>Enter Studio</span>
+                            <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                         </div>
                     </div>
 

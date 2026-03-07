@@ -32,7 +32,6 @@ export function MolecularRedoxPanel() {
 
   return (
     <UniElfPanelShell
-      moduleLabel="分子氧化还原性质计算"
       title="Molecular Redox Calculation"
       description="Provide named molecules with SMILES, charge, and multiplicity to launch the hidden Bohrium QM workflow without exposing executor routing details."
       projectId={projectId}

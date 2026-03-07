@@ -21,6 +21,13 @@ import { Trash2 } from 'lucide-react'
 import { submitUniElfTask, type UniElfProjectItem, listUniElfProjects } from '@/lib/uni-elf'
 import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
 import { cn } from '@/lib/utils'
+import {
+  UNI_ELF_INPUT_CLASS,
+  WorkbenchNotice,
+  WorkbenchOptionGroup,
+  WorkbenchSection,
+  WorkbenchTableFrame,
+} from '../components/workbench'
 
 type DesignMethod = 'extreme_vertices' | 'simplex_centroid' | 'simplex_lattice' | 'sobol_maximin'
 type ConstraintType = 'bounds' | 'equality' | 'inequality'
@@ -463,8 +470,7 @@ export function DoePanel() {
     await executeSubmit(payloadContext)
   }
 
-  const blockCardClass = 'rounded-2xl border border-slate-200/80 bg-white/95 p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
-  const inputBaseClass = 'h-10 rounded-lg border-slate-300/90 bg-white px-3 text-sm shadow-none focus-visible:ring-2 focus-visible:ring-blue-200'
+  const inputBaseClass = UNI_ELF_INPUT_CLASS
 
   return (
     <>
@@ -474,15 +480,11 @@ export function DoePanel() {
           <p className="text-lg leading-relaxed text-slate-600">Design experiments quickly.</p>
         </div>
 
-        {error ? (
-          <div className="rounded-xl border border-red-200/90 bg-red-50/80 px-3.5 py-2.5 text-sm text-red-700 shadow-sm">
-            {error}
-          </div>
-        ) : null}
+        {error ? <WorkbenchNotice tone="danger" className="px-3.5 py-2.5 text-sm">{error}</WorkbenchNotice> : null}
 
         <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/40 p-5 shadow-sm">
           <div className="space-y-4">
-            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <WorkbenchSection className="p-3">
               <label className="space-y-1 text-sm block">
                 <span className="font-medium text-slate-600">design_method</span>
                 <Select
@@ -500,16 +502,16 @@ export function DoePanel() {
                   </SelectContent>
                 </Select>
               </label>
-            </div>
+            </WorkbenchSection>
 
-            <div className="rounded-xl border border-blue-200/80 bg-blue-50/70 px-3 py-2 text-xs text-blue-900/90 shadow-sm">
+            <WorkbenchNotice>
               <span className="font-medium">{METHOD_LABEL[designMethod]}</span>: {methodHint}
-            </div>
+            </WorkbenchNotice>
           </div>
 
-          <div className={`${blockCardClass} space-y-3`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold tracking-tight text-slate-900">Component Info</h3>
+          <WorkbenchSection
+            title="Component Info"
+            actions={(
               <Button
                 size="sm"
                 variant="outline"
@@ -519,8 +521,9 @@ export function DoePanel() {
               >
                 Add Component
               </Button>
-            </div>
-            <div className="space-y-2.5">
+            )}
+            bodyClassName="space-y-2.5"
+          >
               {components.map((component, index) => (
                 <div key={component.id} className="grid grid-cols-1 md:grid-cols-[140px_1fr_40px] gap-2.5 items-center">
                   <div className="space-y-1">
@@ -572,12 +575,11 @@ export function DoePanel() {
                   </Button>
                 </div>
               ))}
-            </div>
-          </div>
+          </WorkbenchSection>
 
-          <div className={`${blockCardClass} space-y-3`}>
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold tracking-tight text-slate-900">Constraints</h3>
+          <WorkbenchSection
+            title="Constraints"
+            actions={(
               <Button
                 size="sm"
                 variant="outline"
@@ -587,11 +589,12 @@ export function DoePanel() {
               >
                 Add Constraint
               </Button>
-            </div>
+            )}
+          >
             {constraints.length === 0 ? (
               <p className="text-xs text-muted-foreground">No constraints configured.</p>
             ) : (
-              <div className="max-h-[440px] overflow-auto rounded-xl border border-slate-200/90 bg-white">
+              <WorkbenchTableFrame>
                 <table
                   className="w-full min-w-full border-collapse bg-background text-sm"
                   style={{ minWidth: `${constraintTableMinWidth}px` }}
@@ -709,12 +712,11 @@ export function DoePanel() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </WorkbenchTableFrame>
             )}
-          </div>
+          </WorkbenchSection>
 
-          <div className={`${blockCardClass} space-y-4`}>
-            <h3 className="text-sm font-semibold tracking-tight text-slate-900">Algorithm Params</h3>
+          <WorkbenchSection title="Algorithm Params">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {(designMethod === 'extreme_vertices' || designMethod === 'simplex_lattice') ? (
                 <label className="block space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 text-sm">
@@ -756,8 +758,7 @@ export function DoePanel() {
             </div>
 
             {designMethod === 'extreme_vertices' ? (
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
-                <p className="mb-2 text-sm font-medium text-slate-700">extra options</p>
+              <WorkbenchOptionGroup title="extra options" className="mt-4">
                 <div className="flex flex-wrap items-center gap-6 text-sm">
                   <label className="flex items-center gap-2 text-slate-700">
                     <input className="h-4 w-4 rounded border-slate-300" type="checkbox" checked={centerPoints} onChange={(e) => setCenterPoints(e.target.checked)} />
@@ -768,11 +769,11 @@ export function DoePanel() {
                     axial_points
                   </label>
                 </div>
-              </div>
+              </WorkbenchOptionGroup>
             ) : null}
-          </div>
+          </WorkbenchSection>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <WorkbenchSection className="p-3">
             <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <label className="space-y-1 text-sm block md:min-w-[380px]">
                 <span className="font-medium text-slate-600">project_id</span>
@@ -807,7 +808,7 @@ export function DoePanel() {
                 {submitLoading ? 'Submitting...' : 'Submit Job'}
               </Button>
             </div>
-          </div>
+          </WorkbenchSection>
         </section>
 
       </div>

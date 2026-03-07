@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 
 import { JsonEditor, PanelField, PanelTextInput, UniElfPanelShell } from '../components/panel-shell'
+import { WorkbenchOptionGroup } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
 import { parseJsonObject } from '../utils'
 
@@ -43,7 +44,6 @@ export function ElectrolyteSimulationPanel() {
 
   return (
     <UniElfPanelShell
-      moduleLabel="电解液物性模拟"
       title="Electrolyte Property Simulation"
       description="Compose the molecular recipe, solvent/solute templates, and analysis toggles to launch the MD-based electrolyte simulation workflow."
       projectId={projectId}
@@ -59,7 +59,7 @@ export function ElectrolyteSimulationPanel() {
         <PanelField label="Temperature (K)">
           <PanelTextInput value={temperature} onChange={(event) => setTemperature(event.target.value)} />
         </PanelField>
-        <div className="grid gap-3 rounded-2xl border border-white/10 bg-background/40 p-4">
+        <WorkbenchOptionGroup>
           <label className="flex items-center gap-3 text-sm">
             <Checkbox checked={diffusion} onCheckedChange={(checked) => setDiffusion(Boolean(checked))} />
             <span>Enable diffusion analysis</span>
@@ -72,7 +72,7 @@ export function ElectrolyteSimulationPanel() {
             <Checkbox checked={conductivityCalc} onCheckedChange={(checked) => setConductivityCalc(Boolean(checked))} />
             <span>Enable conductivity analysis</span>
           </label>
-        </div>
+        </WorkbenchOptionGroup>
         <JsonEditor label="Molecular Type Number" value={molecularTypeNumber} onChange={setMolecularTypeNumber} />
         <JsonEditor label="Recipe List" value={recipeList} onChange={setRecipeList} />
         <JsonEditor label="Solvent Templates" value={solventsDefault} onChange={setSolventsDefault} />

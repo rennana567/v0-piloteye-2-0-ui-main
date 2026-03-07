@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
-import { JsonEditor, PanelField, PanelTextInput, UniElfPanelShell } from '../components/panel-shell'
+import { JsonEditor, PanelField, PanelTextInput, UNI_ELF_INPUT_CLASS, UniElfPanelShell } from '../components/panel-shell'
+import { WorkbenchOptionGroup } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
 import { parseJsonObject } from '../utils'
 
@@ -41,7 +42,6 @@ export function FormulationPropertyPanel() {
 
   return (
     <UniElfPanelShell
-      moduleLabel="配方性质预测"
       title="Formulation Property Prediction"
       description="Model conductivity or coulombic efficiency from formulation recipes. Switch between molar ratio, molar percent, and molality-mass ratio payloads without leaving the Piloteye workspace."
       projectId={projectId}
@@ -56,10 +56,10 @@ export function FormulationPropertyPanel() {
       <div className="grid gap-6 lg:grid-cols-2">
         <PanelField label="Recipe Type">
           <Select value={recipeType} onValueChange={setRecipeType}>
-            <SelectTrigger className="h-11 rounded-xl border-white/10 bg-background/60">
+            <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className="rounded-xl border-slate-200">
               <SelectItem value="molality_mass_ratio">Molality / Mass Ratio</SelectItem>
               <SelectItem value="mol_ratio">Molar Ratio</SelectItem>
               <SelectItem value="mol_percent">Molar Percent</SelectItem>
@@ -69,7 +69,7 @@ export function FormulationPropertyPanel() {
         <PanelField label="Temperature (℃)">
           <PanelTextInput value={temperature} onChange={(event) => setTemperature(event.target.value)} />
         </PanelField>
-        <div className="grid gap-3 rounded-2xl border border-white/10 bg-background/40 p-4">
+        <WorkbenchOptionGroup>
           <label className="flex items-center gap-3 text-sm">
             <Checkbox checked={conductivity} onCheckedChange={(checked) => setConductivity(Boolean(checked))} />
             <span>Predict conductivity</span>
@@ -78,7 +78,7 @@ export function FormulationPropertyPanel() {
             <Checkbox checked={coulombEfficiency} onCheckedChange={(checked) => setCoulombEfficiency(Boolean(checked))} />
             <span>Predict coulomb efficiency</span>
           </label>
-        </div>
+        </WorkbenchOptionGroup>
         <div />
         <JsonEditor label="Recipe Payload" value={recipeJson} onChange={setRecipeJson} />
         <JsonEditor label="Solute Templates" value={solutesTemplate} onChange={setSolutesTemplate} />

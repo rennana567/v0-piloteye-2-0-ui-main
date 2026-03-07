@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 
 import { TagTextarea, UniElfPanelShell } from '../components/panel-shell'
+import { WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
 import { parseMoleculeTable } from '../utils'
 
@@ -39,7 +40,6 @@ export function MolecularPropertyPanel() {
 
   return (
     <UniElfPanelShell
-      moduleLabel="分子物性预测"
       title="Molecular Property Prediction"
       description="Paste a simple molecule table and select the property heads you want Uni-Mol to evaluate. The backend will generate and upload the temporary dataset automatically."
       projectId={projectId}
@@ -59,8 +59,7 @@ export function MolecularPropertyPanel() {
           onChange={setMoleculeTable}
           description="One molecule per line: name,smiles."
         />
-        <div className="rounded-2xl border border-white/10 bg-background/40 p-4">
-          <div className="mb-3 text-sm font-medium text-foreground">Property Heads</div>
+        <WorkbenchSection title="Property Heads">
           <div className="grid gap-3">
             {PROPERTY_OPTIONS.map((item) => (
               <label key={item.key} className="flex items-center gap-3 text-sm">
@@ -69,7 +68,7 @@ export function MolecularPropertyPanel() {
               </label>
             ))}
           </div>
-        </div>
+        </WorkbenchSection>
       </div>
     </UniElfPanelShell>
   )

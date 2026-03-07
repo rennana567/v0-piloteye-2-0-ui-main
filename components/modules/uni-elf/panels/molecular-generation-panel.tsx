@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 
 import { JsonEditor, PanelField, PanelTextInput, TagTextarea, UniElfPanelShell } from '../components/panel-shell'
+import { WorkbenchOptionGroup } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
 import { parseJsonObject, parseLineList } from '../utils'
 
@@ -34,7 +35,6 @@ export function MolecularGenerationPanel() {
 
   return (
     <UniElfPanelShell
-      moduleLabel="分子生成"
       title="Molecular Generation"
       description="Seed Uni-ELF with a base SMILES pool, then control skeleton expansion and functional group substitution through a compact design workspace."
       projectId={projectId}
@@ -64,7 +64,7 @@ export function MolecularGenerationPanel() {
         <PanelField label="Skeleton Carbon Count" description="Controls the size of the generated carbon skeleton.">
           <PanelTextInput value={genSkeletonNumC} onChange={(event) => setGenSkeletonNumC(event.target.value)} />
         </PanelField>
-        <div className="grid gap-4 rounded-2xl border border-white/10 bg-background/40 p-4">
+        <WorkbenchOptionGroup>
           <label className="flex items-center gap-3 text-sm">
             <Checkbox checked={genSkeletonCalc} onCheckedChange={(checked) => setGenSkeletonCalc(Boolean(checked))} />
             <span>Enable skeleton generation</span>
@@ -73,7 +73,7 @@ export function MolecularGenerationPanel() {
             <Checkbox checked={substituteCalc} onCheckedChange={(checked) => setSubstituteCalc(Boolean(checked))} />
             <span>Enable functional-group substitution</span>
           </label>
-        </div>
+        </WorkbenchOptionGroup>
         <div className="lg:col-span-2">
           <JsonEditor
             label="Functional Group Weights"

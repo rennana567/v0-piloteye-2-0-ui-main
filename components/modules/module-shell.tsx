@@ -341,7 +341,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                                                 key={tab.id}
                                                 onClick={() => navigate(tab.id)}
                                                 className={`
-                                                    relative flex items-center gap-2.5 px-6 py-2.5 rounded-full text-sm font-medium transition-all duration-300 outline-none select-none
+                                                    relative flex items-center gap-3 px-8 py-3.5 rounded-full text-base font-semibold transition-all duration-300 outline-none select-none
                                                     ${isActive ? 'text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-white/5'}
                                                 `}
                                             >
@@ -380,17 +380,17 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                     >
                         {currentTab?.type === 'group'
                             ? renderMonitor({
-                                  navigate,
-                                  activeGroupId,
-                                  onViewTask: handleViewTask,
-                                  onViewAsset: handleViewAsset,
-                              })
+                                navigate,
+                                activeGroupId,
+                                onViewTask: handleViewTask,
+                                onViewAsset: handleViewAsset,
+                            })
                             : renderAssets({
-                                  navigate,
-                                  activeGroupId,
-                                  onViewTask: handleViewTask,
-                                  onViewAsset: handleViewAsset,
-                              })}
+                                navigate,
+                                activeGroupId,
+                                onViewTask: handleViewTask,
+                                onViewAsset: handleViewAsset,
+                            })}
                     </motion.div>
                 </AnimatePresence>
             </main>

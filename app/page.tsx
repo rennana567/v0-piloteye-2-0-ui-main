@@ -37,12 +37,6 @@ export default function LandingPage() {
             <Link href="#pricing" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
               Pricing
             </Link>
-            <Link href="/login">
-              <Button variant="ghost" size="sm">Sign in</Button>
-            </Link>
-            <Link href="/login">
-              <Button size="sm" className="shadow-lg shadow-primary/20">Get Started</Button>
-            </Link>
           </div>
         </div>
       </nav>
@@ -63,18 +57,36 @@ export default function LandingPage() {
             <p className="mb-8 text-pretty text-lg text-muted-foreground md:text-xl">
               Next-generation electrochemical R&D collaboration platform powered by AI. Accelerate research, streamline workflows, and unlock discoveries.
             </p>
-            <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-              <Link href="/login">
-                <Button size="lg" className="gap-2 shadow-lg shadow-primary/25">
-                  Quick Start
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="#ai-copilot">
-                <Button size="lg" variant="outline">
-                  View Document
-                </Button>
-              </Link>
+            <div className="mt-8 flex w-full max-w-xs flex-col items-center justify-center gap-6 sm:max-w-none sm:flex-row">
+              {/* Primary Button: Neon Glow */}
+              <div className="group relative w-full sm:w-[220px]">
+                <div className="absolute -inset-1 rounded-xl bg-gradient-to-r from-primary via-blue-500 to-indigo-500 opacity-40 blur-lg transition-all duration-500 group-hover:opacity-80 group-hover:duration-200" />
+                <Link href="/dashboard" className="relative block w-full">
+                  <Button
+                    size="lg"
+                    className="w-full h-14 gap-2 rounded-xl border border-white/10 bg-gradient-to-r from-primary to-blue-600 text-base font-semibold text-white shadow-2xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-primary/50 active:scale-95 md:h-[60px] md:text-lg"
+                  >
+                    Quick Start
+                    <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" />
+                  </Button>
+                </Link>
+              </div>
+
+              {/* Secondary Button: Gradient Border & Glassmorphism */}
+              <div className="group relative w-full sm:w-[220px]">
+                <div className="absolute -inset-[2px] rounded-xl bg-gradient-to-r from-primary/50 via-indigo-500/50 to-purple-500/50 opacity-0 blur-[2px] transition-all duration-300 group-hover:opacity-100" />
+                <Link href="#ai-copilot" className="relative block w-full">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="relative w-full h-14 rounded-xl border border-border/50 bg-background/60 text-base font-medium backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-transparent hover:bg-background/80 active:scale-95 md:h-[60px] md:text-lg"
+                  >
+                    <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent transition-all duration-300 group-hover:from-primary group-hover:to-indigo-500">
+                      View Document
+                    </span>
+                  </Button>
+                </Link>
+              </div>
             </div>
             <div className="mt-12 flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">

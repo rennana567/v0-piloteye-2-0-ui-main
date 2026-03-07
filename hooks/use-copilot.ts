@@ -277,12 +277,6 @@ export function useCopilot(options: UseCopilotOptions = {}) {
         if (firstId) {
           if (cancelled) return
           await selectConversation(firstId)
-        } else {
-          const conversation = await createConversation()
-          if (cancelled) return
-          await refreshConversations()
-          if (cancelled) return
-          await selectConversation(conversation.id)
         }
       } catch (err) {
         if (cancelled) return

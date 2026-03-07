@@ -1,7 +1,7 @@
 'use client'
 
-import { FormEvent } from 'react'
-import { ArrowRight, Search, Square } from 'lucide-react'
+import { FormEvent, useEffect, useRef } from 'react'
+import { ArrowUp, Square } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -15,6 +15,14 @@ interface ChatInputProps {
 }
 
 export function ChatInput({ value, isStreaming, onChange, onSend, onStop }: ChatInputProps) {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+
+  useEffect(() => {
+    if (!textareaRef.current) return
+    textareaRef.current.style.height = '0px'
+    textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 220)}px`
+  }, [value])
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     onSend()
@@ -22,15 +30,19 @@ export function ChatInput({ value, isStreaming, onChange, onSend, onStop }: Chat
 
   return (
     <form onSubmit={handleSubmit} className="w-full group">
-      <div className="relative flex items-center bg-background/60 backdrop-blur-2xl border border-blue-300/70 dark:border-blue-400/30 shadow-xl rounded-2xl overflow-hidden focus-within:ring-2 focus-within:ring-blue-300/40 transition-all duration-300">
-        <Search className="absolute left-6 w-6 h-6 text-muted-foreground" />
-
-        <input
-          type="text"
+      <div className="relative overflow-hidden rounded-[1.9rem] border border-border/55 bg-background/84 shadow-[0_24px_60px_-34px_rgba(15,23,42,0.38)] backdrop-blur-2xl transition-all duration-300 focus-within:border-primary/30 focus-within:shadow-[0_28px_72px_-38px_rgba(59,130,246,0.28)]">
+        <textarea
+          ref={textareaRef}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder="Ask Piloteye about simulations, retrieval, or analysis..."
-          className="w-full h-20 pl-16 pr-24 bg-transparent text-base md:text-lg border-none focus:outline-none placeholder:text-muted-foreground/50 font-medium text-foreground"
+          rows={1}
+          className="min-h-[108px] w-full resize-none bg-transparent px-7 py-6 pr-32 text-[15px] leading-7 text-foreground outline-none placeholder:text-muted-foreground/55 md:min-h-[120px] md:text-base"
+          onInput={(event) => {
+            const target = event.currentTarget
+            target.style.height = '0px'
+            target.style.height = `${Math.min(target.scrollHeight, 220)}px`
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Enter' && !event.shiftKey) {
               event.preventDefault()
@@ -39,10 +51,10 @@ export function ChatInput({ value, isStreaming, onChange, onSend, onStop }: Chat
           }}
         />
 
-        <div className="absolute right-4 flex items-center gap-2">
+        <div className="absolute bottom-5 right-5 flex items-center gap-2">
           {isStreaming ? (
-            <Button type="button" size="icon" variant="secondary" onClick={onStop} className="h-12 w-12 rounded-xl">
-              <Square className="h-5 w-5" />
+            <Button type="button" size="icon" variant="secondary" onClick={onStop} className="h-11 w-11 rounded-2xl border border-border/50 bg-background/80 shadow-sm">
+              <Square className="h-4 w-4" />
             </Button>
           ) : null}
 
@@ -51,13 +63,13 @@ export function ChatInput({ value, isStreaming, onChange, onSend, onStop }: Chat
             size="icon"
             disabled={!value.trim() || isStreaming}
             className={cn(
-              'h-12 w-12 rounded-xl transition-all duration-200',
+              'h-11 w-11 rounded-2xl transition-all duration-200',
               value.trim()
-                ? 'bg-primary text-primary-foreground shadow-primary/25'
-                : 'bg-muted/50 text-muted-foreground/50',
+                ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/20'
+                : 'bg-muted/60 text-muted-foreground/50 shadow-none',
             )}
           >
-            <ArrowRight className="h-6 w-6" />
+            <ArrowUp className="h-4 w-4" />
           </Button>
         </div>
       </div>

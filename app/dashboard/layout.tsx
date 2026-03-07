@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import {
   MessageSquare,
+  MessageSquarePlus,
   LayoutGrid,
   Sparkles,
   Database,
@@ -27,6 +28,7 @@ import {
 
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { loadRecentConversations, RecentConversationItem } from '@/lib/copilot/storage'
 import { CurrentUser, getCurrentUser, logout } from '@/lib/auth/api'
 
@@ -110,7 +112,7 @@ function DashboardContent({
   }, [])
 
   const navigation = useMemo(() => [
-    { name: 'AI Copilot', href: '/dashboard/copilot', icon: Sparkles },
+    { name: 'AI Copilot', href: '/dashboard', icon: Sparkles },
     { name: 'Module', href: '/dashboard/module', icon: LayoutGrid },
     { name: 'App Gallery', href: '/dashboard/app-gallery', icon: AppWindow },
     { name: 'Task List', href: '/dashboard/tasks', icon: ListTodo },
@@ -129,14 +131,13 @@ function DashboardContent({
     return <div className="min-h-screen bg-background flex items-center justify-center">Checking authentication...</div>
   }
 
-  const isAppContextTaskDetails =
-    pathname.startsWith('/dashboard/tasks/') && searchParams.get('src') === 'apps'
+  const isTaskDetailsPage = pathname.startsWith('/dashboard/tasks/')
 
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="flex h-16 items-center gap-4 px-6">
-          {!isAppContextTaskDetails ? (
+          {!isTaskDetailsPage ? (
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="md:hidden"
@@ -227,13 +228,16 @@ function DashboardContent({
       </header>
 
       <div className="flex">
-        {!isAppContextTaskDetails ? (
+        {!isTaskDetailsPage ? (
           <aside
             className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 top-16 z-40 w-64 border-r border-border bg-background transition-transform duration-300 ease-in-out md:translate-x-0 flex flex-col`}
           >
             <nav className="p-3 space-y-1">
               {navigation.map((item) => {
-                const isActive = pathname === item.href
+                const isActive =
+                  item.href === '/dashboard'
+                    ? pathname === '/dashboard' || pathname.startsWith('/dashboard/copilot')
+                    : pathname === item.href
 
                 return (
                   <Link
@@ -243,7 +247,12 @@ function DashboardContent({
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
                       }`}
-                    onClick={() => setSidebarOpen(false)}
+                    onClick={() => {
+                      setSidebarOpen(false)
+                      if (item.name === 'Task List' && typeof window !== 'undefined') {
+                        sessionStorage.removeItem('tasks_waterfall_animated')
+                      }
+                    }}
                   >
                     <item.icon className="h-5 w-5 shrink-0" />
                     {item.name}
@@ -256,42 +265,57 @@ function DashboardContent({
               <div className="h-px bg-border" />
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 pb-4">
-              <div className="flex items-center justify-between mb-2 mt-2">
-                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                  Recent Activity
-                </h3>
+            <div className="flex min-h-0 flex-1 flex-col px-4 pb-4 overflow-hidden">
+              <div className="mb-3 mt-2 space-y-3 shrink-0">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                    Sessions
+                  </h3>
+                </div>
+
+                <Link
+                  href="/dashboard"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-border/60 bg-muted/40 px-3 py-2.5 text-sm font-medium text-foreground transition-all hover:border-primary/20 hover:bg-muted/70 hover:text-primary"
+                  onClick={() => setSidebarOpen(false)}
+                >
+                  <MessageSquarePlus className="h-4 w-4" />
+                  New chat
+                </Link>
               </div>
-              <div className="space-y-1">
-                {recents.length === 0 ? (
-                  <p className="text-xs text-muted-foreground px-3 py-2">No recent sessions yet.</p>
-                ) : recents.map((item) => (
-                  <Link
-                    key={item.id}
-                    href={`/dashboard/copilot?conversation=${item.id}`}
-                    className="w-full flex items-center gap-3 px-3 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 rounded-lg transition-colors group text-left"
-                    onClick={() => setSidebarOpen(false)}
-                  >
-                    <MessageSquare className="h-4 w-4 opacity-50 group-hover:text-primary transition-colors shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate">{item.title}</p>
-                      <p className="text-[11px] opacity-70">{formatRecentTime(item.updatedAt)}</p>
-                    </div>
-                  </Link>
-                ))}
-              </div>
+              <ScrollArea type="hover" scrollHideDelay={100} className="sessions-scroll min-h-0 flex-1 pr-1 pb-2">
+                <div className="space-y-1">
+                  {recents.length === 0 ? (
+                    <p className="rounded-lg border border-dashed border-border/70 px-3 py-4 text-xs text-muted-foreground">
+                      No sessions yet.
+                    </p>
+                  ) : recents.map((item) => (
+                    <Link
+                      key={item.id}
+                      href={`/dashboard/copilot?conversation=${item.id}`}
+                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground group"
+                      onClick={() => setSidebarOpen(false)}
+                    >
+                      <MessageSquare className="h-4 w-4 shrink-0 opacity-50 transition-colors group-hover:text-primary" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate">{item.title}</p>
+                        <p className="text-[11px] opacity-70">{formatRecentTime(item.updatedAt)}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              </ScrollArea>
             </div>
           </aside>
         ) : null}
 
-        <main className={`flex-1 ${isAppContextTaskDetails ? '' : 'md:ml-64'}`}>
+        <main className={`flex-1 ${isTaskDetailsPage ? '' : 'md:ml-64'}`}>
           <div className="p-6">
             {children}
           </div>
         </main>
       </div>
 
-      {sidebarOpen && !isAppContextTaskDetails && (
+      {sidebarOpen && !isTaskDetailsPage && (
         <div
           className="fixed inset-0 top-16 z-30 bg-background/80 backdrop-blur-sm md:hidden"
           onClick={() => setSidebarOpen(false)}

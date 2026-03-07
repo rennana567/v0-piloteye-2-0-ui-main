@@ -35,16 +35,8 @@ export default async function TaskDetailsPage({
   })()
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Button asChild variant="ghost" className="group px-0 hover:bg-transparent">
-          <Link href={backMeta.href}>
-            <ArrowLeft className="h-4 w-4 mr-2 transition-transform group-hover:-translate-x-0.5" />
-            {backMeta.label}
-          </Link>
-        </Button>
-      </div>
-      <ModuleTaskDetails taskId={taskId} moduleId={moduleId} />
+    <div className="h-full min-h-0 min-w-0">
+      <ModuleTaskDetails taskId={taskId} moduleId={moduleId} backMeta={backMeta} />
     </div>
   )
 }

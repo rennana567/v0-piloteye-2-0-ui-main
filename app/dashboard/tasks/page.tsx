@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
     Table,
@@ -33,6 +33,12 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card"
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -47,10 +53,18 @@ import {
     Atom,
     Zap,
     Network,
-    RefreshCw
+    RefreshCw,
+    Pencil,
+    Check,
+    X,
+    Trash2,
+    Square
 } from "lucide-react"
 import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
 import { formatTaskDateTime } from '@/lib/tasks/time-format'
+import { useSWRConfig } from 'swr'
+import { UNIFIED_TASKS_ALL_SWR_KEY } from '@/lib/tasks/api'
+import type { UnifiedTask } from '@/lib/tasks/types'
 
 type TaskStatus = 'Running' | 'Completed' | 'Failed' | 'Waiting'
 type ModuleType = 'Uni-ELF' | 'ETA' | 'Uni-AIMS'
@@ -67,6 +81,7 @@ interface Task {
 }
 
 export default function TasksPage() {
+    const { mutate } = useSWRConfig()
     const [refreshing, setRefreshing] = useState(false)
     const { tasks: unifiedTasks, refresh } = useUnifiedTasksCache('all')
     const [searchTerm, setSearchTerm] = useState('')
@@ -74,8 +89,52 @@ export default function TasksPage() {
     const [moduleFilters, setModuleFilters] = useState<ModuleType[]>([])
     const [creatorFilters, setCreatorFilters] = useState<string[]>([])
 
+    // Rename states
+    const [editingTaskId, setEditingTaskId] = useState<string | null>(null)
+    const [editValue, setEditValue] = useState("")
+    const [isSaving, setIsSaving] = useState(false)
+
     const [currentPage, setCurrentPage] = useState(1)
     const itemsPerPage = 10
+
+    const [shouldAnimate, setShouldAnimate] = useState(false)
+    useEffect(() => {
+        if (typeof window !== 'undefined') {
+            if (!sessionStorage.getItem('tasks_waterfall_animated')) {
+                setShouldAnimate(true)
+                sessionStorage.setItem('tasks_waterfall_animated', 'true')
+            }
+        }
+    }, [])
+
+    const handleRenameSave = async (task: Task) => {
+        if (!editValue.trim() || editValue === task.name) {
+            setEditingTaskId(null)
+            return
+        }
+
+        setIsSaving(true)
+        try {
+            // SWR 乐观更新：本地直接修改内存缓存中的 Task Name，实现瞬间切换体验
+            mutate(
+                UNIFIED_TASKS_ALL_SWR_KEY,
+                (cachedTasks: UnifiedTask[] = []) =>
+                    cachedTasks.map((t) =>
+                        t.id === task.id ? { ...t, name: editValue } : t
+                    ),
+                false // 不立刻触发拉取，保持本次手动修改直到下一次轮询或强制刷新
+            )
+
+            // TODO: 后续在这里对接后端 API，如：
+            // await renameTaskApi(task.id, editValue)
+
+        } catch (error) {
+            console.error("Failed to rename task:", error)
+        } finally {
+            setIsSaving(false)
+            setEditingTaskId(null)
+        }
+    }
 
     const tasks = useMemo<Task[]>(
         () => unifiedTasks.map((item) => ({
@@ -92,8 +151,7 @@ export default function TasksPage() {
     )
 
     const buildTaskHref = (task: Task) => {
-        const query = new URLSearchParams({ src: 'tasks', m: task.moduleId })
-        return `/dashboard/tasks/${encodeURIComponent(task.id)}?${query.toString()}`
+        return `/dashboard/tasks/${encodeURIComponent(task.id)}`
     }
 
     // Filter tasks based on search and status
@@ -154,7 +212,7 @@ export default function TasksPage() {
     }
 
     return (
-        <div className="space-y-8 animate-in fade-in duration-500">
+        <div className={`space-y-8 ${shouldAnimate ? 'animate-in fade-in duration-500' : ''}`}>
 
             {/* Page Header */}
             <div className="flex flex-col gap-2">
@@ -165,7 +223,7 @@ export default function TasksPage() {
             {/* Stats Cards */}
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                 {/* Running */}
-                <div className="relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500/5 via-blue-500/10 to-transparent p-6 shadow-sm transition-all hover:shadow-md hover:border-blue-500/30 group animate-in zoom-in-50 fade-in duration-500 fill-mode-both">
+                <div className={`relative overflow-hidden rounded-2xl border border-blue-500/20 bg-gradient-to-br from-blue-500/5 via-blue-500/10 to-transparent p-6 shadow-sm transition-all hover:shadow-md hover:border-blue-500/30 group ${shouldAnimate ? 'animate-in zoom-in-50 fade-in duration-500 fill-mode-both' : ''}`}>
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-blue-500/10 blur-2xl transition-all group-hover:bg-blue-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
@@ -189,7 +247,7 @@ export default function TasksPage() {
                 </div>
 
                 {/* Completed */}
-                <div className="relative overflow-hidden rounded-2xl border border-green-500/20 bg-gradient-to-br from-green-500/5 via-green-500/10 to-transparent p-6 shadow-sm transition-all hover:shadow-md hover:border-green-500/30 group animate-in zoom-in-50 fade-in duration-500 fill-mode-both" style={{ animationDelay: '100ms' }}>
+                <div className={`relative overflow-hidden rounded-2xl border border-green-500/20 bg-gradient-to-br from-green-500/5 via-green-500/10 to-transparent p-6 shadow-sm transition-all hover:shadow-md hover:border-green-500/30 group ${shouldAnimate ? 'animate-in zoom-in-50 fade-in duration-500 fill-mode-both' : ''}`} style={shouldAnimate ? { animationDelay: '100ms' } : undefined}>
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-green-500/10 blur-2xl transition-all group-hover:bg-green-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
@@ -210,7 +268,7 @@ export default function TasksPage() {
                 </div>
 
                 {/* Waiting */}
-                <div className="relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-amber-500/10 to-transparent p-6 shadow-sm transition-all hover:shadow-md hover:border-amber-500/30 group animate-in zoom-in-50 fade-in duration-500 fill-mode-both" style={{ animationDelay: '200ms' }}>
+                <div className={`relative overflow-hidden rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-amber-500/10 to-transparent p-6 shadow-sm transition-all hover:shadow-md hover:border-amber-500/30 group ${shouldAnimate ? 'animate-in zoom-in-50 fade-in duration-500 fill-mode-both' : ''}`} style={shouldAnimate ? { animationDelay: '200ms' } : undefined}>
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-amber-500/10 blur-2xl transition-all group-hover:bg-amber-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
@@ -231,7 +289,7 @@ export default function TasksPage() {
                 </div>
 
                 {/* Failed */}
-                <div className="relative overflow-hidden rounded-2xl border border-red-500/20 bg-gradient-to-br from-red-500/5 via-red-500/10 to-transparent p-6 shadow-sm transition-all hover:shadow-md hover:border-red-500/30 group animate-in zoom-in-50 fade-in duration-500 fill-mode-both" style={{ animationDelay: '300ms' }}>
+                <div className={`relative overflow-hidden rounded-2xl border border-red-500/20 bg-gradient-to-br from-red-500/5 via-red-500/10 to-transparent p-6 shadow-sm transition-all hover:shadow-md hover:border-red-500/30 group ${shouldAnimate ? 'animate-in zoom-in-50 fade-in duration-500 fill-mode-both' : ''}`} style={shouldAnimate ? { animationDelay: '300ms' } : undefined}>
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-red-500/10 blur-2xl transition-all group-hover:bg-red-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
@@ -253,7 +311,7 @@ export default function TasksPage() {
             </div>
 
             {/* Task List Section */}
-            <Card className="border shadow-sm animate-in fade-in slide-in-from-bottom-8 duration-700 fill-mode-both" style={{ animationDelay: '400ms' }}>
+            <Card className={`border shadow-sm ${shouldAnimate ? 'animate-in fade-in slide-in-from-bottom-8 duration-700 fill-mode-both' : ''}`} style={shouldAnimate ? { animationDelay: '400ms' } : undefined}>
                 <CardHeader className="pb-3">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="space-y-1">
@@ -520,17 +578,67 @@ export default function TasksPage() {
                                 </TableRow>
                             ) : (
                                 paginatedTasks.map((task, index) => (
-                                    <TableRow key={task.id} className="group hover:bg-muted/50 transition-colors animate-in fade-in slide-in-from-left-4 duration-500 fill-mode-both" style={{ animationDelay: `${index * 50}ms` }}>
+                                    <TableRow key={task.id} className={`group hover:bg-muted/50 transition-colors ${shouldAnimate ? 'animate-in fade-in slide-in-from-left-4 duration-500 fill-mode-both' : ''}`} style={shouldAnimate ? { animationDelay: `${index * 50}ms` } : undefined}>
                                         <TableCell className="font-medium">
-                                            <div className="flex flex-col">
-                                                <Link
-                                                    href={buildTaskHref(task)}
-                                                    className="hover:underline hover:text-primary transition-colors text-base"
-                                                >
-                                                    {task.name}
-                                                </Link>
-                                                <span className="text-xs text-muted-foreground">{task.id}</span>
-                                            </div>
+                                            {editingTaskId === task.id ? (
+                                                <div className="flex flex-col gap-1 w-full min-w-[300px] max-w-full xl:min-w-[350px]">
+                                                    <div className="flex items-center gap-1 w-full">
+                                                        <Input
+                                                            autoFocus
+                                                            className="h-7 px-2 text-sm w-full"
+                                                            value={editValue}
+                                                            onChange={(e) => setEditValue(e.target.value)}
+                                                            onKeyDown={(e) => {
+                                                                if (e.key === 'Enter') void handleRenameSave(task)
+                                                                if (e.key === 'Escape') setEditingTaskId(null)
+                                                            }}
+                                                            disabled={isSaving}
+                                                        />
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-7 w-7 text-green-600 hover:text-green-700 hover:bg-green-50"
+                                                            onClick={() => { void handleRenameSave(task) }}
+                                                            disabled={isSaving}
+                                                        >
+                                                            <Check className="h-4 w-4" />
+                                                        </Button>
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-7 w-7 text-muted-foreground hover:bg-slate-100"
+                                                            onClick={() => setEditingTaskId(null)}
+                                                            disabled={isSaving}
+                                                        >
+                                                            <X className="h-4 w-4" />
+                                                        </Button>
+                                                    </div>
+                                                    <span className="text-xs text-muted-foreground">{task.id}</span>
+                                                </div>
+                                            ) : (
+                                                <div className="flex flex-col group/name w-fit">
+                                                    <div className="flex items-center gap-2">
+                                                        <Link
+                                                            href={buildTaskHref(task)}
+                                                            className="hover:underline hover:text-primary transition-colors text-base"
+                                                        >
+                                                            {task.name}
+                                                        </Link>
+                                                        <Button
+                                                            size="icon"
+                                                            variant="ghost"
+                                                            className="h-6 w-6 opacity-0 group-hover/name:opacity-100 transition-opacity"
+                                                            onClick={() => {
+                                                                setEditingTaskId(task.id)
+                                                                setEditValue(task.name)
+                                                            }}
+                                                        >
+                                                            <Pencil className="h-3 w-3 text-muted-foreground" />
+                                                        </Button>
+                                                    </div>
+                                                    <span className="text-xs text-muted-foreground">{task.id}</span>
+                                                </div>
+                                            )}
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex items-center gap-2">
@@ -561,20 +669,14 @@ export default function TasksPage() {
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                                    <DropdownMenuItem onClick={() => navigator.clipboard.writeText(task.id)}>
-                                                        Copy Task ID
+                                                    <DropdownMenuItem disabled={task.status !== 'Running'} className="gap-2 cursor-pointer">
+                                                        <Square className="h-4 w-4" />
+                                                        <span>Stop Task</span>
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
-                                                    <DropdownMenuItem asChild>
-                                                        <Link href={buildTaskHref(task)}>
-                                                            View Details
-                                                        </Link>
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuItem>View Logs</DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem className="text-red-600">
-                                                        Delete Task
+                                                    <DropdownMenuItem className="text-red-600 focus:bg-red-50 focus:text-red-700 gap-2 cursor-pointer">
+                                                        <Trash2 className="h-4 w-4 text-red-500" />
+                                                        <span>Delete Task</span>
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>

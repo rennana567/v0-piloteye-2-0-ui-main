@@ -22,7 +22,7 @@ export function FinalCTA() {
 
                             {/* CTA Button */}
                             <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
-                                <Link href="/login">
+                                <Link href="/dashboard">
                                     <Button size="lg" className="gap-2 shadow-lg shadow-primary/25">
                                         Start Free Trial
                                         <ArrowRight className="h-4 w-4" />

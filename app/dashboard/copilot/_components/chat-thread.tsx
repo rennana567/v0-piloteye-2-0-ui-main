@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef } from 'react'
-import { Copy, Pencil } from 'lucide-react'
+import { Copy, Pencil, User, Sparkles } from 'lucide-react'
 
 import { Message } from '@/lib/copilot/types'
 import { Button } from '@/components/ui/button'
@@ -42,19 +42,26 @@ export function ChatThread({
   onEditResend,
   className,
 }: ChatThreadProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null)
-
   useEffect(() => {
-    if (!conversationId || !containerRef.current) return
+    if (!conversationId) return
     const savedTop = sessionStorage.getItem(getScrollStorageKey(conversationId))
     if (!savedTop) return
-    containerRef.current.scrollTop = Number(savedTop)
+    window.scrollTo(0, Number(savedTop))
   }, [conversationId])
 
   useEffect(() => {
-    if (!isStreaming || !containerRef.current) return
-    containerRef.current.scrollTop = containerRef.current.scrollHeight
+    if (!isStreaming) return
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })
   }, [messages, isStreaming])
+
+  useEffect(() => {
+    const handleScroll = () => {
+      if (!conversationId) return
+      sessionStorage.setItem(getScrollStorageKey(conversationId), String(window.scrollY))
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [conversationId])
 
   const retryableStatuses = useMemo(() => new Set(['failed', 'timeout', 'cancelled']), [])
 
@@ -74,98 +81,85 @@ export function ChatThread({
   }
 
   return (
-    <div
-      ref={containerRef}
-      onScroll={() => {
-        if (!conversationId || !containerRef.current) return
-        sessionStorage.setItem(getScrollStorageKey(conversationId), String(containerRef.current.scrollTop))
-      }}
-      className={cn('px-4 py-4 overflow-y-auto space-y-4', className)}
-    >
-      {messages.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Start by asking a question about your task, data, or module.</p>
-      ) : null}
+    <div className={cn('w-full', className)}>
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
+        {messages.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Start by asking a question about your task, data, or module.</p>
+        ) : null}
 
-      {messages.map((message) => {
-        const isLatestUserMessage = message.role === 'user' && message.id === latestUserMessageId
+        {messages.map((message) => {
+          const isLatestUserMessage = message.role === 'user' && message.id === latestUserMessageId
 
-        return (
-          <div key={message.id} className={cn('flex', message.role === 'user' ? 'justify-end' : 'justify-start')}>
-            <div className={cn('flex flex-col gap-2 max-w-[82%] w-fit', message.role === 'user' ? 'items-end' : 'items-start')}>
-              <div className="group/bubble w-fit max-w-full">
-                <div
-                  className={cn(
-                    'w-fit max-w-full rounded-2xl px-3 py-2.5 border text-sm whitespace-pre-wrap',
-                    message.role === 'user'
-                      ? 'bg-blue-50 text-foreground border-blue-200 dark:bg-blue-500/10 dark:border-blue-400/30'
-                      : 'bg-card border-border/50',
-                  )}
-                >
-                  <p className={cn(message.role === 'user' ? 'text-right' : 'text-left')}>{message.content || (message.status === 'streaming' ? 'Thinking' : '')}</p>
+          return (
+            <div key={message.id} className="group/message flex gap-4 py-4 md:py-6 border-b border-border/10 last:border-0 hover:bg-muted/20 transition-colors rounded-xl px-2">
+              <div className="mt-0.5 flex-shrink-0">
+                {message.role === 'user' ? (
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-border/50 bg-secondary shadow-sm">
+                    <User className="h-4 w-4 text-foreground/80" />
+                  </div>
+                ) : (
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-primary/20 bg-gradient-to-br from-primary/10 to-indigo-500/10 shadow-[0_0_15px_-3px_rgba(59,130,246,0.15)] ring-1 ring-primary/20">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                  </div>
+                )}
+              </div>
 
-                  {message.status === 'streaming' || message.error_detail ? (
-                    <div className="mt-1.5 flex items-center justify-end gap-2">
-                      <MessageStatusInline status={message.status} />
-                      {message.error_detail ? <span className="text-[11px] text-red-500">{message.error_detail}</span> : null}
-                    </div>
-                  ) : null}
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[13px] font-bold tracking-wide uppercase text-foreground/70">
+                    {message.role === 'user' ? 'You' : 'Piloteye Copilot'}
+                  </span>
 
-                  {message.role === 'assistant' && retryableStatuses.has(message.status) ? (
-                    <div className="mt-2.5">
-                      <Button type="button" size="sm" variant="outline" onClick={() => onRetry(message.id)}>
-                        Retry
-                      </Button>
-                    </div>
-                  ) : null}
+                  <div className="opacity-0 transition-opacity group-hover/message:opacity-100 flex items-center gap-1">
+                    <button
+                      type="button"
+                      className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                      onClick={() => { void copyMessage(message.content) }}
+                      title="Copy message"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                    </button>
+                    {isLatestUserMessage ? (
+                      <button
+                        type="button"
+                        className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                        onClick={() => {
+                          const edited = window.prompt('Edit and resend', message.content)
+                          if (edited && edited.trim()) {
+                            onEditResend(message.id, edited.trim())
+                          }
+                        }}
+                        title="Edit message"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
 
-                {message.role === 'user' ? (
-                  <div className="pt-1 opacity-0 group-hover/bubble:opacity-100 transition-opacity flex flex-col items-end gap-1">
-                    <div className="flex items-center gap-1 rounded-md border border-border/50 bg-background/90 p-1">
-                      <div className="relative group/icon">
-                        <button
-                          type="button"
-                          className="h-6 w-6 inline-flex items-center justify-center rounded hover:bg-muted"
-                          onClick={() => {
-                            void copyMessage(message.content)
-                          }}
-                          aria-label="Copy message"
-                        >
-                          <Copy className="h-3.5 w-3.5" />
-                        </button>
-                        <span className="pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black text-white text-[11px] px-2 py-0.5 opacity-0 group-hover/icon:opacity-100 transition-opacity">
-                          复制
-                        </span>
-                      </div>
+                <div className="whitespace-pre-wrap text-[15px] leading-7 text-foreground/90">
+                  {message.content || (message.status === 'streaming' ? 'Thinking...' : '')}
+                </div>
 
-                      {isLatestUserMessage ? (
-                        <div className="relative group/icon">
-                          <button
-                            type="button"
-                            className="h-6 w-6 inline-flex items-center justify-center rounded hover:bg-muted"
-                            onClick={() => {
-                              const edited = window.prompt('Edit and resend', message.content)
-                              if (edited && edited.trim()) {
-                                onEditResend(message.id, edited.trim())
-                              }
-                            }}
-                            aria-label="Edit message"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="pointer-events-none absolute -bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black text-white text-[11px] px-2 py-0.5 opacity-0 group-hover/icon:opacity-100 transition-opacity">
-                            编辑消息
-                          </span>
-                        </div>
-                      ) : null}
-                    </div>
+                {message.status === 'streaming' || message.error_detail ? (
+                  <div className="mt-2 flex items-center gap-2">
+                    <MessageStatusInline status={message.status} />
+                    {message.error_detail ? <span className="text-[11px] text-red-500">{message.error_detail}</span> : null}
+                  </div>
+                ) : null}
+
+                {message.role === 'assistant' && retryableStatuses.has(message.status) ? (
+                  <div className="mt-3">
+                    <Button type="button" size="sm" variant="outline" onClick={() => onRetry(message.id)}>
+                      Retry
+                    </Button>
                   </div>
                 ) : null}
               </div>
             </div>
-          </div>
-        )
-      })}
+          )
+        })}
+      </div>
     </div>
   )
 }

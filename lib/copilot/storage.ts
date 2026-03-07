@@ -3,7 +3,7 @@ import { Conversation } from '@/lib/copilot/types'
 export const ACTIVE_CONVERSATION_KEY = 'copilot.activeConversationId'
 const DRAFT_KEY_PREFIX = 'copilot.draft.'
 const RECENT_CONVERSATIONS_KEY = 'copilot.recentConversations'
-const MAX_RECENT = 8
+const PENDING_PROMPT_KEY_PREFIX = 'copilot.pendingPrompt.'
 
 export interface RecentConversationItem {
   id: string
@@ -15,8 +15,12 @@ export function getDraftStorageKey(conversationId: string): string {
   return `${DRAFT_KEY_PREFIX}${conversationId}`
 }
 
+function getPendingPromptStorageKey(conversationId: string): string {
+  return `${PENDING_PROMPT_KEY_PREFIX}${conversationId}`
+}
+
 export function saveRecentConversations(conversations: Conversation[]): RecentConversationItem[] {
-  const recents = conversations.slice(0, MAX_RECENT).map((item) => ({
+  const recents = conversations.map((item) => ({
     id: item.id,
     title: item.title,
     updatedAt: item.updated_at,
@@ -37,4 +41,16 @@ export function loadRecentConversations(): RecentConversationItem[] {
   } catch {
     return []
   }
+}
+
+export function savePendingPrompt(conversationId: string, prompt: string): void {
+  sessionStorage.setItem(getPendingPromptStorageKey(conversationId), prompt)
+}
+
+export function takePendingPrompt(conversationId: string): string | null {
+  const key = getPendingPromptStorageKey(conversationId)
+  const prompt = sessionStorage.getItem(key)
+  if (!prompt) return null
+  sessionStorage.removeItem(key)
+  return prompt
 }

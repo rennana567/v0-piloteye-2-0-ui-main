@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
+import Link from 'next/link'
 import {
     Clock,
     CheckCircle2,
@@ -10,8 +11,17 @@ import {
     Download,
     Share2,
     MoreHorizontal,
-    Box
+    Box,
+    User,
+    CalendarDays,
+    ArrowLeft,
 } from 'lucide-react'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import type { UnifiedTaskDetail } from '@/lib/tasks/types'
@@ -20,6 +30,7 @@ import { formatTaskDateTime } from '@/lib/tasks/time-format'
 interface TaskFrameProps {
     taskId: string
     details?: (UnifiedTaskDetail & { author?: string }) | null
+    backMeta?: { href: string; label: string }
 }
 
 import { TaskSidebar } from './task-sidebar'
@@ -27,7 +38,7 @@ import { TaskOverview } from './views/task-overview'
 import { TaskAnalysis } from './views/task-analysis'
 import { TaskResults } from './views/task-results'
 
-export function TaskFrame({ taskId, details }: TaskFrameProps) {
+export function TaskFrame({ taskId, details, backMeta }: TaskFrameProps) {
     const [activeSection, setActiveSection] = useState('overview')
     const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
     const resolvedDetails = useMemo(() => ({
@@ -50,7 +61,14 @@ export function TaskFrame({ taskId, details }: TaskFrameProps) {
             case 'analysis':
                 return <TaskAnalysis type="AIMS" />
             case 'results':
-                return <TaskResults taskId={String(resolvedDetails.id)} appKey={resolvedDetails.appKey} files={resolvedDetails.files ?? []} />
+                return (
+                    <TaskResults
+                        taskId={String(resolvedDetails.id)}
+                        appKey={resolvedDetails.appKey}
+                        files={resolvedDetails.files ?? []}
+                        workspacePath={resolvedDetails.workspacePath}
+                    />
+                )
             default:
                 return <TaskOverview details={resolvedDetails} />
         }
@@ -65,39 +83,46 @@ export function TaskFrame({ taskId, details }: TaskFrameProps) {
                 animate={{ opacity: 1, y: 0 }}
                 className="flex items-center justify-between"
             >
-                <div className="flex items-center gap-4">
+                <div className="flex items-start gap-4">
+                    {backMeta && (
+                        <TooltipProvider delayDuration={150}>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <Button asChild variant="ghost" size="icon" className="h-8 w-8 rounded-full text-muted-foreground hover:bg-blue-50 hover:text-blue-600 mt-0.5 shrink-0 transition-colors">
+                                        <Link href={backMeta.href}>
+                                            <ArrowLeft className="h-4 w-4" />
+                                            <span className="sr-only">{backMeta.label}</span>
+                                        </Link>
+                                    </Button>
+                                </TooltipTrigger>
+                                <TooltipContent side="right" className="text-xs">{backMeta.label}</TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
+                    )}
                     <div>
                         <h2 className="text-xl font-bold font-display flex items-center gap-3">
                             {resolvedDetails.name}
                             <StatusBadge status={resolvedDetails.status as any} />
                         </h2>
-                        <div className="flex items-center gap-4 text-xs text-muted-foreground font-mono mt-1">
+                        <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground font-mono">
                             <span className="flex items-center gap-1.5">
                                 <Box className="h-3 w-3" />
                                 {resolvedDetails.type}
                             </span>
-                            <span className="w-1 h-1 rounded-full bg-border" />
+                            <span className="flex items-center gap-1.5">
+                                <User className="h-3 w-3" />
+                                {resolvedDetails.author}
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                                <CalendarDays className="h-3 w-3" />
+                                {formatTaskDateTime(resolvedDetails.startedAt)}
+                            </span>
                             <span className="flex items-center gap-1.5">
                                 <Clock className="h-3 w-3" />
-                                Started {formatTaskDateTime(resolvedDetails.startedAt)}
+                                {resolvedDetails.duration}
                             </span>
                         </div>
                     </div>
-                </div>
-
-                <div className="flex items-center gap-2">
-                    <Button variant="outline" size="sm" className="h-8 gap-2 bg-background/50 border-primary/20 hover:border-primary/50 text-primary">
-                        <Play className="h-3 w-3" /> Resume
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-                        <Download className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-                        <Share2 className="h-4 w-4" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground">
-                        <MoreHorizontal className="h-4 w-4" />
-                    </Button>
                 </div>
             </motion.div>
 

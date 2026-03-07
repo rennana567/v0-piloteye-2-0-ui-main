@@ -51,9 +51,6 @@ export function UniElfPanelShell({
             <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary">
               {moduleLabel}
             </Badge>
-            <Badge variant="outline" className="border-white/10 bg-white/5 text-muted-foreground">
-              Uni-ELF
-            </Badge>
           </div>
           <div className="space-y-2">
             <CardTitle className="text-2xl font-semibold tracking-tight">{title}</CardTitle>
@@ -67,9 +64,7 @@ export function UniElfPanelShell({
                 <Sparkles className="h-4 w-4 text-primary" />
                 Submission Workspace
               </div>
-              <p className="text-sm leading-6 text-muted-foreground">
-                Configure the module-specific payload below. Piloteye will hide the underlying Bohrium routing and dispatch this task internally.
-              </p>
+              <p className="text-sm leading-6 text-muted-foreground">Configure the task payload and submit it through the shared Uni-ELF gateway.</p>
             </div>
             <div className="rounded-2xl border border-white/8 bg-black/10 p-4">
               <div className="mb-2 text-sm font-medium text-foreground">Bohrium Project</div>

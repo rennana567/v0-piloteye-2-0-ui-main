@@ -14,7 +14,7 @@ export function UniElfUnavailablePanel() {
         <div className="space-y-2">
           <h3 className="text-lg font-semibold">UniELF-QSAR is not in this round</h3>
           <p className="max-w-xl text-sm leading-6 text-muted-foreground">
-            Group2.3 stays reserved for a later phase. The current delivery focuses on 1.1, 1.3, 1.4, 2.1, and 2.2 while keeping the existing DoE module intact.
+            This module stays reserved for a later phase. The current delivery focuses on molecular generation, redox calculation, electrolyte simulation, and property prediction.
           </p>
         </div>
       </CardContent>

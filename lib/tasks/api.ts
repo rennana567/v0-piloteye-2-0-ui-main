@@ -5,7 +5,7 @@ import {
   getUniElfTaskSteps,
   listUniElfTasks,
   UNI_ELF_APP_KEY,
-} from '@/lib/uni-elf/api'
+} from '@/lib/uni-elf'
 import { getDemoTasks } from './demo'
 import { getTaskIdentity, inferModule, inferTaskCategory } from './visibility'
 import type { ModuleId, TaskStatus, UnifiedTask, UnifiedTaskDetail } from './types'

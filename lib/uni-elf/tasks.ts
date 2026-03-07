@@ -1,63 +1,5 @@
-const API_BASE = process.env.NEXT_PUBLIC_COPILOT_API_BASE ?? 'http://127.0.0.1:8000'
-const UNI_ELF_APP_KEY = 'uni-elf'
-
-async function handleJson<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    const text = await res.text()
-    throw new Error(text || `Request failed: ${res.status}`)
-  }
-  return res.json() as Promise<T>
-}
-
-export interface UniElfProjectItem {
-  project_id: number
-  project_name: string
-}
-
-export interface UniElfModuleMeta {
-  module_id: string
-  name: string
-  description: string
-  group_id: string
-  group_name: string
-}
-
-export interface UniElfTaskSubmitPayload {
-  module_id: string
-  project_id: number
-  input: Record<string, unknown>
-}
-
-export async function listUniElfProjects(): Promise<UniElfProjectItem[]> {
-  const res = await fetch(`${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/projects`, {
-    cache: 'no-store',
-    credentials: 'include',
-  })
-  const body = await handleJson<Record<string, unknown>>(res)
-  const items = (body.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? []
-  return items
-    .map((item) => ({
-      project_id: Number(item.project_id),
-      project_name: String(item.project_name ?? ''),
-    }))
-    .filter((item) => Number.isFinite(item.project_id) && item.project_id > 0)
-}
-
-export async function listUniElfModules(): Promise<UniElfModuleMeta[]> {
-  const res = await fetch(`${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/modules`, {
-    cache: 'no-store',
-    credentials: 'include',
-  })
-  const body = await handleJson<Record<string, unknown>>(res)
-  const items = (body.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? []
-  return items.map((item) => ({
-    module_id: String(item.module_id ?? ''),
-    name: String(item.name ?? ''),
-    description: String(item.description ?? ''),
-    group_id: String(item.group_id ?? ''),
-    group_name: String(item.group_name ?? ''),
-  }))
-}
+import { API_BASE, handleJson, UNI_ELF_APP_KEY } from './client'
+import type { UniElfTaskSubmitPayload } from './types'
 
 export async function submitUniElfTask(payload: UniElfTaskSubmitPayload): Promise<Record<string, unknown>> {
   const res = await fetch(`${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks`, {
@@ -140,5 +82,3 @@ export async function getUniElfTaskFileContent(
 export function getUniElfTaskFileDownloadUrl(taskId: number, path: string): string {
   return `${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/files/download?path=${encodeURIComponent(path)}`
 }
-
-export { UNI_ELF_APP_KEY }

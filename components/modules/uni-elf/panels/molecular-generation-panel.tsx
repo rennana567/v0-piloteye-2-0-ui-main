@@ -3,53 +3,38 @@
 import { useState } from 'react'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { toast } from '@/hooks/use-toast'
-import { submitUniElfTask } from '@/lib/uni-elf/api'
-import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
 
-import { JsonEditor, PanelField, PanelTextInput, TagTextarea, UniElfPanelShell } from './panel-shell'
-import { useUniElfProjects } from './use-uni-elf-projects'
-import { parseJsonObject, parseLineList } from './utils'
+import { JsonEditor, PanelField, PanelTextInput, TagTextarea, UniElfPanelShell } from '../components/panel-shell'
+import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
+import { parseJsonObject, parseLineList } from '../utils'
 
 export function MolecularGenerationPanel() {
-  const { projects, projectId, setProjectId, isLoading, error } = useUniElfProjects()
-  const { refresh } = useUnifiedTasksCache('uni-elf')
-  const [submitLoading, setSubmitLoading] = useState(false)
+  const { projects, projectId, setProjectId, isLoading, error, submitLoading, submit } = useUniElfSubmission({
+    moduleId: '1.1',
+    successTitle: 'Task submitted',
+    successDescription: 'Molecular generation has been queued.',
+  })
   const [smilesText, setSmilesText] = useState('CC\nCCO')
   const [chemicalTypesText, setChemicalTypesText] = useState('Alkane\nEther')
-  const [functionalGroupsText, setFunctionalGroupsText] = useState('{\n  \"Fluoro\": 1,\n  \"Cyano\": 1\n}')
+  const [functionalGroupsText, setFunctionalGroupsText] = useState('{\n  "Fluoro": 1,\n  "Cyano": 1\n}')
   const [genSkeletonCalc, setGenSkeletonCalc] = useState(true)
   const [substituteCalc, setSubstituteCalc] = useState(true)
   const [genSkeletonNumC, setGenSkeletonNumC] = useState('3')
 
   const handleSubmit = async () => {
-    if (!projectId) return
-    setSubmitLoading(true)
-    try {
-      await submitUniElfTask({
-        module_id: '1.1',
-        project_id: projectId,
-        input: {
-          smiles_list: parseLineList(smilesText),
-          gen_skeleton_calc: genSkeletonCalc,
-          gen_skeleton_num_c: Number(genSkeletonNumC || 2),
-          gen_skeleton_chemical_types: parseLineList(chemicalTypesText),
-          substitute_calc: substituteCalc,
-          substitute_functional_groups: parseJsonObject(functionalGroupsText, { Fluoro: 1 }),
-        },
-      })
-      await refresh()
-      toast({ title: 'Task submitted', description: 'Uni-ELF 1.1 has been dispatched successfully.' })
-    } catch (err) {
-      toast({ title: 'Submit failed', description: err instanceof Error ? err.message : 'Unknown error' })
-    } finally {
-      setSubmitLoading(false)
-    }
+    await submit({
+      smiles_list: parseLineList(smilesText),
+      gen_skeleton_calc: genSkeletonCalc,
+      gen_skeleton_num_c: Number(genSkeletonNumC || 2),
+      gen_skeleton_chemical_types: parseLineList(chemicalTypesText),
+      substitute_calc: substituteCalc,
+      substitute_functional_groups: parseJsonObject(functionalGroupsText, { Fluoro: 1 }),
+    })
   }
 
   return (
     <UniElfPanelShell
-      moduleLabel="Group1.1 · 分子生成"
+      moduleLabel="分子生成"
       title="Molecular Generation"
       description="Seed Uni-ELF with a base SMILES pool, then control skeleton expansion and functional group substitution through a compact design workspace."
       projectId={projectId}
@@ -59,7 +44,7 @@ export function MolecularGenerationPanel() {
       onProjectChange={setProjectId}
       submitLoading={submitLoading}
       onSubmit={handleSubmit}
-      summary={<p className="text-xs leading-5 text-muted-foreground">Enter one SMILES per line. Structural generation and substitution can be enabled independently.</p>}
+      summary={<p className="text-xs leading-5 text-muted-foreground">Use one SMILES per line.</p>}
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <TagTextarea

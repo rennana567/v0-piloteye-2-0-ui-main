@@ -3,13 +3,10 @@
 import { useState } from 'react'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import { toast } from '@/hooks/use-toast'
-import { submitUniElfTask } from '@/lib/uni-elf/api'
-import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
 
-import { TagTextarea, UniElfPanelShell } from './panel-shell'
-import { useUniElfProjects } from './use-uni-elf-projects'
-import { parseMoleculeTable } from './utils'
+import { TagTextarea, UniElfPanelShell } from '../components/panel-shell'
+import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
+import { parseMoleculeTable } from '../utils'
 
 const PROPERTY_OPTIONS = [
   { key: 'density', label: 'Density' },
@@ -21,9 +18,11 @@ const PROPERTY_OPTIONS = [
 ]
 
 export function MolecularPropertyPanel() {
-  const { projects, projectId, setProjectId, isLoading, error } = useUniElfProjects()
-  const { refresh } = useUnifiedTasksCache('uni-elf')
-  const [submitLoading, setSubmitLoading] = useState(false)
+  const { projects, projectId, setProjectId, isLoading, error, submitLoading, submit } = useUniElfSubmission({
+    moduleId: '2.1',
+    successTitle: 'Task submitted',
+    successDescription: 'Molecular property prediction is running.',
+  })
   const [moleculeTable, setMoleculeTable] = useState('EC,C1COC(=O)O1\nEMC,CCOC(=O)OC')
   const [selected, setSelected] = useState<string[]>(['density', 'viscosity'])
 
@@ -32,29 +31,15 @@ export function MolecularPropertyPanel() {
   }
 
   const handleSubmit = async () => {
-    if (!projectId) return
-    setSubmitLoading(true)
-    try {
-      await submitUniElfTask({
-        module_id: '2.1',
-        project_id: projectId,
-        input: {
-          molecules: parseMoleculeTable(moleculeTable),
-          properties: selected,
-        },
-      })
-      await refresh()
-      toast({ title: 'Task submitted', description: 'Uni-ELF 2.1 molecular property prediction is running.' })
-    } catch (err) {
-      toast({ title: 'Submit failed', description: err instanceof Error ? err.message : 'Unknown error' })
-    } finally {
-      setSubmitLoading(false)
-    }
+    await submit({
+      molecules: parseMoleculeTable(moleculeTable),
+      properties: selected,
+    })
   }
 
   return (
     <UniElfPanelShell
-      moduleLabel="Group2.1 · 分子物性预测"
+      moduleLabel="分子物性预测"
       title="Molecular Property Prediction"
       description="Paste a simple molecule table and select the property heads you want Uni-Mol to evaluate. The backend will generate and upload the temporary dataset automatically."
       projectId={projectId}
@@ -65,7 +50,7 @@ export function MolecularPropertyPanel() {
       submitLoading={submitLoading}
       submitDisabled={selected.length === 0}
       onSubmit={handleSubmit}
-      summary={<p className="text-xs leading-5 text-muted-foreground">Use rows in the form `name,smiles`. At least one property head must be selected.</p>}
+      summary={<p className="text-xs leading-5 text-muted-foreground">Use `name,smiles` rows and select at least one property.</p>}
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
         <TagTextarea

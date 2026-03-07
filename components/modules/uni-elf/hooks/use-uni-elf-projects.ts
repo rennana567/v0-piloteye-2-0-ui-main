@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
-import { listUniElfProjects, type UniElfProjectItem } from '@/lib/uni-elf/api'
+import { listUniElfProjects, type UniElfProjectItem } from '@/lib/uni-elf'
 
 export function useUniElfProjects() {
   const [projects, setProjects] = useState<UniElfProjectItem[]>([])

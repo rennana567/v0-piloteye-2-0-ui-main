@@ -4,8 +4,8 @@ import React from 'react'
 import { SubmissionSchema } from './submission/schema-types'
 import { ModuleSubmissionFrame } from './submission/submission-frame'
 import { StudioFunction } from './module-studio'
-import { DoeStudioPanel } from './doe-studio-panel'
 import {
+    DoePanel,
     ElectrolyteSimulationPanel,
     FormulationPropertyPanel,
     MolecularGenerationPanel,
@@ -83,7 +83,7 @@ interface ModuleStudioSubmissionProps {
 export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioSubmissionProps) {
     const panelMap: Record<string, React.ReactNode> = {
         'mol-gen': <MolecularGenerationPanel />,
-        'doe-mod': <DoeStudioPanel />,
+        'doe-mod': <DoePanel />,
         redox: <MolecularRedoxPanel />,
         'elec-sim': <ElectrolyteSimulationPanel />,
         'mol-prop': <MolecularPropertyPanel />,

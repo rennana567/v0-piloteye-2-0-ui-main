@@ -19,7 +19,6 @@ function lower(value: unknown): string {
 }
 
 function extractAppKeyFromWorkPath(workPath: string): string {
-  // Example: launching/app/unielf-doe-uuid1763037993/...
   const marker = '/app/'
   const idx = workPath.indexOf(marker)
   if (idx < 0) return ''
@@ -30,7 +29,6 @@ function extractAppKeyFromWorkPath(workPath: string): string {
 }
 
 function extractAppKeyFromJobName(jobName: string): string {
-  // Example: job-unielf-doe-xxxx
   const value = lower(jobName)
   if (!value.startsWith('job-')) return ''
   const tail = value.slice(4)

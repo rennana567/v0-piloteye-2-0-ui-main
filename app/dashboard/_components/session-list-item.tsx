@@ -118,7 +118,6 @@ export function SessionListItem({
             }
           }}
         >
-          <div className="h-4 w-4 shrink-0 rounded-full border border-current/20 bg-current/5" />
           <div className="min-w-0 flex-1">
             {isRenaming ? (
               <input
@@ -170,8 +169,9 @@ export function SessionListItem({
                 <MoreHorizontal className="h-4 w-4" />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuContent align="start" className="w-auto min-w-0 p-0 overflow-hidden">
               <DropdownMenuItem
+                className="rounded-none cursor-pointer py-2"
                 onSelect={(event) => {
                   event.preventDefault()
                   startRename()
@@ -186,6 +186,7 @@ export function SessionListItem({
               </DropdownMenuItem>
               <DropdownMenuItem
                 variant="destructive"
+                className="rounded-none cursor-pointer py-2"
                 onSelect={(event) => {
                   event.preventDefault()
                   openDeleteDialog()

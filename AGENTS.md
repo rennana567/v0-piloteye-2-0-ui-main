@@ -1,44 +1,19 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-This is a Next.js App Router project using TypeScript.
-- `app/`: route tree, layouts, and page entry points (for example `app/page.tsx`, `app/dashboard/**`, `app/apps/**`).
-- `components/`: shared and feature UI.
-  - `components/ui/`: reusable primitives.
-  - `components/modules/`, `components/landing/`, `components/visuals/`: domain-specific sections.
-- `hooks/`: custom React hooks such as `use-mobile.ts` and `use-toast.ts`.
-- `lib/`: utilities (for example `lib/utils.ts`).
-- `public/`: static assets.
-
-Use the `@/*` import alias from `tsconfig.json` (example: `@/components/ui/button`).
+This frontend is a Next.js 16 App Router app with React 19 and TypeScript. Route entry points live in `app/`, including dashboard flows under `app/dashboard/**` and module pages under `app/apps/**`. Shared UI primitives are in `components/ui/`; feature code lives in `components/modules/`, `components/landing/`, and `components/visuals/`. Keep reusable hooks in `hooks/`, API and domain utilities in `lib/`, tests in `tests/`, and assets in `public/`. Use the `@/*` import alias from `tsconfig.json`.
 
 ## Build, Test, and Development Commands
-- `npm install`: install dependencies.
-- `npm run dev`: start the local Next.js dev server.
-- `npm run build`: create a production build.
-- `npm run start`: run the production build.
-- `npm run lint`: run ESLint across the project.
-
-Note: there is currently no `test` script in `package.json`.
+Run everything from `frontend/`. Install dependencies with `pnpm install`. Start local development with `pnpm dev`, lint with `pnpm lint`, run unit tests with `pnpm test`, build with `pnpm build`, and serve the production build with `pnpm start`. For local API integration, set `NEXT_PUBLIC_COPILOT_API_BASE=http://127.0.0.1:8000` in `.env.local`.
 
 ## Coding Style & Naming Conventions
-- TypeScript runs in `strict` mode; keep component props and function contracts typed.
-- Use 2-space indentation and keep formatting consistent with existing files.
-- Components use `PascalCase` exports; hooks must start with `use`.
-- Follow existing file naming patterns (mostly kebab-case, e.g. `module-task-details.tsx`).
-- Prefer Tailwind utility classes and existing shadcn-style patterns.
+TypeScript runs in `strict` mode; keep component props, API payloads, and helper return types explicit. Follow the existing 2-space indentation and mostly kebab-case filenames such as `session-list-item.tsx`. Export components in `PascalCase`, prefix hooks with `use`, and prefer shared logic from `lib/` before adding new helpers. Use Tailwind utilities and the existing `components/ui` patterns instead of custom one-off styling.
 
 ## Testing Guidelines
-A test framework is not configured yet. When adding tests:
-- Place tests near source files using `*.test.ts` or `*.test.tsx`.
-- Prioritize critical paths under `app/dashboard/**` and `components/modules/**`.
-- Add a `test` script in `package.json` and document how to run it here.
+Vitest is configured in `vitest.config.ts` with a `jsdom` environment. Put tests in `tests/` using `*.test.ts` or `*.test.tsx`, mirroring the source area when practical, for example `tests/app/dashboard/_components/session-list-item.test.tsx`. Extend coverage when changing dashboard state, frontend API clients, or Uni-ELF payload builders.
 
 ## Commit & Pull Request Guidelines
-Git history is minimal, so use clear imperative commit messages (example: `Add loading state for task results panel`).
+Use concise, imperative commit messages with an optional scope, such as `fix(tasks): preserve selected tab` or `feat(uni-elf): add payload validation`. Pull requests should summarize user-visible behavior, link the related task, include screenshots for UI changes, and list the checks you ran, typically `pnpm lint`, `pnpm test`, and `pnpm build`.
 
-For pull requests:
-- Describe scope and user-visible behavior changes.
-- Link related issue/ticket.
-- Include screenshots or short recordings for UI updates.
-- Confirm `npm run lint` and `npm run build` pass before requesting review.
+## Security & Configuration Tips
+Keep secrets in `frontend/.env.local` and only expose values prefixed with `NEXT_PUBLIC_`. Preview-only bypass flags belong in non-production environments; never enable them for production deployments.

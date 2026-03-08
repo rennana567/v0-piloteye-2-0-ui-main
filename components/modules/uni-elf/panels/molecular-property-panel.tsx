@@ -5,9 +5,9 @@ import { useState } from 'react'
 import { Checkbox } from '@/components/ui/checkbox'
 
 import { TagTextarea, UniElfPanelShell } from '../components/panel-shell'
+import { buildMolecularPropertySubmission } from '../payloads'
 import { WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
-import { parseMoleculeTable } from '../utils'
 
 const PROPERTY_OPTIONS = [
   { key: 'density', label: 'Density' },
@@ -32,16 +32,13 @@ export function MolecularPropertyPanel() {
   }
 
   const handleSubmit = async () => {
-    await submit({
-      molecules: parseMoleculeTable(moleculeTable),
-      properties: selected,
-    })
+    await submit(buildMolecularPropertySubmission({ moleculeTable, selectedProperties: selected }))
   }
 
   return (
     <UniElfPanelShell
       title="Molecular Property Prediction"
-      description="Paste a simple molecule table and select the property heads you want Uni-Mol to evaluate. The backend will generate and upload the temporary dataset automatically."
+      description="Paste a simple molecule table and select the property heads you want Uni-Mol to evaluate. The frontend packages the downstream dataset payload directly."
       projectId={projectId}
       projects={projects}
       projectLoading={isLoading}

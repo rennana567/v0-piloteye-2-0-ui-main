@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { PanelField, PanelTextInput, TagTextarea, UniElfPanelShell } from '../components/panel-shell'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
-import { parseMoleculeTable } from '../utils'
+import { buildMolecularRedoxSubmission } from '../payloads'
 
 const DEFAULT_MOLECULES = 'EC,C1COC(=O)O1,0,1\nEMC,CCOC(=O)OC,0,1'
 
@@ -22,11 +22,13 @@ export function MolecularRedoxPanel() {
 
   const handleSubmit = async () => {
     await submit({
-      molecules: parseMoleculeTable(moleculeTable, true),
-      qmlevel,
-      qmlevel_opt: qmlevelOpt,
-      qm_solvation_model: solvationModel,
-      qm_additional_keywords: keywords,
+      input: buildMolecularRedoxSubmission({
+        moleculeTable,
+        qmlevel,
+        qmlevelOpt,
+        solvationModel,
+        keywords,
+      }),
     })
   }
 

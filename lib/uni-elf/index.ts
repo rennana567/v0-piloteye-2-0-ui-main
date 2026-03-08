@@ -11,4 +11,4 @@ export {
   listUniElfTasks,
   submitUniElfTask,
 } from './tasks'
-export type { UniElfModuleMeta, UniElfProjectItem, UniElfTaskSubmitPayload } from './types'
+export type { UniElfModuleMeta, UniElfProjectItem, UniElfTaskSubmitPayload, UniElfTaskUploadFile } from './types'

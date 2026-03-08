@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { JsonEditor, PanelField, PanelTextInput, TagTextarea, UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchOptionGroup } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
-import { parseJsonObject, parseLineList } from '../utils'
+import { buildMolecularGenerationSubmission } from '../payloads'
 
 export function MolecularGenerationPanel() {
   const { projects, projectId, setProjectId, isLoading, error, submitLoading, submit } = useUniElfSubmission({
@@ -24,12 +24,14 @@ export function MolecularGenerationPanel() {
 
   const handleSubmit = async () => {
     await submit({
-      smiles_list: parseLineList(smilesText),
-      gen_skeleton_calc: genSkeletonCalc,
-      gen_skeleton_num_c: Number(genSkeletonNumC || 2),
-      gen_skeleton_chemical_types: parseLineList(chemicalTypesText),
-      substitute_calc: substituteCalc,
-      substitute_functional_groups: parseJsonObject(functionalGroupsText, { Fluoro: 1 }),
+      input: buildMolecularGenerationSubmission({
+        smilesText,
+        chemicalTypesText,
+        functionalGroupsText,
+        genSkeletonCalc,
+        substituteCalc,
+        genSkeletonNumC,
+      }),
     })
   }
 

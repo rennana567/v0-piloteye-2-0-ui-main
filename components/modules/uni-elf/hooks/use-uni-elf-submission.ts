@@ -3,7 +3,7 @@
 import { useState } from 'react'
 
 import { toast } from '@/hooks/use-toast'
-import { submitUniElfTask } from '@/lib/uni-elf'
+import { submitUniElfTask, type UniElfTaskUploadFile } from '@/lib/uni-elf'
 import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
 
 import { useUniElfProjects } from './use-uni-elf-projects'
@@ -19,14 +19,15 @@ export function useUniElfSubmission({ moduleId, successTitle, successDescription
   const { refresh } = useUnifiedTasksCache('uni-elf')
   const [submitLoading, setSubmitLoading] = useState(false)
 
-  const submit = async (input: Record<string, unknown>) => {
+  const submit = async (payload: { input: Record<string, unknown>; files?: UniElfTaskUploadFile[] }) => {
     if (!projectState.projectId) return false
     setSubmitLoading(true)
     try {
       await submitUniElfTask({
         module_id: moduleId,
         project_id: projectState.projectId,
-        input,
+        input: payload.input,
+        files: payload.files,
       })
       await refresh()
       toast({ title: successTitle, description: successDescription })

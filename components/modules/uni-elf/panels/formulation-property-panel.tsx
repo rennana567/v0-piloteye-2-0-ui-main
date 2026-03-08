@@ -6,9 +6,11 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 import { JsonEditor, PanelField, PanelTextInput, UNI_ELF_INPUT_CLASS, UniElfPanelShell } from '../components/panel-shell'
+import { buildFormulationPropertySubmission } from '../payloads'
 import { WorkbenchOptionGroup } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
-import { parseJsonObject } from '../utils'
+
+type RecipeType = 'molality_mass_ratio' | 'mol_ratio' | 'mol_percent'
 
 export function FormulationPropertyPanel() {
   const { projects, projectId, setProjectId, isLoading, error, submitLoading, submit } = useUniElfSubmission({
@@ -16,7 +18,7 @@ export function FormulationPropertyPanel() {
     successTitle: 'Task submitted',
     successDescription: 'Formulation property prediction is now queued.',
   })
-  const [recipeType, setRecipeType] = useState('molality_mass_ratio')
+  const [recipeType, setRecipeType] = useState<RecipeType>('molality_mass_ratio')
   const [temperature, setTemperature] = useState('25')
   const [conductivity, setConductivity] = useState(true)
   const [coulombEfficiency, setCoulombEfficiency] = useState(false)
@@ -26,17 +28,15 @@ export function FormulationPropertyPanel() {
 
   const handleSubmit = async () => {
     await submit({
-      recipe_type: recipeType,
-      temperature: Number(temperature || 25),
-      conductivity,
-      coulomb_efficiency: coulombEfficiency,
-      solutes_template: parseJsonObject(solutesTemplate, {}),
-      solvents_template: parseJsonObject(solventsTemplate, {}),
-      [recipeType === 'mol_ratio'
-        ? 'recipe_mol_ratio'
-        : recipeType === 'mol_percent'
-          ? 'recipe_mol_percent'
-          : 'recipe_molality_mass_ratio']: parseJsonObject(recipeJson, []),
+      input: buildFormulationPropertySubmission({
+        recipeType,
+        temperature,
+        conductivity,
+        coulombEfficiency,
+        solutesTemplate,
+        solventsTemplate,
+        recipeJson,
+      }),
     })
   }
 
@@ -51,11 +51,11 @@ export function FormulationPropertyPanel() {
       onProjectChange={setProjectId}
       submitLoading={submitLoading}
       onSubmit={handleSubmit}
-      summary={<p className="text-xs leading-5 text-muted-foreground">The recipe JSON is routed to the matching Bohrium field automatically.</p>}
+      summary={<p className="text-xs leading-5 text-muted-foreground">The selected recipe type determines the final downstream field on the frontend.</p>}
     >
       <div className="grid gap-6 lg:grid-cols-2">
         <PanelField label="Recipe Type">
-          <Select value={recipeType} onValueChange={setRecipeType}>
+          <Select value={recipeType} onValueChange={(value) => setRecipeType(value as RecipeType)}>
             <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
               <SelectValue />
             </SelectTrigger>

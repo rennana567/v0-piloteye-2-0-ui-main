@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { JsonEditor, PanelField, PanelTextInput, UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchOptionGroup } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
-import { parseJsonObject } from '../utils'
+import { buildElectrolyteSimulationSubmission } from '../payloads'
 
 export function ElectrolyteSimulationPanel() {
   const { projects, projectId, setProjectId, isLoading, error, submitLoading, submit } = useUniElfSubmission({
@@ -26,19 +26,16 @@ export function ElectrolyteSimulationPanel() {
 
   const handleSubmit = async () => {
     await submit({
-      force_field_type: 'gaff',
-      recipe_type: '分子数量',
-      temperature: Number(temperature || 300),
-      molecular_type_number: parseJsonObject(molecularTypeNumber, []),
-      cmm_recipe_list: parseJsonObject(recipeList, []),
-      cmm_solvents_default: parseJsonObject(solventsDefault, {}),
-      cmm_solutes_default: parseJsonObject(solutesDefault, {}),
-      diffusion,
-      rdf,
-      conductivity_calc: conductivityCalc,
-      conductivity_nernst_einstein: conductivityCalc,
-      conductivity_charge_diffusion: false,
-      conductivity_cross_diffusion: false,
+      input: buildElectrolyteSimulationSubmission({
+        temperature,
+        molecularTypeNumber,
+        recipeList,
+        solventsDefault,
+        solutesDefault,
+        diffusion,
+        rdf,
+        conductivityCalc,
+      }),
     })
   }
 

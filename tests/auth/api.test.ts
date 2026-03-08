@@ -64,4 +64,11 @@ describe('auth api dev bypass', () => {
     expect(getStoredDevBypassUser()).toBeNull()
     expect(fetchSpy).not.toHaveBeenCalled()
   })
+
+  it('treats preview bypass env as a valid bypass source for non-local hosts', async () => {
+    const { isBypassAllowedForHostname } = await import('../../lib/auth/api')
+
+    expect(isBypassAllowedForHostname('preview.example.vercel.app', true)).toBe(true)
+    expect(isBypassAllowedForHostname('preview.example.vercel.app', false)).toBe(false)
+  })
 })

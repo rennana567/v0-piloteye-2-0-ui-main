@@ -28,8 +28,14 @@ function canUseDevBypass(accessKey?: string): boolean {
   if (typeof window === 'undefined') {
     return process.env.NODE_ENV === 'test'
   }
-  const { hostname } = window.location
-  return hostname === 'localhost' || hostname === '127.0.0.1'
+  return isBypassAllowedForHostname(
+    window.location.hostname,
+    process.env.NEXT_PUBLIC_ENABLE_PREVIEW_BYPASS === 'true',
+  )
+}
+
+export function isBypassAllowedForHostname(hostname: string, previewBypassEnabled: boolean): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || previewBypassEnabled
 }
 
 function getStorage(): Storage | null {

@@ -299,6 +299,31 @@ export function useCopilot(options: UseCopilotOptions = {}) {
   }, [refreshConversations, selectConversation])
 
   useEffect(() => {
+    const syncConversations = async () => {
+      const next = await refreshConversations()
+
+      if (activeConversationId && !next.some((item) => item.id === activeConversationId)) {
+        if (next[0]) {
+          await selectConversation(next[0].id)
+          return
+        }
+
+        setActiveConversationId(null)
+        setMessages([])
+      }
+    }
+
+    const handleSync = () => {
+      void syncConversations()
+    }
+
+    window.addEventListener('copilot-conversations-invalidated', handleSync)
+    return () => {
+      window.removeEventListener('copilot-conversations-invalidated', handleSync)
+    }
+  }, [activeConversationId, refreshConversations, selectConversation])
+
+  useEffect(() => {
     if (isBootstrapping) return
     if (!preferredConversationId) {
       lastAppliedPreferredConversationIdRef.current = null

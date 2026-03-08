@@ -7,7 +7,7 @@
 ```bash
 cd frontend
 node -v
-npm -v
+pnpm -v
 ```
 
 建议 Node.js 20+。
@@ -31,30 +31,34 @@ EOF
 ## 3. 安装依赖
 
 ```bash
-npm ci
+pnpm install
 ```
 
 ## 4. 启动开发环境
 
+开发模式启动命令：
+
 ```bash
-npm run dev
+cd frontend
+pnpm dev
 ```
 
 默认访问地址：
 
 - `http://localhost:3000`
+- 该命令会以 Next.js 开发模式启动前端，适合本地调试和热更新。
 
 ## 5. 代码检查
 
 ```bash
-npm run lint
+pnpm lint
 ```
 
 ## 6. 构建与生产启动
 
 ```bash
-npm run build
-npm run start
+pnpm build
+pnpm start
 ```
 
 ## 7. 与后端联调（推荐顺序）

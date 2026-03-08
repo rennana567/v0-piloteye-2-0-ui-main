@@ -29,8 +29,10 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { loadRecentConversations, RecentConversationItem } from '@/lib/copilot/storage'
+import { createConversation, deleteConversation, renameConversation } from '@/lib/copilot/api'
+import { loadRecentConversations, persistRecentConversations, RecentConversationItem } from '@/lib/copilot/storage'
 import { CurrentUser, getCurrentUser, logout } from '@/lib/auth/api'
+import { SessionListItem } from './_components/session-list-item'
 
 export default function DashboardLayout({
   children,
@@ -125,6 +127,56 @@ function DashboardContent({
     } finally {
       router.replace('/login')
     }
+  }
+
+  const persistRecents = (next: RecentConversationItem[]) => {
+    setRecents(next)
+    persistRecentConversations(next)
+  }
+
+  const invalidateCopilotConversations = () => {
+    window.dispatchEvent(new Event('copilot-conversations-invalidated'))
+  }
+
+  const handleRenameConversation = async (conversationId: string, title: string) => {
+    const conversation = await renameConversation(conversationId, title)
+    const nextRecents = recents.map((item) =>
+      item.id === conversationId
+        ? { ...item, title: conversation.title, updatedAt: conversation.updated_at }
+        : item,
+    )
+    persistRecents(nextRecents)
+    invalidateCopilotConversations()
+  }
+
+  const handleDeleteConversation = async (conversationId: string) => {
+    await deleteConversation(conversationId)
+
+    const nextRecents = recents.filter((item) => item.id !== conversationId)
+    persistRecents(nextRecents)
+    invalidateCopilotConversations()
+
+    const activeConversationId = searchParams.get('conversation')
+    if (activeConversationId !== conversationId) {
+      return
+    }
+
+    if (nextRecents.length > 0) {
+      router.push(`/dashboard/copilot?conversation=${nextRecents[0].id}`)
+      return
+    }
+
+    const created = await createConversation()
+    const replacementRecents: RecentConversationItem[] = [
+      {
+        id: created.id,
+        title: created.title,
+        updatedAt: created.updated_at,
+      },
+    ]
+    persistRecents(replacementRecents)
+    invalidateCopilotConversations()
+    router.push(`/dashboard/copilot?conversation=${created.id}`)
   }
 
   if (authLoading) {
@@ -289,18 +341,20 @@ function DashboardContent({
                       No sessions yet.
                     </p>
                   ) : recents.map((item) => (
-                    <Link
+                    <SessionListItem
                       key={item.id}
+                      id={item.id}
                       href={`/dashboard/copilot?conversation=${item.id}`}
-                      className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground group"
-                      onClick={() => setSidebarOpen(false)}
-                    >
-                      <MessageSquare className="h-4 w-4 shrink-0 opacity-50 transition-colors group-hover:text-primary" />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate">{item.title}</p>
-                        <p className="text-[11px] opacity-70">{formatRecentTime(item.updatedAt)}</p>
-                      </div>
-                    </Link>
+                      title={item.title}
+                      updatedAtLabel={formatRecentTime(item.updatedAt)}
+                      isActive={searchParams.get('conversation') === item.id}
+                      onNavigate={(href) => {
+                        setSidebarOpen(false)
+                        router.push(href)
+                      }}
+                      onRename={handleRenameConversation}
+                      onDelete={handleDeleteConversation}
+                    />
                   ))}
                 </div>
               </ScrollArea>

@@ -37,6 +37,11 @@ export default function LoginPage() {
         <p className="mt-2 text-sm text-muted-foreground">
           输入你在 Bohrium 账号中生成的 AccessKey。
         </p>
+        {process.env.NODE_ENV === 'development' ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            本地预览可输入 <code>__DEV_BYPASS__</code> 直接进入 Dashboard。
+          </p>
+        ) : null}
 
         <form onSubmit={onSubmit} className="mt-6 space-y-4">
           <Input

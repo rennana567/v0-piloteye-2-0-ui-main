@@ -1,4 +1,12 @@
 const API_BASE = process.env.NEXT_PUBLIC_COPILOT_API_BASE ?? 'http://127.0.0.1:8000'
+const DEV_BYPASS_TOKEN = '__DEV_BYPASS__'
+const DEV_BYPASS_STORAGE_KEY = 'piloteye_dev_bypass_user'
+
+const DEV_BYPASS_USER: CurrentUser = {
+  id: -1,
+  bohrium_user_id: 'dev-bypass-user',
+  username: 'Dev User',
+}
 
 export interface CurrentUser {
   id: number
@@ -15,6 +23,42 @@ export class ApiError extends Error {
   }
 }
 
+function canUseDevBypass(accessKey?: string): boolean {
+  if (accessKey !== DEV_BYPASS_TOKEN) return false
+  if (typeof window === 'undefined') {
+    return process.env.NODE_ENV === 'test'
+  }
+  const { hostname } = window.location
+  return hostname === 'localhost' || hostname === '127.0.0.1'
+}
+
+function getStorage(): Storage | null {
+  if (typeof window === 'undefined') return null
+  return window.localStorage
+}
+
+function setStoredDevBypassUser(user: CurrentUser | null): void {
+  const storage = getStorage()
+  if (!storage) return
+  if (user) {
+    storage.setItem(DEV_BYPASS_STORAGE_KEY, JSON.stringify(user))
+    return
+  }
+  storage.removeItem(DEV_BYPASS_STORAGE_KEY)
+}
+
+export function getStoredDevBypassUser(): CurrentUser | null {
+  const storage = getStorage()
+  const raw = storage?.getItem(DEV_BYPASS_STORAGE_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as CurrentUser
+  } catch {
+    storage?.removeItem(DEV_BYPASS_STORAGE_KEY)
+    return null
+  }
+}
+
 async function handleJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
     const text = await res.text()
@@ -24,6 +68,11 @@ async function handleJson<T>(res: Response): Promise<T> {
 }
 
 export async function loginWithAccessKey(accessKey: string): Promise<CurrentUser> {
+  if (canUseDevBypass(accessKey)) {
+    setStoredDevBypassUser(DEV_BYPASS_USER)
+    return DEV_BYPASS_USER
+  }
+
   const res = await fetch(`${API_BASE}/api/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -34,6 +83,11 @@ export async function loginWithAccessKey(accessKey: string): Promise<CurrentUser
 }
 
 export async function getCurrentUser(): Promise<CurrentUser> {
+  const devBypassUser = getStoredDevBypassUser()
+  if (devBypassUser) {
+    return devBypassUser
+  }
+
   const res = await fetch(`${API_BASE}/api/auth/me`, {
     cache: 'no-store',
     credentials: 'include',
@@ -42,6 +96,11 @@ export async function getCurrentUser(): Promise<CurrentUser> {
 }
 
 export async function logout(): Promise<void> {
+  if (getStoredDevBypassUser()) {
+    setStoredDevBypassUser(null)
+    return
+  }
+
   const res = await fetch(`${API_BASE}/api/auth/logout`, {
     method: 'POST',
     credentials: 'include',

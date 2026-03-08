@@ -25,6 +25,7 @@ EOF
 说明：
 
 - `NEXT_PUBLIC_COPILOT_API_BASE` 指向后端地址（默认本地 `8000` 端口）。
+- 本地开发时可在登录页输入 `__DEV_BYPASS__` 直接进入 `/dashboard`，该口令仅在 `NODE_ENV=development` 下生效。
 
 ## 3. 安装依赖
 

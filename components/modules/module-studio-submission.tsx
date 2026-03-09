@@ -11,6 +11,7 @@ import {
     MolecularGenerationPanel,
     MolecularPropertyPanel,
     MolecularRedoxPanel,
+    QsarPanel,
     UniElfUnavailablePanel,
 } from './uni-elf'
 
@@ -88,7 +89,7 @@ export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioS
         'elec-sim': <ElectrolyteSimulationPanel />,
         'mol-prop': <MolecularPropertyPanel />,
         'form-prop': <FormulationPropertyPanel />,
-        qsar: <UniElfUnavailablePanel />,
+        qsar: <QsarPanel />,
     }
 
     if (targetFunction?.id && panelMap[targetFunction.id]) {

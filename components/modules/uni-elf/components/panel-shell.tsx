@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { Loader2, Sparkles } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -53,47 +53,36 @@ export function UniElfPanelShell({
       </div>
 
       <section className="space-y-5 rounded-2xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/40 p-5 shadow-sm">
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
-          <WorkbenchSection>
-            <div className="mb-2 flex items-center gap-2 text-sm font-medium text-slate-900">
-              <Sparkles className="h-4 w-4 text-blue-600" />
-              Submission Workspace
-            </div>
-            <p className="text-sm leading-6 text-slate-600">
-              Configure the task payload and submit it through the shared Uni-ELF gateway.
-            </p>
-          </WorkbenchSection>
-          <WorkbenchSection title="Bohrium Project">
-            <Select
-              value={projectId ? String(projectId) : undefined}
-              onValueChange={(value) => onProjectChange(Number(value))}
-              disabled={projectLoading || projects.length === 0}
-            >
-              <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'w-full')}>
-                <SelectValue placeholder={projectLoading ? 'Loading projects...' : 'Select a project'} />
-              </SelectTrigger>
-              <SelectContent className="rounded-xl border-slate-200">
-                {projects.map((item) => (
-                  <SelectItem key={item.project_id} value={String(item.project_id)}>
-                    {item.project_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {projectError ? <p className="mt-2 text-xs text-red-600">{projectError}</p> : null}
-          </WorkbenchSection>
-        </div>
-
         <div className="space-y-6">{children}</div>
 
         <div className="rounded-2xl border border-slate-200/80 bg-white/95 p-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
-          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-            <div className="min-h-10 flex-1">{summary}</div>
+          {summary ? <div className="mb-3 min-h-6">{summary}</div> : null}
+          <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+            <label className="block space-y-1 text-sm md:min-w-[380px]">
+              <span className="font-medium text-slate-600">Bohrium Project</span>
+              <Select
+                value={projectId ? String(projectId) : undefined}
+                onValueChange={(value) => onProjectChange(Number(value))}
+                disabled={projectLoading || projects.length === 0}
+              >
+                <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'mt-2 w-full')}>
+                  <SelectValue placeholder={projectLoading ? 'Loading projects...' : 'Select a project'} />
+                </SelectTrigger>
+                <SelectContent className="rounded-xl border-slate-200">
+                  {projects.map((item) => (
+                    <SelectItem key={item.project_id} value={String(item.project_id)}>
+                      {item.project_id} · {item.project_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {projectError ? <p className="mt-2 text-xs text-red-600">{projectError}</p> : null}
+            </label>
             <Button
               onClick={onSubmit}
               disabled={submitDisabled || submitLoading || !projectId}
               className={cn(
-                'h-10 rounded-lg bg-slate-900 px-5 text-white hover:bg-slate-800',
+                'h-10 rounded-lg bg-slate-900 px-5 text-white hover:bg-slate-800 md:self-end',
                 submitDisabled || !projectId ? 'opacity-60' : '',
               )}
             >

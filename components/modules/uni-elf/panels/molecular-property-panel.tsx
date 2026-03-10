@@ -139,16 +139,16 @@ export function MolecularPropertyPanel() {
     ]
     const csvContent = csvRows.join('\n')
 
-    // 构建预测性质布尔值
+    // 构建预测性质布尔值（与 dp-bohrium-web 一致）
     const propsSet = new Set(selectedProps)
     const input: Record<string, unknown> = {
-      display_example: false,
+      test_dataset: 'inputs/test_dataset/test_dataset.csv',
     }
     for (const prop of UNIMOL_PROPS_LIST) {
       input[prop.value] = propsSet.has(prop.value)
     }
 
-    // 构建 files（base64 编码 CSV）
+    // 构建 files（base64 编码 CSV），SDK upload_files 会用实际上传路径覆盖 input.test_dataset
     const files = selectedLigands.length > 0
       ? [
           {

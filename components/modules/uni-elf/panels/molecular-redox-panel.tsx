@@ -70,6 +70,8 @@ interface Ligand {
   key: string
   name: string
   SMILES: string
+  charge: number
+  multiplicity: number
 }
 
 /* ------------------------------------------------------------------ */
@@ -135,6 +137,8 @@ export function MolecularRedoxPanel() {
         key: guid(),
         name: nextLigandName(),
         SMILES: smiles,
+        charge: 0,
+        multiplicity: 1,
       }))
     setLigandList((prev) => [...prev, ...newLigands])
   }
@@ -216,11 +220,18 @@ export function MolecularRedoxPanel() {
   const handleSubmit = async () => {
     if (!validate()) return
 
-    const smilesList = ligandList.map((l) => l.SMILES)
+    const charge = ligandList.map((l) => l.charge)
+    const multiplicity = ligandList.map((l) => l.multiplicity)
+    const molecular_name = ligandList.map((l) => l.name)
+    const molecular_smiles = ligandList.map((l) => l.SMILES)
 
     await submit({
       input: {
-        smiles_list: smilesList,
+        charge,
+        multiplicity,
+        molecular_name,
+        molecular_smiles,
+        input_arg: '',
         qmlevel,
         qmlevel_opt: qmlevelOpt,
         qm_solvation_model: solvationModel,

@@ -428,40 +428,50 @@ export function ElectrolyteSimulationPanel() {
       desolvation_energy_calc: desolvationEnergyCalc,
       desolvation_energy_fragment_list: desolvationEnergyFragmentList,
       desolvation_energy_fragment_cutoff: desolvationEnergyFragmentCutoff,
-      calc_viscosity: calcViscosity,
-      calc_density: calcDensity,
-      calc_solvation: calcSolvation,
-      ...(calcSolvation
-        ? {
-            solvation_center_cation_resnames: solvationCenterCation,
-            solvation_anion_resnames: solvationAnion,
-            solvation_solvent_resnames: solvationSolvent,
-          }
-        : {}),
-      calc_ir: calcIr,
-      calc_dielectric: calcDielectric,
-      ...(calcDielectric
-        ? {
-            dielectric_calc_FDC: dielectricCalcFDC,
-            dielectric_calc_EH: dielectricCalcEH,
-          }
-        : {}),
-      calc_residence_time: calcResidenceTime,
-      ...(calcResidenceTime
-        ? {
-            residence_time_ref_resnames: residenceTimeRefResnames,
-            residence_time_sel_resnames: residenceTimeSelResnames,
-            residence_time_min_A: residenceTimeMinA,
-            residence_time_cutoff_A: residenceTimeCutoffA,
-            residence_time_mode: residenceTimeMode,
-            ...(residenceTimeMode === 'intermittent'
-              ? {
-                  residence_time_gap_threshold_ps: residenceTimeGapThreshold,
-                  residence_time_correlation_depth: residenceTimeCorrelationDepth,
-                }
-              : {}),
-          }
-        : {}),
+      properties: {
+        viscosity: {
+          calc: calcViscosity,
+        },
+        density: {
+          calc: calcDensity,
+          gen_data_for_pretrain: true,
+        },
+        ir: {
+          calc: calcIr,
+          md_step: 'ir',
+          gen_data_for_pretrain: true,
+        },
+        solvation: {
+          calc: calcSolvation,
+          center_cation_resnames: solvationCenterCation,
+          anion_resnames: solvationAnion,
+          solvent_resnames: solvationSolvent,
+          gen_data_for_pretrain: true,
+        },
+        kappa: {
+          calc: calcDielectric,
+          calc_FDC: dielectricCalcFDC,
+          calc_EH: dielectricCalcEH,
+          calc_enhanced: false,
+          convergence_analysis: false,
+          convergence_threshold: 0.01,
+          window_size: 100,
+          gen_data_for_pretrain: true,
+        },
+        residence_time: {
+          calc: calcResidenceTime,
+          ref_resnames: residenceTimeRefResnames,
+          sel_resnames: residenceTimeSelResnames,
+          pairs: [],
+          min_A: residenceTimeMinA,
+          cutoff_A: residenceTimeCutoffA,
+          mode: residenceTimeMode || 'continuous',
+          gap_threshold_ps: residenceTimeGapThreshold,
+          correlation_depth: residenceTimeCorrelationDepth,
+          gen_data_for_pretrain: true,
+          formulation_id: 0,
+        },
+      },
     }
 
     await submit({ input })

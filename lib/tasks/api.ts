@@ -1,11 +1,4 @@
-import {
-  getUniElfTaskDetail,
-  getUniElfTaskFiles,
-  getUniElfTaskLogs,
-  getUniElfTaskSteps,
-  listUniElfTasks,
-  UNI_ELF_APP_KEY,
-} from '@/lib/uni-elf'
+import { listUniElfTasks, UNI_ELF_APP_KEY } from '@/lib/uni-elf'
 import { getDemoTasks } from './demo'
 import { getTaskIdentity, inferModule, inferTaskCategory } from './visibility'
 import type { ModuleId, TaskStatus, UnifiedTask, UnifiedTaskDetail } from './types'
@@ -131,95 +124,5 @@ export async function listUnifiedTasks(moduleId: ModuleId | 'all'): Promise<Unif
     return [...realTasks, ...demoTasks]
   } catch {
     return demoTasks
-  }
-}
-
-export async function getUnifiedTaskDetail(moduleId: ModuleId | 'all', taskId: string): Promise<UnifiedTaskDetail | null> {
-  if (taskId.startsWith('demo-')) {
-    const scoped = moduleId === 'all' ? getDemoTasks('all') : getDemoTasks(moduleId)
-    const demo = scoped.find((item) => item.id === taskId)
-    return demo ? normalizeTaskDetail(demo) : null
-  }
-
-  const numericId = Number(taskId)
-  if (!Number.isFinite(numericId) || numericId <= 0) {
-    return null
-  }
-
-  try {
-    const detailBody = await getUniElfTaskDetail(numericId)
-    const data = (detailBody.data as Record<string, unknown> | undefined) ?? {}
-    const merged = mapDoeJob({ ...data, id: numericId })
-    let hydrated = merged
-    const missingCreator = hydrated.creatorName === 'Unknown'
-    const missingCreatedAt = hydrated.createdAt === '-'
-
-    // Only backfill from list when detail payload lacks metadata.
-    if (missingCreator || missingCreatedAt) {
-      try {
-        const listBody = await listUniElfTasks({ page: 1, pageSize: 200, queryType: 'all' })
-        const items = (listBody.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? []
-        const fromListRaw = items.find((item) => String(item.id ?? item.jobId ?? item.bohrId ?? '') === String(numericId))
-        if (fromListRaw) {
-          const fromList = mapDoeJob(fromListRaw)
-          hydrated = {
-            ...hydrated,
-            creatorName: missingCreator ? fromList.creatorName : hydrated.creatorName,
-            createdAt: missingCreatedAt ? fromList.createdAt : hydrated.createdAt,
-            creator: missingCreator ? fromList.creator : hydrated.creator,
-          }
-        }
-      } catch {
-        // Keep detail payload as source of truth when list backfill is unavailable.
-      }
-    }
-    const normalized = normalizeTaskDetail(hydrated)
-    const resolvedAppKey = hydrated.appKey || UNI_ELF_APP_KEY
-
-    const [logsResult, stepsResult, filesResult] = await Promise.allSettled([
-      getUniElfTaskLogs(numericId),
-      getUniElfTaskSteps(numericId),
-      getUniElfTaskFiles(numericId),
-    ])
-
-    const logsData =
-      logsResult.status === 'fulfilled'
-        ? ((logsResult.value.data as { text?: unknown } | undefined) ?? {})
-        : {}
-    const stepsData =
-      stepsResult.status === 'fulfilled'
-        ? ((stepsResult.value.data as { items?: Array<Record<string, unknown>> } | undefined) ?? {})
-        : {}
-    const filesData =
-      filesResult.status === 'fulfilled'
-        ? ((filesResult.value.data as { items?: Array<Record<string, unknown>> } | undefined) ?? {})
-        : {}
-    return {
-      ...normalized,
-      appKey: resolvedAppKey,
-      workspacePath: typeof data.workPath === 'string' ? data.workPath : undefined,
-      logs: typeof logsData.text === 'string' ? logsData.text : '',
-      steps: (stepsData.items ?? []).map((item) => ({
-        key: String(item.key ?? ''),
-        label: String(item.label ?? item.key ?? ''),
-        status:
-          item.status === 'completed' || item.status === 'running' || item.status === 'pending' || item.status === 'failed'
-            ? item.status
-            : 'pending',
-      })),
-      files: (filesData.items ?? []).map((item) => ({
-        path: String(item.path ?? ''),
-        name: String(item.name ?? ''),
-        is_dir: typeof item.is_dir === 'boolean' ? item.is_dir : undefined,
-        size: typeof item.size === 'number' ? item.size : undefined,
-        updated_at: typeof item.updated_at === 'string' ? item.updated_at : undefined,
-        file_type: typeof item.file_type === 'string' ? item.file_type : undefined,
-      })),
-      subtasks: Array.isArray(data.subTasks)
-        ? data.subTasks.filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object')
-        : [],
-    }
-  } catch {
-    return null
   }
 }

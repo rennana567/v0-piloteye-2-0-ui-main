@@ -532,18 +532,9 @@ export function ElectrolyteSimulationPanel() {
     [solvationCenterCation, solvationAnion, solvationSolvent],
   )
 
-  const solvationCationError = useMemo(
-    () => checkSolvationOverlap('cation', solvationCenterCation),
-    [checkSolvationOverlap, solvationCenterCation],
-  )
-  const solvationAnionError = useMemo(
-    () => checkSolvationOverlap('anion', solvationAnion),
-    [checkSolvationOverlap, solvationAnion],
-  )
-  const solvationSolventError = useMemo(
-    () => checkSolvationOverlap('solvent', solvationSolvent),
-    [checkSolvationOverlap, solvationSolvent],
-  )
+  const solvationCationError = checkSolvationOverlap('cation', solvationCenterCation)
+  const solvationAnionError = checkSolvationOverlap('anion', solvationAnion)
+  const solvationSolventError = checkSolvationOverlap('solvent', solvationSolvent)
 
   const toggleResidenceTimeSelResnames = (name: string, checked: boolean) => {
     setResidenceTimeSelResnames((prev) => (checked ? [...prev, name] : prev.filter((n) => n !== name)))

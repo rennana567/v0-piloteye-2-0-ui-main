@@ -29,48 +29,24 @@ export async function listUniElfTasks(params?: {
   return handleJson<Record<string, unknown>>(res)
 }
 
-export async function getUniElfTaskDetail(taskId: number): Promise<Record<string, unknown>> {
-  const res = await fetch(`${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}`, {
-    cache: 'no-store',
-    credentials: 'include',
-  })
-  return handleJson<Record<string, unknown>>(res)
-}
-
-export async function getUniElfTaskLogs(taskId: number): Promise<Record<string, unknown>> {
-  const res = await fetch(`${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/logs`, {
-    cache: 'no-store',
-    credentials: 'include',
-  })
-  return handleJson<Record<string, unknown>>(res)
-}
-
-export async function getUniElfTaskSteps(taskId: number): Promise<Record<string, unknown>> {
-  const res = await fetch(`${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/steps`, {
-    cache: 'no-store',
-    credentials: 'include',
-  })
-  return handleJson<Record<string, unknown>>(res)
-}
-
-export async function getUniElfTaskFiles(
+export async function getUniElfTaskArtifacts(
   taskId: number,
   remoteTarget = '',
 ): Promise<Record<string, unknown>> {
   const query = remoteTarget ? `?remote_target=${encodeURIComponent(remoteTarget)}` : ''
-  const res = await fetch(`${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/files${query}`, {
+  const res = await fetch(`${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/artifacts${query}`, {
     cache: 'no-store',
     credentials: 'include',
   })
   return handleJson<Record<string, unknown>>(res)
 }
 
-export async function getUniElfTaskFileContent(
+export async function getUniElfTaskArtifactContent(
   taskId: number,
   path: string,
 ): Promise<Record<string, unknown>> {
   const res = await fetch(
-    `${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/files/content?path=${encodeURIComponent(path)}`,
+    `${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/artifacts/content?path=${encodeURIComponent(path)}`,
     {
       cache: 'no-store',
       credentials: 'include',
@@ -79,6 +55,6 @@ export async function getUniElfTaskFileContent(
   return handleJson<Record<string, unknown>>(res)
 }
 
-export function getUniElfTaskFileDownloadUrl(taskId: number, path: string): string {
-  return `${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/files/download?path=${encodeURIComponent(path)}`
+export function getUniElfTaskArtifactDownloadUrl(taskId: number, path: string): string {
+  return `${API_BASE}/api/apps/${UNI_ELF_APP_KEY}/tasks/${taskId}/artifacts/download?path=${encodeURIComponent(path)}`
 }

@@ -2,7 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { getUniElfTaskFileContent, getUniElfTaskFileDownloadUrl, getUniElfTaskFiles } from '@/lib/uni-elf'
+import {
+  getUniElfTaskArtifactContent,
+  getUniElfTaskArtifactDownloadUrl,
+  getUniElfTaskArtifacts,
+} from '@/lib/uni-elf'
 
 import { filesSignature, IMAGE_EXTENSIONS, mapTaskFileItems, type TaskFileItem } from './shared'
 
@@ -48,7 +52,7 @@ export function useTaskFileBrowser({
     }
 
     setLoadingFiles(true)
-    void getUniElfTaskFiles(numericTaskId, remoteTarget)
+    void getUniElfTaskArtifacts(numericTaskId, remoteTarget)
       .then((res) => {
         const items = mapTaskFileItems(((res.data as { items?: Array<Record<string, unknown>> } | undefined)?.items ?? []))
         const nextSignature = filesSignature(items)
@@ -85,12 +89,12 @@ export function useTaskFileBrowser({
 
     const ext = activeFile.name.split('.').pop()?.toLowerCase() ?? ''
     if (IMAGE_EXTENSIONS.has(ext)) {
-      setPreviewImageUrl(getUniElfTaskFileDownloadUrl(numericTaskId, activeFile.path))
+      setPreviewImageUrl(getUniElfTaskArtifactDownloadUrl(numericTaskId, activeFile.path))
       setPreviewLoading(false)
       return
     }
 
-    void getUniElfTaskFileContent(numericTaskId, activeFile.path)
+    void getUniElfTaskArtifactContent(numericTaskId, activeFile.path)
       .then((res) => {
         const text = String(((res.data as { text?: unknown } | undefined)?.text ?? ''))
         setPreviewText(text)
@@ -103,7 +107,7 @@ export function useTaskFileBrowser({
 
   const openDownload = (file: TaskFileItem) => {
     if (file.is_dir || !canLoadRemote) return
-    const url = getUniElfTaskFileDownloadUrl(numericTaskId, file.path)
+    const url = getUniElfTaskArtifactDownloadUrl(numericTaskId, file.path)
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 

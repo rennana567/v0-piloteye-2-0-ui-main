@@ -1,0 +1,171 @@
+.panelRoot {
+  position: absolute;
+  top: 0;
+  left: 106px;
+  z-index: 25;
+  width: 80%;
+  max-width: 750px;
+  padding: 12px 16px 20px;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.panelTitle {
+  color: #555878;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.closeButton {
+  border: 0;
+  background: transparent;
+  color: #a2a5c4;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.periodicTable {
+  display: grid;
+  grid-template-columns: repeat(18, 52px);
+  grid-template-rows: repeat(9, 56px);
+  gap: 8px;
+}
+
+.element {
+  position: relative;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.element:hover {
+  background: #6063f0;
+}
+
+.element:hover .symbol,
+.element:hover .atomicNumber {
+  color: #ffffff;
+}
+
+.symbol {
+  position: absolute;
+  right: 0;
+  bottom: 5px;
+  left: 0;
+  color: #22255a;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 32px;
+}
+
+.atomicNumber {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  color: #22255a;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.elementAtomicNumber {
+  position: absolute;
+  top: 5px;
+  left: 6px;
+  display: block;
+  color: #22255a;
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.selected {
+  background: #6063f0;
+}
+
+.selected .symbol,
+.selected .atomicNumber,
+.selected .elementAtomicNumber {
+  color: #ffffff;
+}
+
+.h {
+  background: linear-gradient(288deg, #f1e7a3 -5%, #faf4ca 105%);
+}
+
+.principal-block {
+  background: linear-gradient(288deg, #c8f3ac -5%, #dffdca 105%);
+}
+
+.principal2-block {
+  background: linear-gradient(288deg, #f1e7a3 -5%, #faf4ca 105%);
+}
+
+.principal3-block {
+  background: linear-gradient(288deg, #bff4cf -5%, #d9ffe5 105%);
+}
+
+.diffuse-block {
+  background: linear-gradient(288deg, #bad3ff -2%, #d9eaff 105%);
+}
+
+.sharp-block {
+  background: linear-gradient(288deg, #ffbfb6 -4%, #ffd2ce 104%);
+}
+
+.sharp2-block {
+  background: linear-gradient(288deg, #ddbaff -5%, #e6d3ff 103%);
+}
+
+.la-block {
+  background: linear-gradient(288deg, #b6efff -2%, #d3f1ff 103%);
+}
+
+.ac-block {
+  background: linear-gradient(288deg, #bff9e6 -2%, #dcfff6 103%);
+}
+
+.inert-block {
+  background: linear-gradient(288deg, #fcdea3 0%, #fceecc 102%);
+}
+
+.numberContainer {
+  position: absolute;
+  margin-top: 64px;
+  margin-left: 120px;
+}
+
+.secondLine {
+  margin-left: 120px;
+}
+
+.numberKeyboard {
+  display: flex;
+  column-gap: 8px;
+}
+
+.keyboardKey {
+  width: 52px;
+  height: 56px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background-color: #ffffff;
+  color: #555878;
+  font-size: 23px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.keyboardKey:hover {
+  background-color: #6063f0;
+  color: #ffffff;
+}
+

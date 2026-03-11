@@ -7,7 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 
 import { TaskSuccessDialog } from '../components/task-success-dialog'
-import { InputMolecules, type BaseLigand } from '../components/input-molecules'
+import { InputMolecules, type BaseLigand } from '../components/mol-2d-editor'
 import { UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'

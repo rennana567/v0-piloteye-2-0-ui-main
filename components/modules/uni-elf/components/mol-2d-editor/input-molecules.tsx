@@ -31,7 +31,7 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 
 import { Mol2DEditorDialog } from './mol-2d-editor'
-import { WorkbenchSection } from './workbench'
+import { WorkbenchSection } from '../workbench'
 
 /* ------------------------------------------------------------------ */
 /*  Public types                                                      */

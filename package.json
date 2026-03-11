@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ant-design/icons": "~6.1.0",
+    "@dpt-design/dptd": "file:D:/dp/dp-bohrium-web/node_modules/.pnpm/@dpt-design+dptd@5.23.0-alp_03ef4e357e31ea62135290909a11a869/node_modules/@dpt-design/dptd",
     "@hookform/resolvers": "^3.10.0",
     "@radix-ui/react-accordion": "1.2.2",
     "@radix-ui/react-alert-dialog": "1.1.4",

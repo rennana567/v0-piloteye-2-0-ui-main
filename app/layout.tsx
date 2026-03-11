@@ -2,6 +2,7 @@ import React from "react"
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
+import { DptdReact19Compat } from '@/components/providers/dptd-react19-compat'
 import './globals.css'
 
 const geistSans = Geist({
@@ -45,6 +46,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} font-sans antialiased`}>
+        <DptdReact19Compat />
         {children}
         <Analytics />
       </body>

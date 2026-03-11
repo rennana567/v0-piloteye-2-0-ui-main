@@ -834,7 +834,7 @@ export function DoePanel() {
                 disabled={submitLoading}
                 className="h-10 rounded-lg bg-blue-600 px-5 text-white hover:bg-blue-700 md:self-end"
               >
-                {submitLoading ? 'Submitting...' : 'Submit Job'}
+                {submitLoading ? 'Submitting...' : 'Submit Task'}
               </Button>
             </div>
           </WorkbenchSection>

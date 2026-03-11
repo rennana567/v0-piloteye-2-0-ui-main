@@ -969,8 +969,7 @@ export function ElectrolyteSimulationPanel() {
             </span>
           }
         >
-          <div className="space-y-6">
-            {/* ---- Parameter Settings ---- */}
+          <div className="grid gap-5 md:items-start md:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-4">
               <h4 className="text-sm font-semibold text-slate-800">Parameter Settings</h4>
 
@@ -1022,55 +1021,55 @@ export function ElectrolyteSimulationPanel() {
               )}
             </div>
 
-            {/* ---- Properties ---- */}
-            <div className="space-y-4">
-              <h4 className="text-sm font-semibold text-slate-800">Properties</h4>
-              {fieldErrors.properties && <p className="text-xs text-red-600">{fieldErrors.properties}</p>}
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 md:h-[220px] md:overflow-y-auto">
+              <div className="space-y-4">
+                <h4 className="text-sm font-semibold text-slate-800">Properties</h4>
+                {fieldErrors.properties && <p className="text-xs text-red-600">{fieldErrors.properties}</p>}
 
-              {/* Conductivity */}
-              <div className="space-y-2">
-                <label className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={conductivityCalc}
-                    onCheckedChange={(checked) => setConductivityCalc(Boolean(checked))}
-                  />
-                  <span>Conductivity</span>
-                </label>
-                {conductivityCalc && (
-                  <div className="ml-6 space-y-2 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
-                    <span className="text-xs text-slate-500">Calculation method:</span>
-                    <div className="space-y-1.5">
-                      <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox
-                          checked={conductivityMethods.includes('conductivity_nernst_einstein')}
-                          onCheckedChange={(checked) =>
-                            toggleConductivityMethod('conductivity_nernst_einstein', Boolean(checked))
-                          }
-                        />
-                        <span>Nernst Einstein</span>
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox
-                          checked={conductivityMethods.includes('conductivity_charge_diffusion')}
-                          onCheckedChange={(checked) =>
-                            toggleConductivityMethod('conductivity_charge_diffusion', Boolean(checked))
-                          }
-                        />
-                        <span>Charge Diffusion</span>
-                      </label>
-                      <label className="flex cursor-pointer items-center gap-2 text-sm">
-                        <Checkbox
-                          checked={conductivityMethods.includes('conductivity_cross_diffusion')}
-                          onCheckedChange={(checked) =>
-                            toggleConductivityMethod('conductivity_cross_diffusion', Boolean(checked))
-                          }
-                        />
-                        <span>Cross Diffusion</span>
-                      </label>
+                {/* Conductivity */}
+                <div className="space-y-2">
+                  <label className="flex cursor-pointer items-center gap-2 text-sm">
+                    <Checkbox
+                      checked={conductivityCalc}
+                      onCheckedChange={(checked) => setConductivityCalc(Boolean(checked))}
+                    />
+                    <span>Conductivity</span>
+                  </label>
+                  {conductivityCalc && (
+                    <div className="ml-6 space-y-2 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
+                      <span className="text-xs text-slate-500">Calculation method:</span>
+                      <div className="space-y-1.5">
+                        <label className="flex cursor-pointer items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={conductivityMethods.includes('conductivity_nernst_einstein')}
+                            onCheckedChange={(checked) =>
+                              toggleConductivityMethod('conductivity_nernst_einstein', Boolean(checked))
+                            }
+                          />
+                          <span>Nernst Einstein</span>
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={conductivityMethods.includes('conductivity_charge_diffusion')}
+                            onCheckedChange={(checked) =>
+                              toggleConductivityMethod('conductivity_charge_diffusion', Boolean(checked))
+                            }
+                          />
+                          <span>Charge Diffusion</span>
+                        </label>
+                        <label className="flex cursor-pointer items-center gap-2 text-sm">
+                          <Checkbox
+                            checked={conductivityMethods.includes('conductivity_cross_diffusion')}
+                            onCheckedChange={(checked) =>
+                              toggleConductivityMethod('conductivity_cross_diffusion', Boolean(checked))
+                            }
+                          />
+                          <span>Cross Diffusion</span>
+                        </label>
+                      </div>
                     </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
 
               {/* Trajectory Display */}
               <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -1756,12 +1755,13 @@ export function ElectrolyteSimulationPanel() {
                 )}
               </div>
 
-              {/* Expensive warning */}
-              {(desolvationEnergyCalc || bindingEnergyCalc || redox) && (
-                <p className="text-xs text-amber-600">
-                  The selected properties require more computational resources.
-                </p>
-              )}
+                {/* Expensive warning */}
+                {(desolvationEnergyCalc || bindingEnergyCalc || redox) && (
+                  <p className="text-xs text-amber-600">
+                    The selected properties require more computational resources.
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </WorkbenchSection>

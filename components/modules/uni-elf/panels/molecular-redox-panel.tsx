@@ -206,100 +206,105 @@ export function MolecularRedoxPanel() {
             </span>
           }
         >
-          <div className="space-y-4">
-            {/* 单点计算级别 (Single Point Calculation Level) */}
-            <div className="space-y-2">
-              <label className="text-sm text-slate-500">
-                Single Point Calculation Level <span className="text-red-500">*</span>
-              </label>
-              <Input
-                value={qmlevel}
-                onChange={(e) => setQmlevel(e.target.value)}
-                className="h-10 rounded-lg border-slate-300/90 bg-white"
-              />
-              {fieldErrors.qmlevel && <p className="text-xs text-red-600">{fieldErrors.qmlevel}</p>}
+          <div className="grid gap-5 md:h-[332px] md:grid-cols-[minmax(0,1fr)_280px]">
+            <div className="space-y-4">
+              {/* 单点计算级别 (Single Point Calculation Level) */}
+              <div className="space-y-2">
+                <label className="text-sm text-slate-500">
+                  Single Point Calculation Level <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  value={qmlevel}
+                  onChange={(e) => setQmlevel(e.target.value)}
+                  className="h-10 rounded-lg border-slate-300/90 bg-white"
+                />
+                {fieldErrors.qmlevel && <p className="text-xs text-red-600">{fieldErrors.qmlevel}</p>}
+              </div>
+
+              {/* 结构优化计算级别 (Structural Optimization Calculation Level) */}
+              <div className="space-y-2">
+                <label className="text-sm text-slate-500">
+                  Structural Optimization Calculation Level <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  value={qmlevelOpt}
+                  onChange={(e) => setQmlevelOpt(e.target.value)}
+                  className="h-10 rounded-lg border-slate-300/90 bg-white"
+                />
+                {fieldErrors.qmlevelOpt && <p className="text-xs text-red-600">{fieldErrors.qmlevelOpt}</p>}
+              </div>
+
+              {/* 溶剂模型 (Solvent Model) */}
+              <div className="space-y-2">
+                <label className="text-sm text-slate-500">
+                  Solvent Model <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  value={solvationModel}
+                  onChange={(e) => setSolvationModel(e.target.value)}
+                  className="h-10 rounded-lg border-slate-300/90 bg-white"
+                />
+                {fieldErrors.solvationModel && <p className="text-xs text-red-600">{fieldErrors.solvationModel}</p>}
+              </div>
+
+              {/* 额外关键词 (Additional Keywords) */}
+              <div className="space-y-2">
+                <label className="text-sm text-slate-500">
+                  Additional Keywords <span className="text-red-500">*</span>
+                </label>
+                <Input
+                  value={additionalKeywords}
+                  onChange={(e) => setAdditionalKeywords(e.target.value)}
+                  className="h-10 rounded-lg border-slate-300/90 bg-white"
+                />
+                {fieldErrors.additionalKeywords && <p className="text-xs text-red-600">{fieldErrors.additionalKeywords}</p>}
+              </div>
             </div>
 
-            {/* 结构优化计算级别 (Structural Optimization Calculation Level) */}
-            <div className="space-y-2">
-              <label className="text-sm text-slate-500">
-                Structural Optimization Calculation Level <span className="text-red-500">*</span>
-              </label>
-              <Input
-                value={qmlevelOpt}
-                onChange={(e) => setQmlevelOpt(e.target.value)}
-                className="h-10 rounded-lg border-slate-300/90 bg-white"
-              />
-              {fieldErrors.qmlevelOpt && <p className="text-xs text-red-600">{fieldErrors.qmlevelOpt}</p>}
-            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 md:h-full md:overflow-y-auto">
+              <div className="space-y-3">
+                <p className="text-sm font-medium text-slate-700">Calculated Properties</p>
 
-            {/* 溶剂模型 (Solvent Model) */}
-            <div className="space-y-2">
-              <label className="text-sm text-slate-500">
-                Solvent Model <span className="text-red-500">*</span>
-              </label>
-              <Input
-                value={solvationModel}
-                onChange={(e) => setSolvationModel(e.target.value)}
-                className="h-10 rounded-lg border-slate-300/90 bg-white"
-              />
-              {fieldErrors.solvationModel && <p className="text-xs text-red-600">{fieldErrors.solvationModel}</p>}
-            </div>
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={calcRedox}
+                    onCheckedChange={(checked) => setCalcRedox(Boolean(checked))}
+                  />
+                  <span>Molecular Redox Properties</span>
+                </label>
 
-            {/* 额外关键词 (Additional Keywords) */}
-            <div className="space-y-2">
-              <label className="text-sm text-slate-500">
-                Additional Keywords <span className="text-red-500">*</span>
-              </label>
-              <Input
-                value={additionalKeywords}
-                onChange={(e) => setAdditionalKeywords(e.target.value)}
-                className="h-10 rounded-lg border-slate-300/90 bg-white"
-              />
-              {fieldErrors.additionalKeywords && <p className="text-xs text-red-600">{fieldErrors.additionalKeywords}</p>}
-            </div>
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={calcThermochem}
+                    onCheckedChange={(checked) => setCalcThermochem(Boolean(checked))}
+                  />
+                  <span>Thermochemistry</span>
+                </label>
 
-            {/* Checkboxes (properties to calculate) */}
-            <div className="space-y-3 pt-2">
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={calcRedox}
-                  onCheckedChange={(checked) => setCalcRedox(Boolean(checked))}
-                />
-                <span>Molecular Redox Properties</span>
-              </label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={calcEsp}
+                    onCheckedChange={(checked) => setCalcEsp(Boolean(checked))}
+                  />
+                  <span>Electrostatic Potential Surface</span>
+                </label>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={calcThermochem}
-                  onCheckedChange={(checked) => setCalcThermochem(Boolean(checked))}
-                />
-                <span>Thermochemistry</span>
-              </label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={calcHomolumo}
+                    onCheckedChange={(checked) => setCalcHomolumo(Boolean(checked))}
+                  />
+                  <span>HOMO/LUMO Orbitals</span>
+                </label>
 
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={calcEsp}
-                  onCheckedChange={(checked) => setCalcEsp(Boolean(checked))}
-                />
-                <span>Electrostatic Potential Surface</span>
-              </label>
-
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={calcHomolumo}
-                  onCheckedChange={(checked) => setCalcHomolumo(Boolean(checked))}
-                />
-                <span>HOMO/LUMO Orbitals</span>
-              </label>
-
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={calcFukui}
-                  onCheckedChange={(checked) => setCalcFukui(Boolean(checked))}
-                />
-                <span>Fukui Functions</span>
-              </label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={calcFukui}
+                    onCheckedChange={(checked) => setCalcFukui(Boolean(checked))}
+                  />
+                  <span>Fukui Functions</span>
+                </label>
+              </div>
             </div>
           </div>
         </WorkbenchSection>

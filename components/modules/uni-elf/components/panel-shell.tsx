@@ -82,7 +82,7 @@ export function UniElfPanelShell({
               onClick={onSubmit}
               disabled={submitDisabled || submitLoading || !projectId}
               className={cn(
-                'h-10 rounded-lg bg-slate-900 px-5 text-white hover:bg-slate-800 md:self-end',
+                'h-10 rounded-lg bg-blue-600 px-5 text-white hover:bg-blue-700 md:self-end',
                 submitDisabled || !projectId ? 'opacity-60' : '',
               )}
             >

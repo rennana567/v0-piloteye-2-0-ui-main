@@ -28,6 +28,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 
+import { TaskSuccessDialog } from '../components/task-success-dialog'
 import { UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
@@ -229,6 +230,10 @@ export function ElectrolyteSimulationPanel() {
   /* ---- validation state ---- */
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [fieldWarnings, setFieldWarnings] = useState<Record<string, string>>({})
+
+  /* ---- success dialog state ---- */
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false)
+  const [submittedTaskId, setSubmittedTaskId] = useState<number | null>(null)
 
   /* ================================================================ */
   /*  Recipe operations                                               */
@@ -474,7 +479,10 @@ export function ElectrolyteSimulationPanel() {
       },
     }
 
-    await submit({ input })
+    const taskId = await submit({ input })
+    // Always show dialog, even if taskId is null (button will be disabled)
+    setSubmittedTaskId(taskId)
+    setSuccessDialogOpen(true)
   }
 
   /* ================================================================ */
@@ -1758,6 +1766,13 @@ export function ElectrolyteSimulationPanel() {
           </div>
         </WorkbenchSection>
       </div>
+
+      <TaskSuccessDialog
+        open={successDialogOpen}
+        onOpenChange={setSuccessDialogOpen}
+        taskId={submittedTaskId}
+        moduleId="uni-elf"
+      />
     </UniElfPanelShell>
   )
 }

@@ -21,6 +21,7 @@ import { Trash2 } from 'lucide-react'
 import { submitUniElfTask, type UniElfProjectItem, listUniElfProjects } from '@/lib/uni-elf'
 import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
 import { cn } from '@/lib/utils'
+import { TaskSuccessDialog } from '../components/task-success-dialog'
 import {
   UNI_ELF_INPUT_CLASS,
   WorkbenchNotice,
@@ -114,6 +115,30 @@ function errorKey(...parts: string[]) {
   return parts.join('.')
 }
 
+function extractSubmittedTaskId(result: Record<string, unknown>): number | null {
+  const directTaskId =
+    (typeof result.task_id === 'number' ? result.task_id : null) ??
+    (typeof result.id === 'number' ? result.id : null) ??
+    (typeof result.taskId === 'number' ? result.taskId : null) ??
+    (typeof result.jobId === 'number' ? result.jobId : null)
+
+  if (directTaskId) return directTaskId
+
+  const data = typeof result.data === 'object' && result.data !== null
+    ? (result.data as Record<string, unknown>)
+    : null
+
+  if (!data) return null
+
+  return (
+    (typeof data.task_id === 'number' ? data.task_id : null) ??
+    (typeof data.id === 'number' ? data.id : null) ??
+    (typeof data.taskId === 'number' ? data.taskId : null) ??
+    (typeof data.jobId === 'number' ? data.jobId : null) ??
+    (typeof data.launchingId === 'number' ? data.launchingId : null)
+  )
+}
+
 export function DoePanel() {
   const [submitLoading, setSubmitLoading] = useState(false)
 
@@ -130,6 +155,8 @@ export function DoePanel() {
   const [warningDescription, setWarningDescription] = useState('')
   const [warningTriggerText, setWarningTriggerText] = useState('')
   const [pendingSubmitPayload, setPendingSubmitPayload] = useState<SubmitPayloadContext | null>(null)
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false)
+  const [submittedTaskId, setSubmittedTaskId] = useState<number | null>(null)
 
   const [designMethod, setDesignMethod] = useState<DesignMethod>('extreme_vertices')
   const [projectId, setProjectId] = useState<number>(30342)
@@ -422,11 +449,13 @@ export function DoePanel() {
     setSubmitLoading(true)
     setError(null)
     try {
-      await submitUniElfTask({
+      const result = await submitUniElfTask({
         module_id: DOE_MODULE_ID,
         ...context.payload,
       })
       await refreshTasksCache()
+      setSubmittedTaskId(extractSubmittedTaskId(result))
+      setSuccessDialogOpen(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Submit failed')
     } finally {
@@ -803,7 +832,7 @@ export function DoePanel() {
               <Button
                 onClick={() => void onSubmit()}
                 disabled={submitLoading}
-                className="h-10 rounded-lg bg-slate-900 px-5 text-white hover:bg-slate-800 md:self-end"
+                className="h-10 rounded-lg bg-blue-600 px-5 text-white hover:bg-blue-700 md:self-end"
               >
                 {submitLoading ? 'Submitting...' : 'Submit Job'}
               </Button>
@@ -869,6 +898,13 @@ export function DoePanel() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <TaskSuccessDialog
+        open={successDialogOpen}
+        onOpenChange={setSuccessDialogOpen}
+        taskId={submittedTaskId}
+        moduleId="uni-elf"
+      />
     </>
   )
 }

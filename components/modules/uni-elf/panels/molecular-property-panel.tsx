@@ -5,6 +5,7 @@ import { Settings } from 'lucide-react'
 
 import { Checkbox } from '@/components/ui/checkbox'
 
+import { TaskSuccessDialog } from '../components/task-success-dialog'
 import { InputMolecules, type BaseLigand } from '../components/input-molecules'
 import { UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchSection } from '../components/workbench'
@@ -67,6 +68,10 @@ export function MolecularPropertyPanel() {
 
   /* ---- validation state ---- */
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
+  /* ---- success dialog state ---- */
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false)
+  const [submittedTaskId, setSubmittedTaskId] = useState<number | null>(null)
 
   /* ================================================================ */
   /*  Molecule operations                                             */
@@ -159,7 +164,10 @@ export function MolecularPropertyPanel() {
         ]
       : []
 
-    await submit({ input, files })
+    const taskId = await submit({ input, files })
+    // Always show dialog, even if taskId is null (button will be disabled)
+    setSubmittedTaskId(taskId)
+    setSuccessDialogOpen(true)
   }
 
   /* ---- submit disabled logic ---- */
@@ -227,6 +235,13 @@ export function MolecularPropertyPanel() {
           </div>
         </WorkbenchSection>
       </div>
+
+      <TaskSuccessDialog
+        open={successDialogOpen}
+        onOpenChange={setSuccessDialogOpen}
+        taskId={submittedTaskId}
+        moduleId="uni-elf"
+      />
     </UniElfPanelShell>
   )
 }

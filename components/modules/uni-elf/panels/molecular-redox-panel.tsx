@@ -6,6 +6,7 @@ import { Settings } from 'lucide-react'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 
+import { TaskSuccessDialog } from '../components/task-success-dialog'
 import { InputMolecules, type BaseLigand } from '../components/input-molecules'
 import { UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchSection } from '../components/workbench'
@@ -88,6 +89,10 @@ export function MolecularRedoxPanel() {
   /* ---- validation state ---- */
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
 
+  /* ---- success dialog state ---- */
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false)
+  const [submittedTaskId, setSubmittedTaskId] = useState<number | null>(null)
+
   /* ================================================================ */
   /*  Molecule operations                                             */
   /* ================================================================ */
@@ -143,7 +148,7 @@ export function MolecularRedoxPanel() {
     const molecular_name = ligandList.map((l) => l.name)
     const molecular_smiles = ligandList.map((l) => l.SMILES)
 
-    await submit({
+    const taskId = await submit({
       input: {
         charge,
         multiplicity,
@@ -161,6 +166,10 @@ export function MolecularRedoxPanel() {
         calc_fukui: calcFukui,
       },
     })
+
+    // Always show dialog, even if taskId is null (button will be disabled)
+    setSubmittedTaskId(taskId)
+    setSuccessDialogOpen(true)
   }
 
   /* ================================================================ */
@@ -295,6 +304,13 @@ export function MolecularRedoxPanel() {
           </div>
         </WorkbenchSection>
       </div>
+
+      <TaskSuccessDialog
+        open={successDialogOpen}
+        onOpenChange={setSuccessDialogOpen}
+        taskId={submittedTaskId}
+        moduleId="uni-elf"
+      />
     </UniElfPanelShell>
   )
 }

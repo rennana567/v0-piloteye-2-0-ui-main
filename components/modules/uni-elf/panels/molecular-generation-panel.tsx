@@ -14,6 +14,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
+import { TaskSuccessDialog } from '../components/task-success-dialog'
 import { InputMolecules, type BaseLigand } from '../components/input-molecules'
 import { UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchSection } from '../components/workbench'
@@ -107,6 +108,10 @@ export function MolecularGenerationPanel() {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
   const [fieldWarnings, setFieldWarnings] = useState<Record<string, string>>({})
 
+  /* ---- success dialog state ---- */
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false)
+  const [submittedTaskId, setSubmittedTaskId] = useState<number | null>(null)
+
   /* ================================================================ */
   /*  Molecule operations                                             */
   /* ================================================================ */
@@ -196,7 +201,10 @@ export function MolecularGenerationPanel() {
       })
     }
 
-    await submit({ input })
+    const taskId = await submit({ input })
+    // Always show dialog, even if taskId is null (button will be disabled)
+    setSubmittedTaskId(taskId)
+    setSuccessDialogOpen(true)
   }
 
   /* ---- helpers ---- */
@@ -392,6 +400,13 @@ export function MolecularGenerationPanel() {
           </RadioGroup>
         </WorkbenchSection>
       </div>
+
+      <TaskSuccessDialog
+        open={successDialogOpen}
+        onOpenChange={setSuccessDialogOpen}
+        taskId={submittedTaskId}
+        moduleId="uni-elf"
+      />
     </UniElfPanelShell>
   )
 }

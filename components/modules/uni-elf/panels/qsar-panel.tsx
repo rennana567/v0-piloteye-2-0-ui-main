@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
+import { TaskSuccessDialog } from '../components/task-success-dialog'
 import { UniElfPanelShell, PanelField, PanelTextInput } from '../components/panel-shell'
 import { UNI_ELF_INPUT_CLASS, WorkbenchNotice, WorkbenchOptionGroup, WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
@@ -96,6 +97,10 @@ export function QsarPanel() {
 
   const [activeTab, setActiveTab] = useState<QsarSubModel>('finetune')
   const [submitError, setSubmitError] = useState<string | null>(null)
+
+  /* ---- success dialog state ---- */
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false)
+  const [submittedTaskId, setSubmittedTaskId] = useState<number | null>(null)
 
   const [finetuneDatasetFiles, setFinetuneDatasetFiles] = useState<File[]>([])
   const [finetuneTargetColumn, setFinetuneTargetColumn] = useState('S(mol/mol)')
@@ -191,8 +196,10 @@ export function QsarPanel() {
     setSubmitError(validationError)
     if (validationError) return
 
+    let taskId: number | null = null
+
     if (activeTab === 'finetune') {
-      await submit(
+      taskId = await submit(
         await buildQsarFinetuneSubmission({
           datasetFiles: finetuneDatasetFiles,
           targetColumn: finetuneTargetColumn.trim(),
@@ -204,11 +211,8 @@ export function QsarPanel() {
           customYamlFiles: finetuneCustomYamlFiles,
         }),
       )
-      return
-    }
-
-    if (activeTab === 'inference' && inferenceDatasetFile && inferenceModelFile) {
-      await submit(
+    } else if (activeTab === 'inference' && inferenceDatasetFile && inferenceModelFile) {
+      taskId = await submit(
         await buildQsarInferenceSubmission({
           datasetFile: inferenceDatasetFile,
           modelFile: inferenceModelFile,
@@ -222,11 +226,8 @@ export function QsarPanel() {
           tasks: parseTaskDrafts(inferenceTasks),
         }),
       )
-      return
-    }
-
-    if (activeTab === 'recommend') {
-      await submit(
+    } else if (activeTab === 'recommend') {
+      taskId = await submit(
         await buildQsarRecommendSubmission({
           mode: recommendMode,
           outputDir: recommendOutputDir.trim() || './outputs',
@@ -242,11 +243,8 @@ export function QsarPanel() {
           numTargets: recommendNumTargets.trim() ? Number(recommendNumTargets) : null,
         }),
       )
-      return
-    }
-
-    if (activeTab === 'unielf-aided-design' && aidedInferenceFile) {
-      await submit(
+    } else if (activeTab === 'unielf-aided-design' && aidedInferenceFile) {
+      taskId = await submit(
         await buildQsarAidedDesignSubmission({
           finetuneFiles: aidedFinetuneFiles,
           inferenceFile: aidedInferenceFile,
@@ -263,6 +261,10 @@ export function QsarPanel() {
         }),
       )
     }
+
+    // Always show dialog, even if taskId is null (button will be disabled)
+    setSubmittedTaskId(taskId)
+    setSuccessDialogOpen(true)
   }
 
   return (
@@ -532,6 +534,13 @@ export function QsarPanel() {
           Frontend validation only checks the presence of key parameters and files. The final `input` payload is still forwarded directly by the backend QSAR gateway.
         </p>
       </WorkbenchOptionGroup>
+
+      <TaskSuccessDialog
+        open={successDialogOpen}
+        onOpenChange={setSuccessDialogOpen}
+        taskId={submittedTaskId}
+        moduleId="uni-elf"
+      />
     </UniElfPanelShell>
   )
 }

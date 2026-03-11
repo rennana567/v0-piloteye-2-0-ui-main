@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 
+import { TaskSuccessDialog } from '../components/task-success-dialog'
 import { UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
@@ -168,6 +169,10 @@ export function FormulationPropertyPanel() {
 
   /* ---- validation state ---- */
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+
+  /* ---- success dialog state ---- */
+  const [successDialogOpen, setSuccessDialogOpen] = useState(false)
+  const [submittedTaskId, setSubmittedTaskId] = useState<number | null>(null)
 
   /* ================================================================ */
   /*  Recipe operations                                               */
@@ -426,7 +431,10 @@ export function FormulationPropertyPanel() {
       coulomb_efficiency: coulombEfficiency,
     }
 
-    await submit({ input, files: files.length > 0 ? files : undefined })
+    const taskId = await submit({ input, files: files.length > 0 ? files : undefined })
+    // Always show dialog, even if taskId is null (button will be disabled)
+    setSubmittedTaskId(taskId)
+    setSuccessDialogOpen(true)
   }
 
   /* ================================================================ */
@@ -836,6 +844,13 @@ export function FormulationPropertyPanel() {
           </div>
         </WorkbenchSection>
       </div>
+
+      <TaskSuccessDialog
+        open={successDialogOpen}
+        onOpenChange={setSuccessDialogOpen}
+        taskId={submittedTaskId}
+        moduleId="uni-elf"
+      />
     </UniElfPanelShell>
   )
 }

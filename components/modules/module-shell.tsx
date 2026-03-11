@@ -1,21 +1,28 @@
 'use client'
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { TranslationOutlined } from '@ant-design/icons'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import {
     ArrowLeft,
-    Bell,
-    Share2,
     Grid,
+    Building,
+    Calendar,
+    LogOut,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { getCurrentUser } from '@/lib/auth/api'
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Progress } from '@/components/ui/progress'
+import { CurrentUser, getCurrentUser, logout } from '@/lib/auth/api'
 
 export type ModuleTab = string
 
@@ -60,6 +67,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
     const ConfigIcon: LucideIcon = config.icon
     const [authChecking, setAuthChecking] = useState(true)
     const [scrolled, setScrolled] = useState(false)
+    const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
 
     const tabIds = useMemo(() => new Set(tabs.map((tab) => tab.id)), [tabs])
     const fallbackTab = tabs[0]?.id ?? 'group-1'
@@ -102,7 +110,10 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
         let cancelled = false
         const checkAuth = async () => {
             try {
-                await getCurrentUser()
+                const user = await getCurrentUser()
+                if (!cancelled) {
+                    setCurrentUser(user)
+                }
             } catch {
                 if (!cancelled) {
                     router.replace('/login')
@@ -118,6 +129,14 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
             cancelled = true
         }
     }, [router])
+
+    const handleSignOut = async () => {
+        try {
+            await logout()
+        } finally {
+            router.replace('/login')
+        }
+    }
 
     useEffect(() => {
         if (tabs.length === 0) return
@@ -226,33 +245,36 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
 
     if (currentTab?.type === 'group' && groupView === 'studio') {
         return (
-            <div className="min-h-screen bg-background text-foreground relative">
-                <div className="container mx-auto max-w-7xl px-4 py-8">
-                    <div className="mb-6">
-                        <motion.button
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            transition={{ duration: 0.3, ease: 'easeOut' }}
-                            onClick={() => navigate('monitor')}
-                            className="group flex items-center gap-3 pr-4 py-1 rounded-full transition-all duration-300 hover:bg-white/5"
-                        >
-                            <div className="h-9 w-9 rounded-full border border-white/10 bg-white/5 flex items-center justify-center text-muted-foreground group-hover:border-primary/50 group-hover:text-primary group-hover:bg-primary/10 transition-all duration-300 shadow-sm">
-                                <ArrowLeft className="h-4 w-4" />
-                            </div>
-                            <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors duration-300 tracking-wide">
-                                Back
-                            </span>
-                        </motion.button>
+            <div className="min-h-screen bg-background text-foreground relative w-full">
+                {/* 对于 uni-aims 模块，不显示 Back 按钮，让子应用完整显示 */}
+                {moduleIdFromPath !== 'uni-aims' && (
+                    <div className="container mx-auto max-w-7xl px-4 py-8">
+                        <div className="mb-6">
+                            <motion.button
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 1 }}
+                                transition={{ duration: 0.3, ease: 'easeOut' }}
+                                onClick={() => navigate('monitor')}
+                                className="group flex items-center gap-3 pr-4 py-1 rounded-full transition-all duration-300 hover:bg-white/5"
+                            >
+                                <div className="h-9 w-9 rounded-full border border-white/10 bg-white/5 flex items-center justify-center text-muted-foreground group-hover:border-primary/50 group-hover:text-primary group-hover:bg-primary/10 transition-all duration-300 shadow-sm">
+                                    <ArrowLeft className="h-4 w-4" />
+                                </div>
+                                <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors duration-300 tracking-wide">
+                                    Back
+                                </span>
+                            </motion.button>
+                        </div>
                     </div>
+                )}
 
-                    <div>
-                        {renderStudio({
-                            navigate,
-                            activeGroupId,
-                            onViewTask: handleViewTask,
-                            onViewAsset: handleViewAsset,
-                        })}
-                    </div>
+                <div className={moduleIdFromPath === 'uni-aims' ? 'w-full h-full' : 'container mx-auto max-w-7xl px-4 py-8'}>
+                    {renderStudio({
+                        navigate,
+                        activeGroupId,
+                        onViewTask: handleViewTask,
+                        onViewAsset: handleViewAsset,
+                    })}
                 </div>
             </div>
         )
@@ -271,7 +293,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                             </Link>
 
                             <div className="flex items-center gap-4">
-                                <div className={`p-2.5 rounded-xl bg-gradient-to-br from-white/10 to-white/5 border border-white/10 shadow-inner ${config.themeColor}`}>
+                                <div className={`p-2.5 rounded-xl bg-linear-to-br from-white/10 to-white/5 border border-white/10 shadow-inner ${config.themeColor}`}>
                                     <ConfigIcon className="h-6 w-6" />
                                 </div>
                                 <div className="flex flex-col gap-0.5">
@@ -286,46 +308,94 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-2">
-                            <div className="hidden md:flex h-9 px-4 rounded-full bg-white/5 border border-white/10 items-center gap-2.5 text-xs font-mono text-muted-foreground mr-2">
-                                <span className="relative flex h-2 w-2">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                                </span>
-                                <span className="tracking-wide">SYSTEM NORMAL</span>
-                            </div>
+                        <div className="flex items-center gap-5">
+                            <button
+                                type="button"
+                                aria-label="Switch language"
+                                className="inline-flex h-8 w-8 items-center justify-center text-slate-500 transition-colors duration-200 hover:text-blue-600"
+                            >
+                                <TranslationOutlined className="text-[25px]" />
+                            </button>
 
-                            <div className="flex items-center gap-1 p-1 rounded-full border border-white/10 bg-white/5 backdrop-blur-md">
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-white/10 transition-all">
-                                                <Bell className="h-4 w-4" />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>Notifications</TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 hover:bg-transparent">
+                                        <Avatar className="h-10 w-10 border border-slate-200/80 shadow-sm">
+                                            <AvatarFallback className="bg-linear-to-br from-blue-100 to-indigo-100 text-blue-700">
+                                                US
+                                            </AvatarFallback>
+                                        </Avatar>
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="w-[420px] rounded-[22px] border border-slate-200 bg-white p-0 shadow-[0_18px_48px_rgba(15,23,42,0.14)]">
+                                    <div className="border-b border-slate-100 px-5 py-5">
+                                        <div className="flex items-center gap-4">
+                                            <Avatar className="h-14 w-14 border border-slate-100">
+                                                <AvatarFallback className="bg-linear-to-br from-blue-50 to-indigo-50 text-xl font-semibold text-blue-600">
+                                                    US
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div className="flex flex-col gap-1">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-[14px] font-semibold leading-none text-slate-900">
+                                                        {currentUser?.username || 'User'}
+                                                    </span>
+                                                    <Badge className="h-6 rounded-full bg-blue-100 px-2.5 text-[10px] font-bold uppercase tracking-wide text-blue-600 hover:bg-blue-100">
+                                                        Pro Max
+                                                    </Badge>
+                                                </div>
+                                                <span className="text-sm font-medium leading-none text-slate-500">
+                                                    {currentUser?.bohrium_user_id || '-'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                <TooltipProvider>
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full text-muted-foreground hover:text-foreground hover:bg-white/10 transition-all">
-                                                <Share2 className="h-4 w-4" />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>Share Workspace</TooltipContent>
-                                    </Tooltip>
-                                </TooltipProvider>
+                                    <div className="space-y-4 px-5 py-5">
+                                        <div className="grid grid-cols-2 gap-3">
+                                            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+                                                <div className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-slate-400">
+                                                    Organization
+                                                </div>
+                                                <div className="flex items-center gap-2 text-slate-900">
+                                                    <Building className="h-4 w-4 text-blue-500" />
+                                                    <span className="text-sm font-medium">DP Team</span>
+                                                </div>
+                                            </div>
+                                            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
+                                                <div className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-slate-400">
+                                                    Valid Until
+                                                </div>
+                                                <div className="flex items-center gap-2 text-slate-900">
+                                                    <Calendar className="h-4 w-4 text-blue-500" />
+                                                    <span className="text-sm font-medium">2026/01/01</span>
+                                                </div>
+                                            </div>
+                                        </div>
 
-                                <div className="w-px h-4 bg-white/10 mx-1" />
+                                        <div className="space-y-2">
+                                            <div className="flex items-center justify-between text-sm">
+                                                <span className="font-medium text-slate-500">Usage Credits</span>
+                                                <div className="font-mono font-semibold text-slate-900">
+                                                    $100 <span className="text-slate-400">/ 1000</span>
+                                                </div>
+                                            </div>
+                                            <Progress value={10} className="h-2 bg-slate-100" />
+                                        </div>
+                                    </div>
 
-                                <Button variant="ghost" size="icon" className="h-9 w-9 rounded-full hover:bg-transparent">
-                                    <Avatar className="h-7 w-7 ring-2 ring-white/10 transition-all hover:ring-primary/50">
-                                        <AvatarFallback className="text-[10px] bg-gradient-to-br from-primary/80 to-primary/20 text-white font-bold">DR</AvatarFallback>
-                                    </Avatar>
-                                </Button>
-                            </div>
+                                    <div className="px-5 pb-5">
+                                        <Button
+                                            variant="outline"
+                                            className="h-12 w-full rounded-2xl border-red-200 text-red-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                                            onClick={() => void handleSignOut()}
+                                        >
+                                            <LogOut className="mr-2 h-4 w-4" />
+                                            Sign out
+                                        </Button>
+                                    </div>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
                         </div>
                     </div>
 

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { Suspense, useEffect, useMemo, useState } from 'react'
+import { TranslationOutlined } from '@ant-design/icons'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -187,7 +188,7 @@ function DashboardContent({
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
         <div className="flex h-16 items-center gap-4 px-6">
           {!isTaskDetailsPage ? (
             <button
@@ -201,7 +202,14 @@ function DashboardContent({
             <Atom className="h-6 w-6 text-primary" />
             <span className="text-xl font-bold text-foreground">Piloteye 2.0</span>
           </Link>
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex items-center gap-5">
+            <button
+              type="button"
+              aria-label="Switch language"
+              className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors duration-200 hover:text-primary"
+            >
+              <TranslationOutlined className="text-[25px]" />
+            </button>
             {isMounted ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -211,18 +219,18 @@ function DashboardContent({
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-[280px] p-0 font-sans shadow-2xl bg-background/80 backdrop-blur-xl border-border/40">
-                  <div className="p-3.5 bg-gradient-to-b from-muted/30 to-transparent border-b border-border/40">
+                <DropdownMenuContent align="end" className="w-[280px] border-border/40 bg-background/80 p-0 font-sans shadow-2xl backdrop-blur-xl">
+                  <div className="border-b border-border/40 bg-linear-to-b from-muted/30 to-transparent p-3.5">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-9 w-9 ring-2 ring-background shadow-sm">
-                        <AvatarFallback className="bg-gradient-to-br from-primary/10 to-primary/5 text-primary text-xs font-semibold">US</AvatarFallback>
+                        <AvatarFallback className="bg-linear-to-br from-primary/10 to-primary/5 text-primary text-xs font-semibold">US</AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-sm leading-none tracking-tight">
                             {currentUser?.username || 'User'}
                           </span>
-                          <Badge variant="secondary" className="px-1.5 py-0 h-4 text-[9px] uppercase font-bold tracking-wider bg-gradient-to-r from-blue-600/10 to-indigo-600/10 text-blue-600 border-blue-200/20 shadow-[0_0_10px_-4px_rgba(37,99,235,0.3)]">
+                          <Badge variant="secondary" className="h-4 border-blue-200/20 bg-linear-to-r from-blue-600/10 to-indigo-600/10 px-1.5 py-0 text-[9px] font-bold uppercase tracking-wider text-blue-600 shadow-[0_0_10px_-4px_rgba(37,99,235,0.3)]">
                             PRO MAX
                           </Badge>
                         </div>

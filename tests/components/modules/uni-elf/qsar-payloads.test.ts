@@ -21,6 +21,7 @@ describe('qsar payload serializers', () => {
       datasetFiles: [createTestFile('smiles,target\nCC,1.2', 'train.csv', 'text/csv')],
       targetColumn: 'target',
       finetuneModel: '/app/models/20250605.pretrain.pt',
+      finetuneJobMachine: '1 * NVIDIA V100_32g',
       includeTemperature: true,
       temperatureColumn: 'temperature[C]',
       outputDir: './outputs',
@@ -32,17 +33,23 @@ describe('qsar payload serializers', () => {
       input: {
         sub_model: 'finetune',
         csv_file: {
-          input_csv: ['train.csv'],
+          input_csv: ['inputs/input_csv/train.csv'],
         },
         target_column: 'target',
         finetune_model: '/app/models/20250605.pretrain.pt',
+        job_machine: '1 * NVIDIA V100_32g',
         include_temperature: true,
         temperature_column: 'temperature[C]',
         output_dir: './outputs',
         use_custom_yaml: true,
         custom_yaml: {
-          input_custom_yaml: ['custom.yaml'],
+          input_custom_yaml: ['inputs/input_custom_yaml/custom.yaml'],
         },
+        __SYSTEM_SUBMIT_BOHRIUM_PLATFORM__: 'ali',
+        __SYSTEM_SUBMIT_BOHRIUM_ON_DEMAND__: '1',
+        __SYSTEM_SUBMIT_BOHRIUM_MACHINE_TYPE__: 'c2_m2_cpu',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_TYPE__: 'container',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_LINK_LEVEL__: 'PROTECTED',
       },
       files: [
         {
@@ -141,9 +148,15 @@ describe('qsar payload serializers', () => {
           c_flexibility_list: '0.1,0.0',
         },
         multi_uploads: {
-          inference_csvs: ['conductivity_inference.csv'],
-          training_csvs: ['conductivity_training.csv'],
+          inference_csvs: ['inputs/inference_csvs/conductivity_inference.csv'],
+          training_csvs: ['inputs/training_csvs/conductivity_training.csv'],
         },
+        single_inference: {},
+        __SYSTEM_SUBMIT_BOHRIUM_PLATFORM__: 'ali',
+        __SYSTEM_SUBMIT_BOHRIUM_ON_DEMAND__: '1',
+        __SYSTEM_SUBMIT_BOHRIUM_MACHINE_TYPE__: 'c2_m2_cpu',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_TYPE__: 'container',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_LINK_LEVEL__: 'PROTECTED',
       },
       files: [
         {
@@ -155,6 +168,56 @@ describe('qsar payload serializers', () => {
           input_field: 'training_csvs',
           filename: 'conductivity_training.csv',
           content_base64: 'aWQsdDEKMSwwLjE=',
+        },
+      ],
+    })
+  })
+
+  it('builds the recommend payload for single-target scoring', async () => {
+    const payload = await buildQsarRecommendSubmission({
+      mode: 'single',
+      outputDir: './outputs',
+      enableCluster: false,
+      topK: 1,
+      targetColumn: 'LFCE',
+      singleInferenceFiles: [
+        createTestFile('id,LFCE_pred\n1,0.2', 'LFCE_inference.csv', 'text/csv'),
+      ],
+      multiInferenceFiles: [],
+      multiTrainingFiles: [],
+      targetNamesText: '',
+      weightListText: '',
+      flexibilityListText: '',
+      numTargets: null,
+    })
+
+    expect(payload).toEqual({
+      input: {
+        sub_model: 'recommend',
+        recommend_mode: 'single',
+        output_dir: './outputs',
+        enable_cluster: false,
+        top_k: 1,
+        target_column: 'LFCE',
+        multi_params: {},
+        multi_uploads: {
+          inference_csvs: 'inputs/inference_csvs/undefined',
+          training_csvs: 'inputs/training_csvs/undefined',
+        },
+        single_inference: {
+          inference_csv: ['inputs/inference_csv/LFCE_inference.csv'],
+        },
+        __SYSTEM_SUBMIT_BOHRIUM_PLATFORM__: 'ali',
+        __SYSTEM_SUBMIT_BOHRIUM_ON_DEMAND__: '1',
+        __SYSTEM_SUBMIT_BOHRIUM_MACHINE_TYPE__: 'c2_m2_cpu',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_TYPE__: 'container',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_LINK_LEVEL__: 'PROTECTED',
+      },
+      files: [
+        {
+          input_field: 'inference_csv',
+          filename: 'LFCE_inference.csv',
+          content_base64: 'aWQsTEZDRV9wcmVkCjEsMC4y',
         },
       ],
     })
@@ -180,8 +243,8 @@ describe('qsar payload serializers', () => {
       input: {
         sub_model: 'unielf-aided-design',
         input_csvs: {
-          finetune_csv: ['finetune.csv'],
-          inference_csv: ['design.csv'],
+          finetune_csv: ['inputs/finetune_csv/finetune.csv'],
+          inference_csv: ['inputs/inference_csv/design.csv'],
         },
         target_column: 'target',
         finetune_model: '/app/models/250513.pretrain.pt',
@@ -191,7 +254,11 @@ describe('qsar payload serializers', () => {
         save_finetune_model: true,
         output_dir: './outputs',
         use_custom_yaml: false,
-        return_formulation_reprs: true,
+        __SYSTEM_SUBMIT_BOHRIUM_PLATFORM__: 'ali',
+        __SYSTEM_SUBMIT_BOHRIUM_ON_DEMAND__: '1',
+        __SYSTEM_SUBMIT_BOHRIUM_MACHINE_TYPE__: 'c2_m2_cpu',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_TYPE__: 'container',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_LINK_LEVEL__: 'PROTECTED',
       },
       files: [
         {

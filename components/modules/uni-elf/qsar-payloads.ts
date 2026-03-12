@@ -1,4 +1,4 @@
-import type { UniElfTaskUploadFile } from '@/lib/uni-elf'
+import type { UniElfTaskUploadFile } from '@/lib/uni-elf/types'
 
 type SubmissionWithFiles = {
   input: Record<string, unknown>
@@ -10,15 +10,20 @@ type TaskDraft = {
   wdir: string
 }
 
+const DEFAULT_BOHRIUM_SYSTEM_FIELDS = {
+  __SYSTEM_SUBMIT_BOHRIUM_PLATFORM__: 'ali',
+  __SYSTEM_SUBMIT_BOHRIUM_ON_DEMAND__: '1',
+  __SYSTEM_SUBMIT_BOHRIUM_MACHINE_TYPE__: 'c2_m2_cpu',
+  __SYSTEM_SUBMIT_BOHRIUM_JOB_TYPE__: 'container',
+  __SYSTEM_SUBMIT_BOHRIUM_JOB_LINK_LEVEL__: 'PROTECTED',
+} as const
+
 async function toBase64(file: File): Promise<string> {
   const buffer = await file.arrayBuffer()
   let binary = ''
   const bytes = new Uint8Array(buffer)
   for (const byte of bytes) binary += String.fromCharCode(byte)
-  if (typeof globalThis.btoa === 'function') {
-    return globalThis.btoa(binary)
-  }
-  return Buffer.from(binary, 'binary').toString('base64')
+  return globalThis.btoa(binary)
 }
 
 async function buildUploadFiles(
@@ -38,6 +43,7 @@ export async function buildQsarFinetuneSubmission(args: {
   datasetFiles: File[]
   targetColumn: string
   finetuneModel: string
+  finetuneJobMachine: string
   includeTemperature: boolean
   temperatureColumn: string
   outputDir: string
@@ -52,19 +58,21 @@ export async function buildQsarFinetuneSubmission(args: {
   const input: Record<string, unknown> = {
     sub_model: 'finetune',
     csv_file: {
-      input_csv: args.datasetFiles.map((file) => file.name),
+      input_csv: args.datasetFiles.map((file) => `inputs/input_csv/${file.name}`),
     },
     target_column: args.targetColumn,
     finetune_model: args.finetuneModel,
+    job_machine: args.finetuneJobMachine,
     include_temperature: args.includeTemperature,
     temperature_column: args.temperatureColumn,
     output_dir: args.outputDir,
     use_custom_yaml: args.useCustomYaml,
+    ...DEFAULT_BOHRIUM_SYSTEM_FIELDS,
   }
 
   if (args.useCustomYaml) {
     input.custom_yaml = {
-      input_custom_yaml: args.customYamlFiles.map((file) => file.name),
+      input_custom_yaml: args.customYamlFiles.map((file) => `inputs/input_custom_yaml/${file.name}`),
     }
   }
 
@@ -134,9 +142,15 @@ export async function buildQsarRecommendSubmission(args: {
         enable_cluster: args.enableCluster,
         top_k: args.topK,
         target_column: args.targetColumn,
-        single_inference: {
-          inference_csv: args.singleInferenceFiles.map((file) => file.name),
+        multi_params: {},
+        multi_uploads: {
+          inference_csvs: 'inputs/inference_csvs/undefined',
+          training_csvs: 'inputs/training_csvs/undefined',
         },
+        single_inference: {
+          inference_csv: args.singleInferenceFiles.map((file) => `inputs/inference_csv/${file.name}`),
+        },
+        ...DEFAULT_BOHRIUM_SYSTEM_FIELDS,
       },
       files: await buildUploadFiles(args.singleInferenceFiles, 'inference_csv'),
     }
@@ -153,12 +167,14 @@ export async function buildQsarRecommendSubmission(args: {
       multi_params: {
         a_target_list: args.targetNamesText,
         b_weight_list: args.weightListText,
-        c_flexibility_list: args.flexibilityListText,
+        ...(args.flexibilityListText ? { c_flexibility_list: args.flexibilityListText } : {}),
       },
       multi_uploads: {
-        inference_csvs: args.multiInferenceFiles.map((file) => file.name),
-        training_csvs: args.multiTrainingFiles.map((file) => file.name),
+        inference_csvs: args.multiInferenceFiles.map((file) => `inputs/inference_csvs/${file.name}`),
+        training_csvs: args.multiTrainingFiles.map((file) => `inputs/training_csvs/${file.name}`),
       },
+      single_inference: {},
+      ...DEFAULT_BOHRIUM_SYSTEM_FIELDS,
     },
     files: [
       ...(await buildUploadFiles(args.multiInferenceFiles, 'inference_csvs')),
@@ -190,8 +206,8 @@ export async function buildQsarAidedDesignSubmission(args: {
   const input: Record<string, unknown> = {
     sub_model: 'unielf-aided-design',
     input_csvs: {
-      finetune_csv: args.finetuneFiles.map((file) => file.name),
-      inference_csv: [args.inferenceFile.name],
+      finetune_csv: args.finetuneFiles.map((file) => `inputs/finetune_csv/${file.name}`),
+      inference_csv: [`inputs/inference_csv/${args.inferenceFile.name}`],
     },
     target_column: args.targetColumn,
     finetune_model: args.finetuneModel,
@@ -201,12 +217,12 @@ export async function buildQsarAidedDesignSubmission(args: {
     save_finetune_model: args.saveFinetuneModel,
     output_dir: args.outputDir,
     use_custom_yaml: args.useCustomYaml,
-    return_formulation_reprs: args.returnFormulationReprs,
+    ...DEFAULT_BOHRIUM_SYSTEM_FIELDS,
   }
 
   if (args.useCustomYaml) {
     input.custom_yaml = {
-      input_custom_yaml: args.customYamlFiles.map((file) => file.name),
+      input_custom_yaml: args.customYamlFiles.map((file) => `inputs/input_custom_yaml/${file.name}`),
     }
   }
 

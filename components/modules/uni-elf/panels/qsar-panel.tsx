@@ -1,17 +1,20 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
-import { BrainCircuit, GitBranchPlus, Sparkles, Target } from 'lucide-react'
+import { BrainCircuit, GitBranchPlus, Info, Sparkles, Target } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
 import { TaskSuccessDialog } from '../components/task-success-dialog'
 import { UniElfPanelShell, PanelField, PanelTextInput } from '../components/panel-shell'
-import { UNI_ELF_INPUT_CLASS, WorkbenchNotice, WorkbenchOptionGroup, WorkbenchSection } from '../components/workbench'
+import { UNI_ELF_INPUT_CLASS, WorkbenchOptionGroup, WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
 import {
   buildQsarAidedDesignSubmission,
@@ -88,6 +91,43 @@ function parseTaskDrafts(tasks: TaskDraft[]): Array<{ name: string; wdir: string
     .filter((item) => item.name && item.wdir)
 }
 
+function InlineInfoLabel({
+  label,
+  tooltip,
+  required = false,
+}: {
+  label: string
+  tooltip?: ReactNode
+  required?: boolean
+}) {
+  return (
+    <div className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
+      <span>
+        {required ? <span className="mr-1 text-red-500">*</span> : null}
+        {label}
+      </span>
+      {tooltip ? (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                className="text-slate-400 transition hover:text-slate-600"
+                aria-label={`Help for ${label}`}
+              >
+                <Info className="h-4 w-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-sm text-xs leading-5">
+              {tooltip}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      ) : null}
+    </div>
+  )
+}
+
 export function QsarPanel() {
   const { projects, projectId, setProjectId, isLoading, error, submitLoading, submit } = useUniElfSubmission({
     moduleId: '2.3',
@@ -103,13 +143,14 @@ export function QsarPanel() {
   const [submittedTaskId, setSubmittedTaskId] = useState<number | null>(null)
 
   const [finetuneDatasetFiles, setFinetuneDatasetFiles] = useState<File[]>([])
-  const [finetuneTargetColumn, setFinetuneTargetColumn] = useState('S(mol/mol)')
-  const [finetuneModel, setFinetuneModel] = useState(PRETRAINED_MODEL_OPTIONS[0])
+  const [finetuneTargetColumn, setFinetuneTargetColumn] = useState('')
+  const [finetuneModel, setFinetuneModel] = useState('')
   const [finetuneIncludeTemperature, setFinetuneIncludeTemperature] = useState(false)
   const [finetuneTemperatureColumn, setFinetuneTemperatureColumn] = useState('temperature[C]')
   const [finetuneOutputDir, setFinetuneOutputDir] = useState('./outputs')
   const [finetuneUseCustomYaml, setFinetuneUseCustomYaml] = useState(false)
   const [finetuneCustomYamlFiles, setFinetuneCustomYamlFiles] = useState<File[]>([])
+  const [finetuneJobMachine, setFinetuneJobMachine] = useState(JOB_MACHINE_OPTIONS[0])
 
   const [inferenceDatasetFile, setInferenceDatasetFile] = useState<File | null>(null)
   const [inferenceModelFile, setInferenceModelFile] = useState<File | null>(null)
@@ -126,25 +167,25 @@ export function QsarPanel() {
 
   const [recommendMode, setRecommendMode] = useState<'single' | 'multi'>('single')
   const [recommendOutputDir, setRecommendOutputDir] = useState('./outputs')
-  const [recommendEnableCluster, setRecommendEnableCluster] = useState(true)
+  const [recommendEnableCluster, setRecommendEnableCluster] = useState(false)
   const [recommendTopK, setRecommendTopK] = useState('1')
   const [recommendTargetColumn, setRecommendTargetColumn] = useState('')
   const [recommendSingleInferenceFiles, setRecommendSingleInferenceFiles] = useState<File[]>([])
   const [recommendMultiInferenceFiles, setRecommendMultiInferenceFiles] = useState<File[]>([])
   const [recommendMultiTrainingFiles, setRecommendMultiTrainingFiles] = useState<File[]>([])
-  const [recommendTargetNames, setRecommendTargetNames] = useState('conductivity,stability')
-  const [recommendWeightList, setRecommendWeightList] = useState('1.0,0.5')
-  const [recommendFlexibilityList, setRecommendFlexibilityList] = useState('0.1,0.0')
-  const [recommendNumTargets, setRecommendNumTargets] = useState('2')
+  const [recommendTargetNames, setRecommendTargetNames] = useState('')
+  const [recommendWeightList, setRecommendWeightList] = useState('')
+  const [recommendFlexibilityList, setRecommendFlexibilityList] = useState('')
+  const [recommendNumTargets, setRecommendNumTargets] = useState('')
 
   const [aidedFinetuneFiles, setAidedFinetuneFiles] = useState<File[]>([])
   const [aidedInferenceFile, setAidedInferenceFile] = useState<File | null>(null)
-  const [aidedTargetColumn, setAidedTargetColumn] = useState('S(mol/mol)')
+  const [aidedTargetColumn, setAidedTargetColumn] = useState('')
   const [aidedFinetuneModel, setAidedFinetuneModel] = useState(PRETRAINED_MODEL_OPTIONS[0])
   const [aidedIncludeTemperature, setAidedIncludeTemperature] = useState(false)
   const [aidedTemperatureColumn, setAidedTemperatureColumn] = useState('temperature[C]')
   const [aidedJobMachine, setAidedJobMachine] = useState('c12_m64_1 * NVIDIA L4')
-  const [aidedSaveFinetuneModel, setAidedSaveFinetuneModel] = useState(true)
+  const [aidedSaveFinetuneModel, setAidedSaveFinetuneModel] = useState(false)
   const [aidedOutputDir, setAidedOutputDir] = useState('./outputs')
   const [aidedUseCustomYaml, setAidedUseCustomYaml] = useState(false)
   const [aidedCustomYamlFiles, setAidedCustomYamlFiles] = useState<File[]>([])
@@ -159,6 +200,7 @@ export function QsarPanel() {
     if (activeTab === 'finetune') {
       if (!finetuneDatasetFiles.length) return 'Finetune requires at least one training dataset.'
       if (!finetuneTargetColumn.trim()) return 'Target column is required for finetune.'
+      if (!finetuneModel.trim()) return 'Pretrained model is required for finetune.'
       if (finetuneUseCustomYaml && !finetuneCustomYamlFiles.length) return 'Enable custom YAML only when a YAML file is selected.'
       return null
     }
@@ -204,6 +246,7 @@ export function QsarPanel() {
           datasetFiles: finetuneDatasetFiles,
           targetColumn: finetuneTargetColumn.trim(),
           finetuneModel,
+          finetuneJobMachine,
           includeTemperature: finetuneIncludeTemperature,
           temperatureColumn: finetuneTemperatureColumn.trim(),
           outputDir: finetuneOutputDir.trim() || './outputs',
@@ -307,7 +350,7 @@ export function QsarPanel() {
                     </span>
                     <span className="min-w-0 space-y-1">
                       <span className="block text-sm font-semibold">{item.label}</span>
-                      <span className="block whitespace-normal break-words text-xs leading-5 text-slate-500">{item.hint}</span>
+                      <span className="block whitespace-normal wrap-break-word text-xs leading-5 text-slate-500">{item.hint}</span>
                     </span>
                   </div>
                 </TabsTrigger>
@@ -317,40 +360,127 @@ export function QsarPanel() {
         </WorkbenchSection>
 
         <TabsContent value="finetune">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-            <PanelField label="Training Dataset" description="Upload one or more CSV files for finetune.">
-              <Input type="file" accept=".csv" multiple onChange={(event) => setFinetuneDatasetFiles(fileListToArray(event.target.files))} />
-              <FileListPreview files={finetuneDatasetFiles} />
-            </PanelField>
-            <WorkbenchSection title="Training Configuration" bodyClassName="grid gap-3">
-              <PanelTextInput value={finetuneTargetColumn} onChange={(event) => setFinetuneTargetColumn(event.target.value)} placeholder="S(mol/mol)" />
-              <Select value={finetuneModel} onValueChange={setFinetuneModel}>
-                <SelectTrigger className={UNI_ELF_INPUT_CLASS}><SelectValue placeholder="Select a pretrained model" /></SelectTrigger>
-                <SelectContent>{PRETRAINED_MODEL_OPTIONS.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
-              </Select>
-              <PanelTextInput value={finetuneTemperatureColumn} onChange={(event) => setFinetuneTemperatureColumn(event.target.value)} placeholder="temperature[C]" />
-              <PanelTextInput value={finetuneOutputDir} onChange={(event) => setFinetuneOutputDir(event.target.value)} placeholder="./outputs" />
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Enable temperature encoding</span>
-                <Switch checked={finetuneIncludeTemperature} onCheckedChange={setFinetuneIncludeTemperature} />
-              </label>
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Use custom YAML overrides</span>
-                <Switch checked={finetuneUseCustomYaml} onCheckedChange={setFinetuneUseCustomYaml} />
-              </label>
+          <WorkbenchSection title="Task Configuration" bodyClassName="grid max-w-3xl gap-4">
+              <div className="space-y-2">
+                <InlineInfoLabel label="Training Dataset" required />
+                <Input
+                  type="file"
+                  accept=".csv"
+                  multiple
+                  onChange={(event) => setFinetuneDatasetFiles(fileListToArray(event.target.files))}
+                />
+                <p className="text-xs text-slate-500">Upload one or more CSV files for finetune.</p>
+                <FileListPreview files={finetuneDatasetFiles} />
+              </div>
+              <div className="space-y-2">
+                <InlineInfoLabel label="Target Column Name" required />
+                <PanelTextInput
+                  value={finetuneTargetColumn}
+                  onChange={(event) => setFinetuneTargetColumn(event.target.value)}
+                  placeholder="Enter the target column name"
+                />
+              </div>
+              <div className="space-y-2">
+                <InlineInfoLabel label="Pretrained Model" required />
+                <Select value={finetuneModel} onValueChange={setFinetuneModel}>
+                  <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
+                    <SelectValue placeholder="Select a pretrained model" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {PRETRAINED_MODEL_OPTIONS.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
+                <label className="flex items-center gap-3 text-sm">
+                  <Checkbox
+                    checked={finetuneIncludeTemperature}
+                    onCheckedChange={(checked) => setFinetuneIncludeTemperature(Boolean(checked))}
+                  />
+                  <InlineInfoLabel
+                    label="Enable temperature encoding"
+                    tooltip="Enable temperature encoding. Make sure both your training set and inference dataset contain the same temperature column, and that the temperature values are complete."
+                  />
+                </label>
+              </div>
+              {finetuneIncludeTemperature ? (
+                <div className="space-y-2">
+                  <InlineInfoLabel label="Temperature Column" required />
+                  <Select value={finetuneTemperatureColumn} onValueChange={setFinetuneTemperatureColumn}>
+                    <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
+                      <SelectValue placeholder="Select a temperature column" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="temperature[C]">temperature[C]</SelectItem>
+                      <SelectItem value="temperature[K]">temperature[K]</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : null}
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
+                <label className="flex items-center gap-3 text-sm">
+                  <Checkbox
+                    checked={finetuneUseCustomYaml}
+                    onCheckedChange={(checked) => setFinetuneUseCustomYaml(Boolean(checked))}
+                  />
+                  <InlineInfoLabel
+                    label="Use custom YAML overrides"
+                    tooltip="[Developer Feature] Use settings from a custom YAML file when enabled."
+                  />
+                </label>
+              </div>
               {finetuneUseCustomYaml ? (
-                <>
+                <div className="space-y-2">
+                  <InlineInfoLabel label="Upload Custom Task YAML File" />
                   <Input type="file" accept=".yaml,.yml" multiple onChange={(event) => setFinetuneCustomYamlFiles(fileListToArray(event.target.files))} />
                   <FileListPreview files={finetuneCustomYamlFiles} />
-                </>
+                </div>
               ) : null}
+              <div className="space-y-2">
+                <InlineInfoLabel
+                  label="Compute Node Type"
+                  tooltip={(
+                    <>
+                      <p>The compute node type used to run your task. This Job Machine is the node that executes the compute workload.</p>
+                      <p>
+                        For machine details and pricing, see{' '}
+                        <a
+                          href="https://bohrium.dp.tech/profiler"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-blue-600 underline"
+                        >
+                          https://bohrium.dp.tech/profiler
+                        </a>
+                        .
+                      </p>
+                      <p>Please note that you may also see machine options in Bohrium Options. Those are management nodes for orchestrating the workflow, and a smaller node is usually sufficient there.</p>
+                    </>
+                  )}
+                />
+                <Select value={finetuneJobMachine} onValueChange={setFinetuneJobMachine}>
+                  <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
+                    <SelectValue placeholder="Select a compute node type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {JOB_MACHINE_OPTIONS.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </WorkbenchSection>
-          </div>
         </TabsContent>
 
         <TabsContent value="inference">
           <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-            <WorkbenchSection title="Inputs" bodyClassName="grid gap-4">
+            <WorkbenchSection title="Task Configuration" bodyClassName="grid gap-4">
               <PanelField label="Inference Dataset">
                 <Input type="file" accept=".csv" onChange={(event) => setInferenceDatasetFile(fileListToArray(event.target.files)[0] ?? null)} />
                 <FileListPreview files={inferenceDatasetFile ? [inferenceDatasetFile] : []} />
@@ -427,8 +557,12 @@ export function QsarPanel() {
         </TabsContent>
 
         <TabsContent value="recommend">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(340px,0.9fr)]">
-            <WorkbenchSection title="Recommendation Mode" bodyClassName="space-y-4">
+          <WorkbenchSection title="Task Configuration" bodyClassName="grid max-w-3xl gap-4">
+            <div className="space-y-2">
+              <InlineInfoLabel
+                label="Recommendation Mode"
+                tooltip="Choose single-target EI or multi-target MEI recommendation."
+              />
               <Select value={recommendMode} onValueChange={(value: 'single' | 'multi') => setRecommendMode(value)}>
                 <SelectTrigger className={UNI_ELF_INPUT_CLASS}><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -436,104 +570,302 @@ export function QsarPanel() {
                   <SelectItem value="multi">Multi target MEI</SelectItem>
                 </SelectContent>
               </Select>
-              <PanelTextInput value={recommendOutputDir} onChange={(event) => setRecommendOutputDir(event.target.value)} placeholder="./outputs" />
-              <PanelTextInput value={recommendTopK} onChange={(event) => setRecommendTopK(event.target.value)} placeholder="1" />
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Enable DBSCAN clustering</span>
-                <Switch checked={recommendEnableCluster} onCheckedChange={setRecommendEnableCluster} />
+            </div>
+            {recommendMode === 'single' ? (
+              <div className="space-y-2">
+                <InlineInfoLabel
+                  label="Target Column Name (Optional Auto Detect)"
+                  tooltip="If left empty and the file contains only one *_pred column, that column prefix will be used as the target name automatically."
+                />
+                <PanelTextInput
+                  value={recommendTargetColumn}
+                  onChange={(event) => setRecommendTargetColumn(event.target.value)}
+                  placeholder=""
+                />
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <InlineInfoLabel
+                  label="Number of Targets"
+                  tooltip="Optional. Leave empty to infer from the uploaded files or target list. At least 2 targets are required."
+                />
+                <PanelTextInput
+                  value={recommendNumTargets}
+                  onChange={(event) => setRecommendNumTargets(event.target.value)}
+                />
+              </div>
+            )}
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
+              <label className="flex items-center gap-3 text-sm">
+                <Checkbox
+                  checked={recommendEnableCluster}
+                  onCheckedChange={(checked) => setRecommendEnableCluster(Boolean(checked))}
+                />
+                <InlineInfoLabel
+                  label="Enable DBSCAN clustering"
+                  tooltip="Disable this to output scoring results only, without clustering or cluster-based selection."
+                />
               </label>
-              {recommendMode === 'single' ? (
-                <>
-                  <PanelTextInput value={recommendTargetColumn} onChange={(event) => setRecommendTargetColumn(event.target.value)} placeholder="conductivity" />
-                  <PanelField label="Inference Result CSV">
-                    <Input type="file" accept=".csv" onChange={(event) => setRecommendSingleInferenceFiles(fileListToArray(event.target.files))} />
-                    <FileListPreview files={recommendSingleInferenceFiles} />
-                  </PanelField>
-                </>
-              ) : (
-                <div className="space-y-3">
-                  <PanelTextInput value={recommendNumTargets} onChange={(event) => setRecommendNumTargets(event.target.value)} placeholder="2" />
-                  <PanelTextInput value={recommendTargetNames} onChange={(event) => setRecommendTargetNames(event.target.value)} placeholder="conductivity,stability" />
-                  <PanelTextInput value={recommendWeightList} onChange={(event) => setRecommendWeightList(event.target.value)} placeholder="1.0,0.5" />
-                  <PanelTextInput value={recommendFlexibilityList} onChange={(event) => setRecommendFlexibilityList(event.target.value)} placeholder="0.1,0.0" />
+            </div>
+            <div className="space-y-2">
+              <InlineInfoLabel
+                label="Selected Count Per Cluster"
+                tooltip="Number of formulations selected from each cluster. This only applies when clustering is enabled."
+              />
+              <PanelTextInput
+                value={recommendTopK}
+                onChange={(event) => setRecommendTopK(event.target.value)}
+                placeholder="1"
+              />
+            </div>
+            {recommendMode === 'single' ? (
+              <>
+                <div className="space-y-2">
+                  <InlineInfoLabel label="Inference Result CSV" required />
+                  <Input
+                    type="file"
+                    accept=".csv"
+                    onChange={(event) => setRecommendSingleInferenceFiles(fileListToArray(event.target.files))}
+                  />
+                  <FileListPreview files={recommendSingleInferenceFiles} />
                 </div>
-              )}
-            </WorkbenchSection>
-            <WorkbenchSection title="Data Uploads" bodyClassName="space-y-4">
-              {recommendMode === 'single' ? (
-                <WorkbenchNotice>Upload one inference result CSV containing `*_pred`, `*_pred_std`, and formulation representations for clustering.</WorkbenchNotice>
-              ) : (
-                <>
-                  <PanelField label="Inference CSVs">
-                    <Input type="file" accept=".csv" multiple onChange={(event) => setRecommendMultiInferenceFiles(fileListToArray(event.target.files))} />
+              </>
+            ) : (
+              <>
+                <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
+                  <InlineInfoLabel
+                    label="Multi-Target Parameter Configuration"
+                    tooltip="Target names, weights, and flexibility values correspond one-to-one by order, using comma-separated values."
+                  />
+                  <div className="space-y-2">
+                    <InlineInfoLabel
+                      label="Target Names"
+                      required
+                      tooltip="Comma-separated, for example: t1,t2,t3"
+                    />
+                    <PanelTextInput
+                      value={recommendTargetNames}
+                      onChange={(event) => setRecommendTargetNames(event.target.value)}
+                      placeholder="t1,t2,t3"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <InlineInfoLabel
+                      label="Weights"
+                      tooltip="Comma-separated, for example: 1.0,2.0,3.0 in target order. Leave empty to default all values to 1.0."
+                    />
+                    <PanelTextInput
+                      value={recommendWeightList}
+                      onChange={(event) => setRecommendWeightList(event.target.value)}
+                      placeholder="1.0,2.0,3.0"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <InlineInfoLabel
+                      label="Flexibility"
+                      tooltip="Comma-separated, for example: 0.1,0.2,0.3 in target order. Leave empty to default all values to 0.0."
+                    />
+                    <PanelTextInput
+                      value={recommendFlexibilityList}
+                      onChange={(event) => setRecommendFlexibilityList(event.target.value)}
+                      placeholder="0.1,0.2,0.3"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
+                  <InlineInfoLabel
+                    label="Multi-Target Data Uploads"
+                    tooltip="Upload all target inference and training data at once following the naming convention."
+                  />
+                  <div className="space-y-2">
+                    <InlineInfoLabel
+                      label="Inference Result CSVs (Multiple Files)"
+                      required
+                      tooltip="Upload inference results for all targets together. Filenames must match {target}_inference.csv, for example t1_inference.csv. Custom suffixes are also supported: {target}_inference_*.csv, for example t1_inference_v1.csv."
+                    />
+                    <Input
+                      type="file"
+                      accept=".csv"
+                      multiple
+                      onChange={(event) => setRecommendMultiInferenceFiles(fileListToArray(event.target.files))}
+                    />
                     <FileListPreview files={recommendMultiInferenceFiles} />
-                  </PanelField>
-                  <PanelField label="Training CSVs">
-                    <Input type="file" accept=".csv" multiple onChange={(event) => setRecommendMultiTrainingFiles(fileListToArray(event.target.files))} />
+                  </div>
+                  <div className="space-y-2">
+                    <InlineInfoLabel
+                      label="Training CSVs (Multiple Files)"
+                      required
+                      tooltip="Upload training datasets for all targets together. Filenames must match {target}_training.csv, for example t1_training.csv. Custom suffixes are also supported: {target}_training_*.csv, for example t1_training_v1.csv."
+                    />
+                    <Input
+                      type="file"
+                      accept=".csv"
+                      multiple
+                      onChange={(event) => setRecommendMultiTrainingFiles(fileListToArray(event.target.files))}
+                    />
                     <FileListPreview files={recommendMultiTrainingFiles} />
-                  </PanelField>
-                </>
-              )}
-            </WorkbenchSection>
-          </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </WorkbenchSection>
         </TabsContent>
 
         <TabsContent value="unielf-aided-design">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(320px,0.9fr)]">
-            <WorkbenchSection title="Workflow Datasets" bodyClassName="space-y-4">
-              <PanelField label="Finetune CSVs">
-                <Input type="file" accept=".csv" multiple onChange={(event) => setAidedFinetuneFiles(fileListToArray(event.target.files))} />
+          <WorkbenchSection title="Task Configuration" bodyClassName="grid max-w-3xl gap-4">
+            <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
+              <InlineInfoLabel label="Upload Dataset" required />
+              <div className="space-y-2">
+                <InlineInfoLabel
+                  label="Finetune Dataset"
+                  required
+                  tooltip="Dataset used for finetuning. Multiple files are supported."
+                />
+                <Input
+                  type="file"
+                  accept=".csv"
+                  multiple
+                  onChange={(event) => setAidedFinetuneFiles(fileListToArray(event.target.files))}
+                />
                 <FileListPreview files={aidedFinetuneFiles} />
-              </PanelField>
-              <PanelField label="Inference CSV">
-                <Input type="file" accept=".csv" onChange={(event) => setAidedInferenceFile(fileListToArray(event.target.files)[0] ?? null)} />
+              </div>
+              <div className="space-y-2">
+                <InlineInfoLabel
+                  label="Inference Dataset"
+                  required
+                  tooltip="Dataset used for inference. Do not upload multiple files. Only a single file is effective."
+                />
+                <Input
+                  type="file"
+                  accept=".csv"
+                  onChange={(event) => setAidedInferenceFile(fileListToArray(event.target.files)[0] ?? null)}
+                />
                 <FileListPreview files={aidedInferenceFile ? [aidedInferenceFile] : []} />
-              </PanelField>
-              {aidedUseCustomYaml ? (
-                <PanelField label="Custom YAML">
-                  <Input type="file" accept=".yaml,.yml" multiple onChange={(event) => setAidedCustomYamlFiles(fileListToArray(event.target.files))} />
-                  <FileListPreview files={aidedCustomYamlFiles} />
-                </PanelField>
-              ) : null}
-            </WorkbenchSection>
-            <WorkbenchSection title="Aided Design Options" bodyClassName="space-y-3">
-              <PanelTextInput value={aidedTargetColumn} onChange={(event) => setAidedTargetColumn(event.target.value)} placeholder="S(mol/mol)" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <InlineInfoLabel label="Target Column Name" required />
+              <PanelTextInput
+                value={aidedTargetColumn}
+                onChange={(event) => setAidedTargetColumn(event.target.value)}
+                placeholder="Enter the target column name"
+              />
+            </div>
+            <div className="space-y-2">
+              <InlineInfoLabel label="Pretrained Model" required />
               <Select value={aidedFinetuneModel} onValueChange={setAidedFinetuneModel}>
-                <SelectTrigger className={UNI_ELF_INPUT_CLASS}><SelectValue /></SelectTrigger>
-                <SelectContent>{PRETRAINED_MODEL_OPTIONS.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
+                  <SelectValue placeholder="Select a pretrained model" />
+                </SelectTrigger>
+                <SelectContent>
+                  {PRETRAINED_MODEL_OPTIONS.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
+              <label className="flex items-center gap-3 text-sm">
+                <Checkbox
+                  checked={aidedSaveFinetuneModel}
+                  onCheckedChange={(checked) => setAidedSaveFinetuneModel(Boolean(checked))}
+                />
+                <InlineInfoLabel
+                  label="Save finetuned model file"
+                  tooltip="When enabled, the model artifact produced by finetuning will be saved to the output directory and can be used for subsequent inference tasks."
+                />
+              </label>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
+              <label className="flex items-center gap-3 text-sm">
+                <Checkbox
+                  checked={aidedIncludeTemperature}
+                  onCheckedChange={(checked) => setAidedIncludeTemperature(Boolean(checked))}
+                />
+                <InlineInfoLabel
+                  label="Enable temperature encoding"
+                  tooltip="Enable temperature encoding. Make sure both your training set and inference dataset contain the same temperature column, and that the temperature values are complete."
+                />
+              </label>
+            </div>
+            {aidedIncludeTemperature ? (
+              <div className="space-y-2">
+                <InlineInfoLabel label="Temperature Column" required />
+                <Select value={aidedTemperatureColumn} onValueChange={setAidedTemperatureColumn}>
+                  <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
+                    <SelectValue placeholder="Select a temperature column" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="temperature[C]">temperature[C]</SelectItem>
+                    <SelectItem value="temperature[K]">temperature[K]</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : null}
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
+              <label className="flex items-center gap-3 text-sm">
+                <Checkbox
+                  checked={aidedUseCustomYaml}
+                  onCheckedChange={(checked) => setAidedUseCustomYaml(Boolean(checked))}
+                />
+                <InlineInfoLabel
+                  label="Use custom YAML overrides"
+                  tooltip="[Developer Feature] Use settings from a custom YAML file when enabled."
+                />
+              </label>
+            </div>
+            {aidedUseCustomYaml ? (
+              <div className="space-y-2">
+                <InlineInfoLabel label="Upload Custom Task YAML File" />
+                <Input
+                  type="file"
+                  accept=".yaml,.yml"
+                  multiple
+                  onChange={(event) => setAidedCustomYamlFiles(fileListToArray(event.target.files))}
+                />
+                <FileListPreview files={aidedCustomYamlFiles} />
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <InlineInfoLabel
+                label="Compute Node Type"
+                tooltip={(
+                  <>
+                    <p>The compute node type used to run your task. This Job Machine is the node that executes the compute workload.</p>
+                    <p>
+                      For machine details and pricing, see{' '}
+                      <a
+                        href="https://bohrium.dp.tech/profiler"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 underline"
+                      >
+                        https://bohrium.dp.tech/profiler
+                      </a>
+                      .
+                    </p>
+                    <p>Please note that you may also see machine options in Bohrium Options. Those are management nodes for orchestrating the workflow, and a smaller node is usually sufficient there.</p>
+                  </>
+                )}
+              />
               <Select value={aidedJobMachine} onValueChange={setAidedJobMachine}>
-                <SelectTrigger className={UNI_ELF_INPUT_CLASS}><SelectValue /></SelectTrigger>
-                <SelectContent>{JOB_MACHINE_OPTIONS.map((item) => <SelectItem key={item} value={item}>{item}</SelectItem>)}</SelectContent>
+                <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
+                  <SelectValue placeholder="Select a compute node type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {JOB_MACHINE_OPTIONS.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
               </Select>
-              <PanelTextInput value={aidedTemperatureColumn} onChange={(event) => setAidedTemperatureColumn(event.target.value)} placeholder="temperature[C]" />
-              <PanelTextInput value={aidedOutputDir} onChange={(event) => setAidedOutputDir(event.target.value)} placeholder="./outputs" />
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Enable temperature encoding</span>
-                <Switch checked={aidedIncludeTemperature} onCheckedChange={setAidedIncludeTemperature} />
-              </label>
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Save finetuned model artifact</span>
-                <Switch checked={aidedSaveFinetuneModel} onCheckedChange={setAidedSaveFinetuneModel} />
-              </label>
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Return formulation representations</span>
-                <Switch checked={aidedReturnFormulationReprs} onCheckedChange={setAidedReturnFormulationReprs} />
-              </label>
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Use custom YAML overrides</span>
-                <Switch checked={aidedUseCustomYaml} onCheckedChange={setAidedUseCustomYaml} />
-              </label>
-            </WorkbenchSection>
-          </div>
+            </div>
+          </WorkbenchSection>
         </TabsContent>
       </Tabs>
-
-      <WorkbenchOptionGroup title="Submission Notes">
-        <p className="text-sm leading-6 text-slate-600">
-          Frontend validation only checks the presence of key parameters and files. The final `input` payload is still forwarded directly by the backend QSAR gateway.
-        </p>
-      </WorkbenchOptionGroup>
 
       <TaskSuccessDialog
         open={successDialogOpen}

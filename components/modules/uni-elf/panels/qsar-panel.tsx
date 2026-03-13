@@ -8,7 +8,6 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 
@@ -24,12 +23,6 @@ import {
 } from '../qsar-payloads'
 
 type QsarSubModel = 'finetune' | 'inference' | 'recommend' | 'unielf-aided-design'
-
-type TaskDraft = {
-  id: string
-  name: string
-  wdir: string
-}
 
 const QSAR_SUB_MODELS: Array<{
   id: QsarSubModel
@@ -80,15 +73,6 @@ function FileListPreview({ files }: { files: File[] }) {
       </div>
     </div>
   )
-}
-
-function parseTaskDrafts(tasks: TaskDraft[]): Array<{ name: string; wdir: string }> {
-  return tasks
-    .map((item) => ({
-      name: item.name.trim(),
-      wdir: item.wdir.trim(),
-    }))
-    .filter((item) => item.name && item.wdir)
 }
 
 function InlineInfoLabel({
@@ -157,13 +141,7 @@ export function QsarPanel() {
   const [inferenceOutputDir, setInferenceOutputDir] = useState('./outputs')
   const [inferenceUseCustomYaml, setInferenceUseCustomYaml] = useState(false)
   const [inferenceCustomYamlFiles, setInferenceCustomYamlFiles] = useState<File[]>([])
-  const [inferenceReturnFormulationReprs, setInferenceReturnFormulationReprs] = useState(true)
-  const [inferenceIncludeEveryModelRepr, setInferenceIncludeEveryModelRepr] = useState(false)
-  const [inferenceKeepEveryModelResults, setInferenceKeepEveryModelResults] = useState(true)
-  const [inferenceGroupSize, setInferenceGroupSize] = useState('2')
-  const [inferenceTasks, setInferenceTasks] = useState<TaskDraft[]>([
-    { id: 'task-1', name: 'seed-1', wdir: 'tasks/seed-1' },
-  ])
+  const [inferenceJobMachine, setInferenceJobMachine] = useState('c8_m16_cpu')
 
   const [recommendMode, setRecommendMode] = useState<'single' | 'multi'>('single')
   const [recommendOutputDir, setRecommendOutputDir] = useState('./outputs')
@@ -208,7 +186,6 @@ export function QsarPanel() {
     if (activeTab === 'inference') {
       if (!inferenceDatasetFile) return 'Inference requires one input dataset.'
       if (!inferenceModelFile) return 'Inference requires one trained model artifact.'
-      if (!parseTaskDrafts(inferenceTasks).length) return 'Add at least one task entry for inference.'
       if (inferenceUseCustomYaml && !inferenceCustomYamlFiles.length) return 'Enable custom YAML only when a YAML file is selected.'
       return null
     }
@@ -260,13 +237,9 @@ export function QsarPanel() {
           datasetFile: inferenceDatasetFile,
           modelFile: inferenceModelFile,
           outputDir: inferenceOutputDir.trim() || './outputs',
+          jobMachine: inferenceJobMachine,
           useCustomYaml: inferenceUseCustomYaml,
           customYamlFiles: inferenceCustomYamlFiles,
-          returnFormulationReprs: inferenceReturnFormulationReprs,
-          includingEveryModelFormulationRepr: inferenceIncludeEveryModelRepr,
-          keepEveryModelResults: inferenceKeepEveryModelResults,
-          groupSize: Number(inferenceGroupSize || 2),
-          tasks: parseTaskDrafts(inferenceTasks),
         }),
       )
     } else if (activeTab === 'recommend') {
@@ -479,79 +452,83 @@ export function QsarPanel() {
         </TabsContent>
 
         <TabsContent value="inference">
-          <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)]">
-            <WorkbenchSection title="Task Configuration" bodyClassName="grid gap-4">
-              <PanelField label="Inference Dataset">
-                <Input type="file" accept=".csv" onChange={(event) => setInferenceDatasetFile(fileListToArray(event.target.files)[0] ?? null)} />
-                <FileListPreview files={inferenceDatasetFile ? [inferenceDatasetFile] : []} />
-              </PanelField>
-              <PanelField label="Model Artifact">
-                <Input type="file" accept=".unielf" onChange={(event) => setInferenceModelFile(fileListToArray(event.target.files)[0] ?? null)} />
-                <FileListPreview files={inferenceModelFile ? [inferenceModelFile] : []} />
-              </PanelField>
-              {inferenceUseCustomYaml ? (
-                <PanelField label="Custom YAML">
-                  <Input type="file" accept=".yaml,.yml" multiple onChange={(event) => setInferenceCustomYamlFiles(fileListToArray(event.target.files))} />
-                  <FileListPreview files={inferenceCustomYamlFiles} />
-                </PanelField>
-              ) : null}
-            </WorkbenchSection>
-            <WorkbenchSection title="Execution Options" bodyClassName="space-y-3">
-              <PanelTextInput value={inferenceOutputDir} onChange={(event) => setInferenceOutputDir(event.target.value)} placeholder="./outputs" />
-              <PanelTextInput value={inferenceGroupSize} onChange={(event) => setInferenceGroupSize(event.target.value)} placeholder="2" />
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Use custom YAML overrides</span>
-                <Switch checked={inferenceUseCustomYaml} onCheckedChange={setInferenceUseCustomYaml} />
+          <WorkbenchSection title="Task Configuration" bodyClassName="grid max-w-3xl gap-4">
+            <div className="space-y-2">
+              <InlineInfoLabel label="Inference Dataset" required />
+              <Input
+                type="file"
+                accept=".csv"
+                onChange={(event) => setInferenceDatasetFile(fileListToArray(event.target.files)[0] ?? null)}
+              />
+              <FileListPreview files={inferenceDatasetFile ? [inferenceDatasetFile] : []} />
+            </div>
+            <div className="space-y-2">
+              <InlineInfoLabel label="Model Artifact" required />
+              <Input
+                type="file"
+                accept=".unielf"
+                onChange={(event) => setInferenceModelFile(fileListToArray(event.target.files)[0] ?? null)}
+              />
+              <FileListPreview files={inferenceModelFile ? [inferenceModelFile] : []} />
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
+              <label className="flex items-center gap-3 text-sm">
+                <Checkbox
+                  checked={inferenceUseCustomYaml}
+                  onCheckedChange={(checked) => setInferenceUseCustomYaml(Boolean(checked))}
+                />
+                <InlineInfoLabel
+                  label="Use custom YAML overrides"
+                  tooltip="[Developer Feature] Use settings from a custom YAML file when enabled."
+                />
               </label>
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Return formulation representations</span>
-                <Switch checked={inferenceReturnFormulationReprs} onCheckedChange={setInferenceReturnFormulationReprs} />
-              </label>
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Include representations from every model</span>
-                <Switch checked={inferenceIncludeEveryModelRepr} onCheckedChange={setInferenceIncludeEveryModelRepr} />
-              </label>
-              <label className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2 text-sm">
-                <span>Keep every model result file</span>
-                <Switch checked={inferenceKeepEveryModelResults} onCheckedChange={setInferenceKeepEveryModelResults} />
-              </label>
-            </WorkbenchSection>
-          </div>
-          <WorkbenchSection
-            title="Task List"
-            description="Map each inference run to a model work directory. These entries are serialized into `input.tasks`."
-            actions={
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setInferenceTasks((prev) => [...prev, { id: `task-${Date.now()}`, name: '', wdir: '' }])}
-              >
-                Add task
-              </Button>
-            }
-          >
-            <div className="space-y-3">
-              {inferenceTasks.map((task) => (
-                <div key={task.id} className="grid gap-3 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 md:grid-cols-[180px_minmax(0,1fr)_auto]">
-                  <PanelTextInput
-                    value={task.name}
-                    onChange={(event) => setInferenceTasks((prev) => prev.map((item) => item.id === task.id ? { ...item, name: event.target.value } : item))}
-                    placeholder="seed-1"
-                  />
-                  <PanelTextInput
-                    value={task.wdir}
-                    onChange={(event) => setInferenceTasks((prev) => prev.map((item) => item.id === task.id ? { ...item, wdir: event.target.value } : item))}
-                    placeholder="tasks/seed-1"
-                  />
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setInferenceTasks((prev) => prev.length > 1 ? prev.filter((item) => item.id !== task.id) : prev)}
-                  >
-                    Remove
-                  </Button>
-                </div>
-              ))}
+            </div>
+            {inferenceUseCustomYaml ? (
+              <div className="space-y-2">
+                <InlineInfoLabel label="Upload Custom Task YAML File" />
+                <Input
+                  type="file"
+                  accept=".yaml,.yml"
+                  multiple
+                  onChange={(event) => setInferenceCustomYamlFiles(fileListToArray(event.target.files))}
+                />
+                <FileListPreview files={inferenceCustomYamlFiles} />
+              </div>
+            ) : null}
+            <div className="space-y-2">
+              <InlineInfoLabel
+                label="Compute Node Type"
+                tooltip={(
+                  <>
+                    <p>The compute node type used to run your task. This Job Machine is the node that executes the compute workload.</p>
+                    <p>
+                      For machine details and pricing, see{' '}
+                      <a
+                        href="https://bohrium.dp.tech/profiler"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 underline"
+                      >
+                        https://bohrium.dp.tech/profiler
+                      </a>
+                      .
+                    </p>
+                    <p>Please note that you may also see machine options in Bohrium Options. Those are management nodes for orchestrating the workflow, and a smaller node is usually sufficient there.</p>
+                  </>
+                )}
+              />
+              <Select value={inferenceJobMachine} onValueChange={setInferenceJobMachine}>
+                <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
+                  <SelectValue placeholder="Select a compute node type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {JOB_MACHINE_OPTIONS.map((item) => (
+                    <SelectItem key={item} value={item}>
+                      {item}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
           </WorkbenchSection>
         </TabsContent>

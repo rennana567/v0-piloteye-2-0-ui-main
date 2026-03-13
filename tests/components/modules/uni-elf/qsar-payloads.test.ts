@@ -66,38 +66,32 @@ describe('qsar payload serializers', () => {
     })
   })
 
-  it('builds the inference payload with dataset, model, and task list', async () => {
+  it('builds the inference payload with dataset, model, custom yaml, and job machine', async () => {
     const payload = await buildQsarInferenceSubmission({
       datasetFile: createTestFile('feature,value\nA,0.1', 'inference.csv', 'text/csv'),
       modelFile: createTestFile('model', 'seed-1.unielf', 'application/octet-stream'),
       outputDir: './outputs',
-      useCustomYaml: false,
-      customYamlFiles: [],
-      returnFormulationReprs: true,
-      includingEveryModelFormulationRepr: false,
-      keepEveryModelResults: true,
-      groupSize: 2,
-      tasks: [
-        { name: 'seed-1', wdir: 'tasks/seed-1' },
-        { name: 'seed-2', wdir: 'tasks/seed-2' },
-      ],
+      jobMachine: 'c8_m16_cpu',
+      useCustomYaml: true,
+      customYamlFiles: [createTestFile('train:\n  group_size: 2', 'custom.yaml', 'text/yaml')],
     })
 
     expect(payload).toEqual({
       input: {
         sub_model: 'inference',
-        input_csv: 'inference.csv',
-        input_model: 'seed-1.unielf',
+        input_csv: 'inputs/input_csv/inference.csv',
+        input_model: 'inputs/input_model/seed-1.unielf',
+        job_machine: 'c8_m16_cpu',
         output_dir: './outputs',
-        use_custom_yaml: false,
-        return_formulation_reprs: true,
-        including_every_model_formulation_repr: false,
-        keep_every_model_results: true,
-        group_size: 2,
-        tasks: [
-          { name: 'seed-1', wdir: 'tasks/seed-1' },
-          { name: 'seed-2', wdir: 'tasks/seed-2' },
-        ],
+        use_custom_yaml: true,
+        custom_yaml: {
+          input_custom_yaml: ['inputs/input_custom_yaml/custom.yaml'],
+        },
+        __SYSTEM_SUBMIT_BOHRIUM_PLATFORM__: 'ali',
+        __SYSTEM_SUBMIT_BOHRIUM_ON_DEMAND__: '1',
+        __SYSTEM_SUBMIT_BOHRIUM_MACHINE_TYPE__: 'c2_m2_cpu',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_TYPE__: 'container',
+        __SYSTEM_SUBMIT_BOHRIUM_JOB_LINK_LEVEL__: 'PROTECTED',
       },
       files: [
         {
@@ -109,6 +103,11 @@ describe('qsar payload serializers', () => {
           input_field: 'input_model',
           filename: 'seed-1.unielf',
           content_base64: 'bW9kZWw=',
+        },
+        {
+          input_field: 'input_custom_yaml',
+          filename: 'custom.yaml',
+          content_base64: 'dHJhaW46CiAgZ3JvdXBfc2l6ZTogMg==',
         },
       ],
     })

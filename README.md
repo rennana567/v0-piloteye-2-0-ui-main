@@ -25,8 +25,7 @@ EOF
 说明：
 
 - `NEXT_PUBLIC_COPILOT_API_BASE` 指向后端地址（默认本地 `8000` 端口）。
-- 本地开发时可在登录页输入 `__DEV_BYPASS__` 直接进入 `/dashboard`。
-- 若要在 Vercel Preview 开启同一绕过能力，请把 `NEXT_PUBLIC_ENABLE_PREVIEW_BYPASS=true` 仅配置到 Preview 环境，不要配置到 Production。
+- 登录流程使用后端发起的 Bohrium OAuth 跳转，不再支持手动输入 `AccessKey` 或任何本地绕过入口。
 
 ## 3. 安装依赖
 

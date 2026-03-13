@@ -1,60 +1,42 @@
 'use client'
 
-import { FormEvent, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useMemo } from 'react'
+import { useSearchParams } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { loginWithAccessKey } from '@/lib/auth/api'
+import { getOAuthStartUrl } from '@/lib/auth/api'
+
+const ERROR_MESSAGES: Record<string, string> = {
+  invalid_state: '登录校验失败，请重试',
+  missing_code: '缺少授权码，请重新登录',
+  missing_state: '登录状态已失效，请重新发起登录',
+  exchange_failed: '授权换取失败，请重试',
+  user_info_failed: '获取用户信息失败，请重试',
+  identity_missing: '未获取到用户身份，请联系管理员',
+  login_failed: '登录失败，请稍后重试',
+}
 
 export default function LoginPage() {
-  const router = useRouter()
-  const [accessKey, setAccessKey] = useState('')
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const onSubmit = async (event: FormEvent) => {
-    event.preventDefault()
-    const value = accessKey.trim()
-    if (!value || loading) return
-
-    setLoading(true)
-    setError(null)
-    try {
-      await loginWithAccessKey(value)
-      router.replace('/dashboard')
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Login failed')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const searchParams = useSearchParams()
+  const errorMessage = useMemo(() => {
+    const error = searchParams.get('error')
+    if (!error) return null
+    return ERROR_MESSAGES[error] ?? ERROR_MESSAGES.login_failed
+  }, [searchParams])
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 bg-muted/20">
+    <div className="flex min-h-screen items-center justify-center bg-muted/20 px-4">
       <div className="w-full max-w-md rounded-xl border bg-background p-6 shadow-sm">
-        <h1 className="text-xl font-semibold">Bohrium AccessKey 登录</h1>
+        <h1 className="text-xl font-semibold">使用玻尔平台账号登录</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          输入你在 Bohrium 账号中生成的 AccessKey。
+          PilotEye 通过中台 OAuth 完成账号授权，登录成功后会自动进入 Dashboard。
         </p>
-        {process.env.NODE_ENV === 'development' || process.env.NEXT_PUBLIC_ENABLE_PREVIEW_BYPASS === 'true' ? (
-          <p className="mt-1 text-xs text-muted-foreground">
-            本地或已开启预览绕过时，可输入 <code>__DEV_BYPASS__</code> 直接进入 Dashboard。
-          </p>
-        ) : null}
 
-        <form onSubmit={onSubmit} className="mt-6 space-y-4">
-          <Input
-            value={accessKey}
-            onChange={(e) => setAccessKey(e.target.value)}
-            type="password"
-            placeholder="输入 AccessKey"
-          />
-          {error ? <p className="text-sm text-red-600">{error}</p> : null}
-          <Button className="w-full" disabled={loading || !accessKey.trim()} type="submit">
-            {loading ? '登录中...' : '登录'}
-          </Button>
-        </form>
+        {errorMessage ? <p className="mt-4 text-sm text-red-600">{errorMessage}</p> : null}
+
+        <Button asChild className="mt-6 w-full">
+          <a href={getOAuthStartUrl()}>使用玻尔平台账号登录</a>
+        </Button>
       </div>
     </div>
   )

@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { EtaP2dEisSimulationPanel } from '@/components/modules/eta/panels/p2d-eis-simulation-panel'
 import { SubmissionSchema } from './submission/schema-types'
 import { ModuleSubmissionFrame } from './submission/submission-frame'
 import { StudioFunction } from './module-studio'
@@ -85,6 +86,7 @@ export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioS
     const panelMap: Record<string, React.ReactNode> = {
         'mol-gen': <MolecularGenerationPanel />,
         'doe-mod': <DoePanel />,
+        'p2d-eis-sim': <EtaP2dEisSimulationPanel />,
         redox: <MolecularRedoxPanel />,
         'elec-sim': <ElectrolyteSimulationPanel />,
         'mol-prop': <MolecularPropertyPanel />,

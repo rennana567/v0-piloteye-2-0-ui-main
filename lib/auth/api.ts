@@ -1,10 +1,37 @@
 const API_BASE = process.env.NEXT_PUBLIC_COPILOT_API_BASE ?? 'http://127.0.0.1:8000'
 
+export interface CurrentUserOrg {
+  id: number
+  orgNo: string
+  status: number
+  name?: string
+  fullName?: string
+}
+
+export interface CurrentUserAccountProfile {
+  id: number
+  name?: string
+  email?: string
+  phone?: string
+  countryCode?: string
+  userNo?: string
+  loginSource?: string
+  orgs?: CurrentUserOrg[]
+  [key: string]: unknown
+}
+
 export interface CurrentUser {
   id: number
   bohrium_user_id: string
   org_id: string | null
   username: string
+  email: string | null
+  phone: string | null
+  nickname: string | null
+  nickname_en: string | null
+  user_no: string | null
+  login_source: string | null
+  account_profile: CurrentUserAccountProfile | null
 }
 
 export class ApiError extends Error {

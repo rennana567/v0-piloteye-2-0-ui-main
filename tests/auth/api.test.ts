@@ -16,6 +16,16 @@ describe('auth api', () => {
       bohrium_user_id: 'real-user',
       org_id: 'org-1',
       username: 'Real User',
+      email: 'real@example.com',
+      phone: '13800000000',
+      nickname: 'Real Nick',
+      nickname_en: 'Real Nick EN',
+      user_no: 'uno-real',
+      login_source: 'google_oauth',
+      account_profile: {
+        name: 'Real Name',
+        orgs: [{ id: 1, orgNo: 'ORG-1', status: 1 }],
+      },
     }
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify(backendUser), {

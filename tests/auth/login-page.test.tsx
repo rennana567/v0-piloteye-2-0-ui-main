@@ -25,7 +25,7 @@ describe('LoginPage', () => {
       root.unmount()
     })
     container.remove()
-    window.history.replaceState({}, '', 'http://localhost:3000/login')
+    window.history.replaceState({}, '', 'http://127.0.0.1:3000/login')
   })
 
   it('starts oauth login when the button is clicked', async () => {

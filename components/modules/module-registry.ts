@@ -114,6 +114,7 @@ const ETA: ModuleDefinition = {
   },
   tabs: [
     { id: 'group-1', label: 'Exp. Data Analysis', type: 'group', icon: Grid },
+    { id: 'group-2', label: 'P2D/EIS Simulation', type: 'group', icon: Waves },
     { id: 'database', label: 'Database', type: 'database', icon: Database },
   ],
   categories: [
@@ -127,6 +128,15 @@ const ETA: ModuleDefinition = {
         { id: 'steady', name: 'Steady State Analysis', description: 'Equilibrium condition assessment.', icon: Equal },
         { id: 'transient', name: 'Transient Analysis', description: 'Pulse and step response analysis.', icon: Waves },
         { id: 'quasi', name: 'Quasi-steady State Analysis', description: 'Slow sweep voltammetry.', icon: Timer },
+      ],
+    },
+    {
+      id: 'p2d-eis-simulation',
+      title: 'P2D/EIS Simulation',
+      description: 'P2D and EIS simulation workspace.',
+      icon: Waves,
+      items: [
+        { id: 'p2d-eis-sim', name: 'P2D/EIS Simulation', description: 'Launch the P2D/EIS simulation workflow.', icon: Waves },
       ],
     },
   ],

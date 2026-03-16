@@ -5,11 +5,6 @@ type SubmissionWithFiles = {
   files: UniElfTaskUploadFile[]
 }
 
-type TaskDraft = {
-  name: string
-  wdir: string
-}
-
 const DEFAULT_BOHRIUM_SYSTEM_FIELDS = {
   __SYSTEM_SUBMIT_BOHRIUM_PLATFORM__: 'ali',
   __SYSTEM_SUBMIT_BOHRIUM_ON_DEMAND__: '1',
@@ -83,13 +78,9 @@ export async function buildQsarInferenceSubmission(args: {
   datasetFile: File
   modelFile: File
   outputDir: string
+  jobMachine: string
   useCustomYaml: boolean
   customYamlFiles: File[]
-  returnFormulationReprs: boolean
-  includingEveryModelFormulationRepr: boolean
-  keepEveryModelResults: boolean
-  groupSize: number
-  tasks: TaskDraft[]
 }): Promise<SubmissionWithFiles> {
   const files = [
     ...(await buildUploadFiles([args.datasetFile], 'input_csv')),
@@ -99,20 +90,17 @@ export async function buildQsarInferenceSubmission(args: {
 
   const input: Record<string, unknown> = {
     sub_model: 'inference',
-    input_csv: args.datasetFile.name,
-    input_model: args.modelFile.name,
+    input_csv: `inputs/input_csv/${args.datasetFile.name}`,
+    input_model: `inputs/input_model/${args.modelFile.name}`,
+    job_machine: args.jobMachine,
     output_dir: args.outputDir,
     use_custom_yaml: args.useCustomYaml,
-    return_formulation_reprs: args.returnFormulationReprs,
-    including_every_model_formulation_repr: args.includingEveryModelFormulationRepr,
-    keep_every_model_results: args.keepEveryModelResults,
-    group_size: args.groupSize,
-    tasks: args.tasks,
+    ...DEFAULT_BOHRIUM_SYSTEM_FIELDS,
   }
 
   if (args.useCustomYaml) {
     input.custom_yaml = {
-      input_custom_yaml: args.customYamlFiles.map((file) => file.name),
+      input_custom_yaml: args.customYamlFiles.map((file) => `inputs/input_custom_yaml/${file.name}`),
     }
   }
 

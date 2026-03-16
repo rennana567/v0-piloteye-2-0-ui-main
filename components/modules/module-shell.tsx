@@ -244,11 +244,13 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
     }
 
     if (currentTab?.type === 'group' && groupView === 'studio') {
+        const showStandaloneBack = moduleIdFromPath !== 'uni-aims'
+
         return (
             <div className="min-h-screen bg-background text-foreground relative w-full">
                 {/* 对于 uni-aims 模块，不显示 Back 按钮，让子应用完整显示 */}
-                {moduleIdFromPath !== 'uni-aims' && (
-                    <div className="container mx-auto max-w-7xl px-4 py-8">
+                <div className={showStandaloneBack ? 'container mx-auto max-w-7xl px-4 py-8' : 'w-full h-full'}>
+                    {showStandaloneBack ? (
                         <div className="mb-6">
                             <motion.button
                                 initial={{ opacity: 0 }}
@@ -265,10 +267,8 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                                 </span>
                             </motion.button>
                         </div>
-                    </div>
-                )}
+                    ) : null}
 
-                <div className={moduleIdFromPath === 'uni-aims' ? 'w-full h-full' : 'container mx-auto max-w-7xl px-4 py-8'}>
                     {renderStudio({
                         navigate,
                         activeGroupId,

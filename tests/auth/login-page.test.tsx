@@ -33,6 +33,17 @@ describe('LoginPage', () => {
       root.render(<LoginPage />)
     })
 
+    expect(container.textContent).toContain('PilotEye')
+    expect(container.textContent).toContain('OAuth Secure')
+    expect(container.textContent).not.toContain('Module Workspace')
+    expect(container.textContent).not.toContain('单点授权后将直接进入工作台')
+    expect(container.textContent).not.toContain('Platform Entry')
+    expect(container.textContent).not.toContain('Secure OAuth')
+    expect(container.textContent).not.toContain('Synced Identity')
+    const shell = container.querySelector('[data-testid="login-shell"]')
+    expect(shell).not.toBeNull()
+    expect(shell?.className).toContain('max-w-2xl')
+
     const link = Array.from(container.querySelectorAll('a')).find((item) =>
       item.textContent?.includes('玻尔平台账号'),
     )

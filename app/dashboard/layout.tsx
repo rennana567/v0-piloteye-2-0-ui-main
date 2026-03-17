@@ -19,6 +19,7 @@ import {
   Sparkles,
   Database,
   Atom,
+  FlaskConical,
   LogOut,
   Menu,
   X,
@@ -121,6 +122,7 @@ function DashboardContent({
     { name: 'Module', href: '/dashboard/module', icon: LayoutGrid },
     { name: 'App Gallery', href: '/dashboard/app-gallery', icon: AppWindow },
     { name: 'Task List', href: '/dashboard/tasks', icon: ListTodo },
+    { name: 'Uni-Lab', href: '/dashboard/uni-lab', icon: FlaskConical },
     { name: 'Database', href: '/dashboard/database', icon: Database },
   ], [])
 

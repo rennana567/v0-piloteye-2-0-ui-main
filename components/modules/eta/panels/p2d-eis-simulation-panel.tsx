@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   ChevronDown,
   ChevronUp,
@@ -165,14 +166,6 @@ interface OtherState {
   ocpDataSource: OcpDataSource
 }
 
-const TAB_ITEMS: Array<{ id: ActiveTab; label: string }> = [
-  { id: 'test-data', label: 'Test Data' },
-  { id: 'material', label: 'Material Design' },
-  { id: 'cell', label: 'Cell Design' },
-  { id: 'predict', label: 'Prediction' },
-  { id: 'other', label: 'Other Settings' },
-]
-
 const ETA_APP_KEY = 'p2d-with-opt'
 const ETA_SUB_MODEL_NAME = 'electrochem_p2d_with_opt'
 const ETA_SYSTEM_SETTINGS = {
@@ -199,40 +192,6 @@ const JOB_MACHINE_OPTIONS: JobMachine[] = [
   'c32_m64_cpu',
   'c64_m64_cpu',
   'c8_m8_cpu',
-]
-
-const GRAPH_OPTIONS: Array<{ value: GraphOption; label: string; hint: string }> = [
-  {
-    value: '电芯内部实时数据',
-    label: 'Internal Cell Real-Time Data',
-    hint: 'Electrolyte lithium concentration, particle lithium concentration, and exchange current density inside the cell.',
-  },
-  {
-    value: '电芯性能',
-    label: 'Cell Performance',
-    hint: 'Voltage, current, temperature, and capacity evolution.',
-  },
-  {
-    value: '电芯极化分解',
-    label: 'Cell Polarization Breakdown',
-    hint: 'Concentration polarization, electrochemical polarization, and ohmic polarization breakdown.',
-  },
-]
-
-const STEP_TYPE_OPTIONS: Array<{ value: ChargeStepKind; label: string }> = [
-  { value: 'const_current_charge', label: 'Constant Current Charge' },
-  { value: 'const_voltage_charge', label: 'Constant Voltage Charge' },
-  { value: 'discharge', label: 'Discharge' },
-  { value: 'idle', label: 'Rest' },
-]
-
-const SHORT_TERM_MODE_OPTIONS: Array<{ value: ShortTermMode; label: string }> = [
-  { value: 'customize', label: 'Customize' },
-  { value: 'rate_capacity', label: 'Rate Capability' },
-  { value: 'high_low_temp', label: 'High / Low Temperature' },
-  { value: 'alp', label: 'Anode Lithium Plating' },
-  { value: 'dcr_mapping', label: 'DCR mapping' },
-  { value: 'test_cw', label: 'Test Current / Power' },
 ]
 
 const MODE_DEFAULTS: Record<MainMode, Pick<MaterialState, 'cathodeType' | 'maximumVoltage' | 'minimumVoltage' | 'initialElectrolyteLiConcentration'> & Pick<MaterialState, 'optimPositiveArealDensity' | 'optimNegativeArealDensity' | 'optimPositiveCompactionDensity' | 'optimNegativeCompactionDensity' | 'optimPositiveParticleRadius' | 'optimNegativeParticleRadius'> & Pick<CellState, 'optimSeparatorThickness' | 'optimSeparatorPorosity' | 'optimElectrodeLength' | 'optimElectrodeWidth'> & { jobMachine: JobMachine }> = {
@@ -272,40 +231,12 @@ const MODE_DEFAULTS: Record<MainMode, Pick<MaterialState, 'cathodeType' | 'maxim
   },
 }
 
-const TEMPERATURE_HINTS: Record<ShortTermMode, { initial: string; room: string }> = {
-  customize: { initial: '', room: '' },
-  rate_capacity: { initial: '', room: '' },
-  high_low_temp: {
-    initial: 'For multiple temperatures, separate values with commas and do not include spaces.',
-    room: 'Must correspond one-to-one with the initial temperatures. Separate values with commas and do not include spaces.',
-  },
-  alp: {
-    initial: 'The number of values must match the number of rate-range groups. Separate values with commas.',
-    room: 'Must correspond one-to-one with the initial temperatures. Separate values with commas.',
-  },
-  dcr_mapping: {
-    initial: 'For multiple temperatures, separate values with commas.',
-    room: 'Must correspond one-to-one with the initial temperatures. Separate values with commas.',
-  },
-  test_cw: {
-    initial: 'For multiple temperatures, separate values with commas.',
-    room: 'Must correspond one-to-one with the initial temperatures. Separate values with commas.',
-  },
-}
-
 function createId() {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 }
 
 function createStep(type: ChargeStepKind, desc = ''): ChargeStep {
   return { id: createId(), type, desc }
-}
-
-function getStepPlaceholder(type: ChargeStepKind) {
-  if (type === 'const_current_charge') return 'Charge at xx A/C/W until xxV/for xx seconds/minutes/hours'
-  if (type === 'const_voltage_charge') return 'Hold at xxV until xx C/A or for xx seconds/minutes/hours'
-  if (type === 'discharge') return 'Discharge at xx A/C/W until xxV/for xx seconds/minutes/hours'
-  return 'Rest for xx seconds/minutes/hours'
 }
 
 function getExperimentalFlowDefault(option: EstOption): ChargeFlow {
@@ -786,6 +717,78 @@ function buildPreparedPayload(args: {
 }
 
 export function EtaP2dEisSimulationPanel() {
+  const t = useTranslations('panelP2dEis')
+
+  const TAB_ITEMS: Array<{ id: ActiveTab; label: string }> = [
+    { id: 'test-data', label: t('tabTestData') },
+    { id: 'material', label: t('tabMaterial') },
+    { id: 'cell', label: t('tabCell') },
+    { id: 'predict', label: t('tabPredict') },
+    { id: 'other', label: t('tabOther') },
+  ]
+
+  const GRAPH_OPTIONS: Array<{ value: GraphOption; label: string; hint: string }> = [
+    {
+      value: '电芯内部实时数据',
+      label: t('graphInternalData'),
+      hint: t('graphInternalDataHint'),
+    },
+    {
+      value: '电芯性能',
+      label: t('graphPerf'),
+      hint: t('graphPerfHint'),
+    },
+    {
+      value: '电芯极化分解',
+      label: t('graphPolar'),
+      hint: t('graphPolarHint'),
+    },
+  ]
+
+  const STEP_TYPE_OPTIONS: Array<{ value: ChargeStepKind; label: string }> = [
+    { value: 'const_current_charge', label: t('constCurrentCharge') },
+    { value: 'const_voltage_charge', label: t('constVoltageCharge') },
+    { value: 'discharge', label: t('discharge') },
+    { value: 'idle', label: t('rest') },
+  ]
+
+  const SHORT_TERM_MODE_OPTIONS: Array<{ value: ShortTermMode; label: string }> = [
+    { value: 'customize', label: t('modeCustomize') },
+    { value: 'rate_capacity', label: t('modeRateCapability') },
+    { value: 'high_low_temp', label: t('modeHighLowTemp') },
+    { value: 'alp', label: t('modeAnodeLithiumPlating') },
+    { value: 'dcr_mapping', label: t('modeDcrMapping') },
+    { value: 'test_cw', label: t('modeTestCurrentPower') },
+  ]
+
+  const TEMPERATURE_HINTS: Record<ShortTermMode, { initial: string; room: string }> = {
+    customize: { initial: '', room: '' },
+    rate_capacity: { initial: '', room: '' },
+    high_low_temp: {
+      initial: t('tempHintHighLowInitial'),
+      room: t('tempHintHighLowRoom'),
+    },
+    alp: {
+      initial: t('tempHintAlpInitial'),
+      room: t('tempHintAlpRoom'),
+    },
+    dcr_mapping: {
+      initial: t('tempHintDcrInitial'),
+      room: t('tempHintDcrRoom'),
+    },
+    test_cw: {
+      initial: t('tempHintTestCwInitial'),
+      room: t('tempHintTestCwRoom'),
+    },
+  }
+
+  const getStepPlaceholder = useCallback((type: ChargeStepKind) => {
+    if (type === 'const_current_charge') return t('placeholderCC')
+    if (type === 'const_voltage_charge') return t('placeholderCV')
+    if (type === 'discharge') return t('placeholderDC')
+    return t('placeholderRest')
+  }, [t])
+
   const [projects, setProjects] = useState<AppProjectItem[]>([])
   const [projectId, setProjectId] = useState<number | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -826,7 +829,7 @@ export function EtaP2dEisSimulationPanel() {
       } catch (err) {
         if (!active) return
         setProjects([])
-        setError(err instanceof Error ? err.message : 'Load projects failed')
+        setError(err instanceof Error ? err.message : t('loadProjectsFailed'))
       } finally {
         if (active) setIsLoading(false)
       }
@@ -860,13 +863,13 @@ export function EtaP2dEisSimulationPanel() {
     const flowCount = mainMode === 'P2D' ? experimentalFlows.length + customizeFlows.length : experimentalFlows.length
     return {
       flowCount,
-      modeText: mainMode === 'P2D' ? 'P2D Parameter Identification + Short-Term Prediction' : 'EIS Simulation / Parameter Identification',
+      modeText: mainMode === 'P2D' ? t('p2dModeText') : t('eisModeText'),
       detailText:
         mainMode === 'P2D'
-          ? `Identification features: ${estOptions.length > 0 ? estOptions.join(', ') : 'None selected'}`
-          : `EIS mode: ${predict.eisMode === 'optim' ? 'Parameter identification only' : 'Simulation + parameter identification'}`,
+          ? t('identFeaturesText', { features: estOptions.length > 0 ? estOptions.join(', ') : t('noneSelected') })
+          : t('eisModeDetail', { mode: predict.eisMode === 'optim' ? t('optimOnly') : t('optimExp') }),
     }
-  }, [customizeFlows.length, estOptions, experimentalFlows.length, mainMode, predict.eisMode])
+  }, [customizeFlows.length, estOptions, experimentalFlows.length, mainMode, predict.eisMode, t])
 
   const setUploadField = (field: keyof UploadState, files: File[]) => {
     setUploads((prev) => ({ ...prev, [field]: files }))
@@ -896,7 +899,7 @@ export function EtaP2dEisSimulationPanel() {
       ...prev,
       {
         id: createId(),
-        name: `Flow ${prev.length + 1}`,
+        name: t('flowN', { n: prev.length + 1 }),
         files: [],
         steps: [createStep('const_current_charge', '')],
       },
@@ -904,35 +907,35 @@ export function EtaP2dEisSimulationPanel() {
   }
 
   const validate = () => {
-    if (!projectId) return 'Please select a Bohrium project.'
+    if (!projectId) return t('errSelectProject')
     if (uploads.posOcpDischarge.length === 0 && uploads.posOcpCharge.length === 0) {
-      return 'Please upload at least one cathode OCP test result.'
+      return t('errCathodeOcp')
     }
     if (uploads.negOcpDischarge.length === 0 && uploads.negOcpCharge.length === 0) {
-      return 'Please upload at least one anode OCP test result.'
+      return t('errAnodeOcp')
     }
     if (uploads.experimentResult.length === 0) {
-      return 'Please upload the experimental result file used for comparison.'
+      return t('errExpResult')
     }
     if (mainMode === 'P2D' && estOptions.length === 0) {
-      return 'Please select at least one identification feature in P2D mode.'
+      return t('errIdentFeature')
     }
     if (mainMode === 'P2D' && experimentalFlows.some((flow) => flow.steps.some((step) => !step.desc.trim()))) {
-      return 'Some experimental workflow steps are missing descriptions.'
+      return t('errExpStepDesc')
     }
     if (mainMode === 'P2D' && predict.shortTermMode === 'customize') {
       if (customizeFlows.length === 0) {
-        return 'Please add at least one prediction workflow.'
+        return t('errPredWorkflow')
       }
       if (customizeFlows.some((flow) => flow.steps.length === 0 || flow.steps.some((step) => !step.desc.trim()))) {
-        return 'Some prediction workflow steps are missing descriptions.'
+        return t('errPredStepDesc')
       }
     }
     if (mainMode === 'EIS' && predict.eisMode === 'optim+exp' && (predict.lowerFreq <= 0 || predict.upperFreq <= 0 || predict.nPoints < 1)) {
-      return 'EIS frequency range values and point count must be positive.'
+      return t('errEisFreq')
     }
     if (material.minimumVoltage > material.maximumVoltage) {
-      return 'Minimum voltage cannot be greater than maximum voltage.'
+      return t('errVoltageRange')
     }
     return null
   }
@@ -941,7 +944,7 @@ export function EtaP2dEisSimulationPanel() {
     const errorMessage = validate()
     setSubmitError(errorMessage)
     if (errorMessage) {
-      toast({ title: 'Form incomplete', description: errorMessage })
+      toast({ title: t('formIncomplete'), description: errorMessage })
       return
     }
 
@@ -980,14 +983,14 @@ export function EtaP2dEisSimulationPanel() {
       setSuccessDialogOpen(true)
       setSubmitError(null)
       toast({
-        title: 'Task submitted',
-        description: 'The ETA P2D/EIS simulation task has been submitted.',
+        title: t('taskSubmitted'),
+        description: t('taskSubmittedDesc'),
       })
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Submit failed'
+      const message = err instanceof Error ? err.message : t('submitFailed')
       setSubmitError(message)
       toast({
-        title: 'Task submission failed',
+        title: t('taskSubmitFailed'),
         description: message,
       })
     } finally {
@@ -1015,20 +1018,21 @@ export function EtaP2dEisSimulationPanel() {
   return (
     <>
       <UniElfPanelShell
-        title="P2D/EIS Simulation"
+        title={t('title')}
+        description={t('description')}
         projectId={projectId}
         projects={projects}
         projectLoading={isLoading}
         projectError={error}
         onProjectChange={setProjectId}
-        submitLabel={isFinalStep ? 'Submit Task' : `Go To: ${TAB_ITEMS[activeIndex + 1]?.label ?? 'Done'}`}
+        submitLabel={isFinalStep ? t('submitTask') : t('goTo', { label: TAB_ITEMS[activeIndex + 1]?.label ?? t('done') })}
         submitLoading={submitLoading}
         onSubmit={handlePrimaryAction}
         summary={
           <div className="space-y-1">
             <p className="text-sm font-medium text-slate-900">{summary.modeText}</p>
             <p className="text-xs text-slate-500">{summary.detailText}</p>
-            <p className="text-xs text-slate-500">{summary.flowCount} workflows configured.</p>
+            <p className="text-xs text-slate-500">{t('workflowsConfigured', { count: summary.flowCount })}</p>
             {submitError ? <p className="text-xs text-red-600">{submitError}</p> : null}
           </div>
         }
@@ -1047,36 +1051,36 @@ export function EtaP2dEisSimulationPanel() {
               title={
                 <span className="flex items-center gap-2">
                   <FileUp className="h-4 w-4" />
-                  Test Data Input
+                  {t('testDataInput')}
                 </span>
               }
-              description="Retains the OCP, dUdT, experimental result, and optimized parameter file inputs from the original page."
+              description={t('testDataDesc')}
             >
               <div className="grid gap-4 xl:grid-cols-2">
                 <FilePickerField
-                  label="Cathode OCP Test Result (Discharge)"
-                  description="Upload this, the charge case, or both."
+                  label={t('cathodeOcpDischarge')}
+                  description={t('cathodeOcpDischargeDesc')}
                   accept=".csv"
                   files={uploads.posOcpDischarge}
                   onChange={(files) => setUploadField('posOcpDischarge', files)}
                 />
                 <FilePickerField
-                  label="Cathode OCP Test Result (Charge)"
-                  description="Upload this, the discharge case, or both."
+                  label={t('cathodeOcpCharge')}
+                  description={t('cathodeOcpChargeDesc')}
                   accept=".csv"
                   files={uploads.posOcpCharge}
                   onChange={(files) => setUploadField('posOcpCharge', files)}
                 />
                 <FilePickerField
-                  label="Anode OCP Test Result (Discharge)"
-                  description="Upload this, the charge case, or both."
+                  label={t('anodeOcpDischarge')}
+                  description={t('anodeOcpDischargeDesc')}
                   accept=".csv"
                   files={uploads.negOcpDischarge}
                   onChange={(files) => setUploadField('negOcpDischarge', files)}
                 />
                 <FilePickerField
-                  label="Anode OCP Test Result (Charge)"
-                  description="Upload this, the discharge case, or both."
+                  label={t('anodeOcpCharge')}
+                  description={t('anodeOcpChargeDesc')}
                   accept=".csv"
                   files={uploads.negOcpCharge}
                   onChange={(files) => setUploadField('negOcpCharge', files)}
@@ -1085,7 +1089,7 @@ export function EtaP2dEisSimulationPanel() {
 
               <div className="grid gap-4 md:grid-cols-2">
                 <SelectField
-                  label="Anode Test Data Source"
+                  label={t('anodeTestDataSource')}
                   value={other.ocpDataSource}
                   onValueChange={(value) => setOther((prev) => ({ ...prev, ocpDataSource: value as OcpDataSource }))}
                   options={[
@@ -1094,8 +1098,8 @@ export function EtaP2dEisSimulationPanel() {
                   ]}
                 />
                 <FilePickerField
-                  label="Experimental Result for Comparison"
-                  description="Multiple files are supported here, matching the original page."
+                  label={t('expResultComparison')}
+                  description={t('expResultComparisonDesc')}
                   accept=".csv"
                   multiple
                   files={uploads.experimentResult}
@@ -1105,19 +1109,19 @@ export function EtaP2dEisSimulationPanel() {
 
               <div hidden={!testDataExpanded} className="grid gap-4 xl:grid-cols-2">
                 <FilePickerField
-                  label="Cathode dUdT Test Result"
+                  label={t('cathodeDudt')}
                   accept=".csv"
                   files={uploads.posDudt}
                   onChange={(files) => setUploadField('posDudt', files)}
                 />
                 <FilePickerField
-                  label="Anode dUdT Test Result"
+                  label={t('anodeDudt')}
                   accept=".csv"
                   files={uploads.negDudt}
                   onChange={(files) => setUploadField('negDudt', files)}
                 />
                 <FilePickerField
-                  label="Optimized Parameter File"
+                  label={t('optimizedParamFile')}
                   accept=".json"
                   multiple
                   files={uploads.optimizedParams}
@@ -1128,8 +1132,8 @@ export function EtaP2dEisSimulationPanel() {
               <ToggleButton
                 expanded={testDataExpanded}
                 onToggle={() => setTestDataExpanded((prev) => !prev)}
-                collapsedText="More Fields"
-                expandedText="Collapse"
+                collapsedText={t('moreFields')}
+                expandedText={t('collapse')}
               />
             </WorkbenchSection>
 
@@ -1137,7 +1141,7 @@ export function EtaP2dEisSimulationPanel() {
               title={
                 <span className="flex items-center gap-2">
                   <Waves className="h-4 w-4" />
-                  P2D / EIS Mode
+                  {t('p2dEisMode')}
                 </span>
               }
             >
@@ -1153,7 +1157,7 @@ export function EtaP2dEisSimulationPanel() {
               </RadioGroup>
 
               {mainMode === 'P2D' ? (
-                <WorkbenchOptionGroup title="Identification Features" className="mt-4">
+                <WorkbenchOptionGroup title={t('identificationFeatures')} className="mt-4">
                   <div className="flex flex-wrap gap-5">
                     {(['OCV', 'isothermal', 'thermal'] as EstOption[]).map((item) => (
                       <label key={item} className="flex items-center gap-2 text-sm">
@@ -1167,7 +1171,7 @@ export function EtaP2dEisSimulationPanel() {
                   </div>
                 </WorkbenchOptionGroup>
               ) : (
-                <WorkbenchOptionGroup title="EIS Mode" className="mt-4">
+                <WorkbenchOptionGroup title={t('eisModeTitle')} className="mt-4">
                   <RadioGroup
                     value={predict.eisMode}
                     onValueChange={(value) => setPredict((prev) => ({ ...prev, eisMode: value as EISMode }))}
@@ -1175,11 +1179,11 @@ export function EtaP2dEisSimulationPanel() {
                   >
                     <label className="flex items-center gap-3 text-sm">
                       <RadioGroupItem value="optim" />
-                      <span>Parameter Identification Only</span>
+                      <span>{t('optimOnly')}</span>
                     </label>
                     <label className="flex items-center gap-3 text-sm">
                       <RadioGroupItem value="optim+exp" />
-                      <span>Simulation + Parameter Identification</span>
+                      <span>{t('optimExp')}</span>
                     </label>
                   </RadioGroup>
                 </WorkbenchOptionGroup>
@@ -1192,13 +1196,13 @@ export function EtaP2dEisSimulationPanel() {
               title={
                 <span className="flex items-center gap-2">
                   <FlaskConical className="h-4 w-4" />
-                  Material Design Parameters
+                  {t('materialParams')}
                 </span>
               }
             >
               <div className="grid gap-4 md:grid-cols-2">
                 <SelectField
-                  label="Cathode Chemistry"
+                  label={t('cathodeChemistry')}
                   value={material.cathodeType}
                   onValueChange={(value) => setMaterial((prev) => ({ ...prev, cathodeType: value as CathodeType }))}
                   options={[
@@ -1216,7 +1220,7 @@ export function EtaP2dEisSimulationPanel() {
                   ].map((item) => ({ label: item, value: item }))}
                 />
                 <SelectField
-                  label="Anode Chemistry"
+                  label={t('anodeChemistry')}
                   value={material.anodeType}
                   onValueChange={(value) => setMaterial((prev) => ({ ...prev, anodeType: value as AnodeType }))}
                   options={[
@@ -1225,14 +1229,14 @@ export function EtaP2dEisSimulationPanel() {
                   ]}
                 />
                 <NumberField
-                  label="Maximum Voltage"
+                  label={t('maxVoltage')}
                   value={material.maximumVoltage}
                   unit="V"
                   step={0.001}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, maximumVoltage: value }))}
                 />
                 <NumberField
-                  label="Minimum Voltage"
+                  label={t('minVoltage')}
                   value={material.minimumVoltage}
                   unit="V"
                   step={0.001}
@@ -1242,7 +1246,7 @@ export function EtaP2dEisSimulationPanel() {
 
               <div hidden={!materialExpanded} className="grid gap-4 md:grid-cols-2">
                 <NumberField
-                  label="Electrolyte Concentration"
+                  label={t('electrolyteConc')}
                   value={material.initialElectrolyteLiConcentration}
                   unit="mol/m³"
                   step={0.1}
@@ -1250,54 +1254,54 @@ export function EtaP2dEisSimulationPanel() {
                 />
                 <div />
                 <NumberField
-                  label="Cathode Active Material Mass Fraction"
+                  label={t('cathodeActiveMatFrac')}
                   value={material.positiveMaterialLoading}
                   step={0.001}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, positiveMaterialLoading: value }))}
                 />
                 <NumberField
-                  label="Anode Active Material Mass Fraction"
+                  label={t('anodeActiveMatFrac')}
                   value={material.negativeMaterialLoading}
                   step={0.001}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, negativeMaterialLoading: value }))}
                 />
                 <NumberField
-                  label="Cathode Particle D50"
+                  label={t('cathodeD50')}
                   value={material.positiveParticleRadius}
                   unit="µm"
                   step={0.1}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, positiveParticleRadius: value }))}
                 />
                 <NumberField
-                  label="Anode Particle D50"
+                  label={t('anodeD50')}
                   value={material.negativeParticleRadius}
                   unit="µm"
                   step={0.1}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, negativeParticleRadius: value }))}
                 />
                 <NumberField
-                  label="Cathode True Density"
+                  label={t('cathodeTrueDensity')}
                   value={material.positiveMaterialDensity}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, positiveMaterialDensity: value }))}
                 />
                 <NumberField
-                  label="Anode True Density"
+                  label={t('anodeTrueDensity')}
                   value={material.negativeMaterialDensity}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, negativeMaterialDensity: value }))}
                 />
                 <NumberField
-                  label="Cathode Conductive Additive / Binder Density"
+                  label={t('cathodeAdditDensity')}
                   value={material.additiveMaterialDensityPositive}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, additiveMaterialDensityPositive: value }))}
                 />
                 <NumberField
-                  label="Anode Conductive Additive / Binder Density"
+                  label={t('anodeAdditDensity')}
                   value={material.additiveMaterialDensityNegative}
                   unit="g/cm³"
                   step={0.01}
@@ -1308,34 +1312,34 @@ export function EtaP2dEisSimulationPanel() {
               <ToggleButton
                 expanded={materialExpanded}
                 onToggle={() => setMaterialExpanded((prev) => !prev)}
-                collapsedText="Expand"
-                expandedText="Collapse"
+                collapsedText={t('expand')}
+                expandedText={t('collapse')}
               />
             </WorkbenchSection>
 
-            <WorkbenchSection title="Material Design Parameters (Identification)">
+            <WorkbenchSection title={t('materialIdentParams')}>
               <div className="grid gap-4 md:grid-cols-2">
                 <NumberField
-                  label="Cathode Active Material Mass Fraction"
+                  label={t('cathodeActiveMatFrac')}
                   value={material.optimPositiveMaterialLoading}
                   step={0.001}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveMaterialLoading: value }))}
                 />
                 <NumberField
-                  label="Anode Active Material Mass Fraction"
+                  label={t('anodeActiveMatFrac')}
                   value={material.optimNegativeMaterialLoading}
                   step={0.001}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeMaterialLoading: value }))}
                 />
                 <NumberField
-                  label="Cathode Particle D50"
+                  label={t('cathodeD50')}
                   value={material.optimPositiveParticleRadius}
                   unit="µm"
                   step={0.1}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveParticleRadius: value }))}
                 />
                 <NumberField
-                  label="Anode Particle D50"
+                  label={t('anodeD50')}
                   value={material.optimNegativeParticleRadius}
                   unit="µm"
                   step={0.1}
@@ -1345,56 +1349,56 @@ export function EtaP2dEisSimulationPanel() {
 
               <div hidden={!materialIdentifyExpanded} className="grid gap-4 md:grid-cols-2">
                 <NumberField
-                  label="Cathode True Density"
+                  label={t('cathodeTrueDensity')}
                   value={material.optimPositiveMaterialDensity}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveMaterialDensity: value }))}
                 />
                 <NumberField
-                  label="Anode True Density"
+                  label={t('anodeTrueDensity')}
                   value={material.optimNegativeMaterialDensity}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeMaterialDensity: value }))}
                 />
                 <NumberField
-                  label="Cathode Conductive Additive / Binder Density"
+                  label={t('cathodeAdditDensity')}
                   value={material.optimAdditiveMaterialDensityPositive}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimAdditiveMaterialDensityPositive: value }))}
                 />
                 <NumberField
-                  label="Anode Conductive Additive / Binder Density"
+                  label={t('anodeAdditDensity')}
                   value={material.optimAdditiveMaterialDensityNegative}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimAdditiveMaterialDensityNegative: value }))}
                 />
                 <NumberField
-                  label="Cathode Electrode Compaction Density"
+                  label={t('cathodeCompactionDensity')}
                   value={material.optimPositiveCompactionDensity}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveCompactionDensity: value }))}
                 />
                 <NumberField
-                  label="Anode Electrode Compaction Density"
+                  label={t('anodeCompactionDensity')}
                   value={material.optimNegativeCompactionDensity}
                   unit="g/cm³"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeCompactionDensity: value }))}
                 />
                 <NumberField
-                  label="Cathode Electrode Areal Density"
+                  label={t('cathodeArealDensity')}
                   value={material.optimPositiveArealDensity}
                   unit="cm²"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveArealDensity: value }))}
                 />
                 <NumberField
-                  label="Anode Electrode Areal Density"
+                  label={t('anodeArealDensity')}
                   value={material.optimNegativeArealDensity}
                   unit="cm²"
                   step={0.01}
@@ -1405,31 +1409,31 @@ export function EtaP2dEisSimulationPanel() {
               <ToggleButton
                 expanded={materialIdentifyExpanded}
                 onToggle={() => setMaterialIdentifyExpanded((prev) => !prev)}
-                collapsedText="Expand"
-                expandedText="Collapse"
+                collapsedText={t('expand')}
+                expandedText={t('collapse')}
               />
             </WorkbenchSection>
           </TabsContent>
 
           <TabsContent value="cell" className="space-y-5">
-            <WorkbenchSection title="Cell Design Scheme">
+            <WorkbenchSection title={t('cellDesign')}>
               <div className="grid gap-4 md:grid-cols-2">
                 <NumberField
-                  label="Cell Capacity"
+                  label={t('cellCapacity')}
                   value={cell.capacity}
                   unit="Ah"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, capacity: value }))}
                 />
                 <NumberField
-                  label="Cell Volume"
+                  label={t('cellVolume')}
                   value={cell.cellVolume}
                   unit="m³"
                   step={0.00000001}
                   onChange={(value) => setCell((prev) => ({ ...prev, cellVolume: value }))}
                 />
                 <NumberField
-                  label="Cell Cooling Surface Area"
+                  label={t('cellCoolingSurface')}
                   value={cell.coolingSurface}
                   unit="m²"
                   step={0.000001}
@@ -1439,41 +1443,41 @@ export function EtaP2dEisSimulationPanel() {
 
               <div hidden={!cellExpanded} className="grid gap-4 md:grid-cols-2">
                 <NumberField
-                  label="Cathode Current Collector Thickness"
+                  label={t('cathodeCollectorThick')}
                   value={cell.positiveCurrentCollectorThickness}
                   unit="µm"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, positiveCurrentCollectorThickness: value }))}
                 />
                 <NumberField
-                  label="Anode Current Collector Thickness"
+                  label={t('anodeCollectorThick')}
                   value={cell.negativeCurrentCollectorThickness}
                   unit="µm"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, negativeCurrentCollectorThickness: value }))}
                 />
                 <NumberField
-                  label="Separator Thickness"
+                  label={t('separatorThick')}
                   value={cell.separatorThickness}
                   unit="µm"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, separatorThickness: value }))}
                 />
                 <NumberField
-                  label="Separator Porosity"
+                  label={t('separatorPorosity')}
                   value={cell.separatorPorosity}
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, separatorPorosity: value }))}
                 />
                 <NumberField
-                  label="Electrode Unwound Length"
+                  label={t('electrodeLength')}
                   value={cell.electrodeLength}
                   unit="mm"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, electrodeLength: value }))}
                 />
                 <NumberField
-                  label="Electrode Unwound Width"
+                  label={t('electrodeWidth')}
                   value={cell.electrodeWidth}
                   unit="mm"
                   step={0.01}
@@ -1484,29 +1488,29 @@ export function EtaP2dEisSimulationPanel() {
               <ToggleButton
                 expanded={cellExpanded}
                 onToggle={() => setCellExpanded((prev) => !prev)}
-                collapsedText="Expand"
-                expandedText="Collapse"
+                collapsedText={t('expand')}
+                expandedText={t('collapse')}
               />
             </WorkbenchSection>
 
-            <WorkbenchSection title="Cell Design Scheme (Identification)">
+            <WorkbenchSection title={t('cellIdentDesign')}>
               <div className="grid gap-4 md:grid-cols-2">
                 <NumberField
-                  label="Cell Capacity"
+                  label={t('cellCapacity')}
                   value={cell.optimCapacity}
                   unit="Ah"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, optimCapacity: value }))}
                 />
                 <NumberField
-                  label="Cell Volume"
+                  label={t('cellVolume')}
                   value={cell.optimCellVolume}
                   unit="m³"
                   step={0.00000001}
                   onChange={(value) => setCell((prev) => ({ ...prev, optimCellVolume: value }))}
                 />
                 <NumberField
-                  label="Cell Cooling Surface Area"
+                  label={t('cellCoolingSurface')}
                   value={cell.optimCoolingSurface}
                   unit="m²"
                   step={0.000001}
@@ -1516,41 +1520,41 @@ export function EtaP2dEisSimulationPanel() {
 
               <div hidden={!cellIdentifyExpanded} className="grid gap-4 md:grid-cols-2">
                 <NumberField
-                  label="Cathode Current Collector Thickness"
+                  label={t('cathodeCollectorThick')}
                   value={cell.optimPositiveCurrentCollectorThickness}
                   unit="µm"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, optimPositiveCurrentCollectorThickness: value }))}
                 />
                 <NumberField
-                  label="Anode Current Collector Thickness"
+                  label={t('anodeCollectorThick')}
                   value={cell.optimNegativeCurrentCollectorThickness}
                   unit="µm"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, optimNegativeCurrentCollectorThickness: value }))}
                 />
                 <NumberField
-                  label="Separator Thickness"
+                  label={t('separatorThick')}
                   value={cell.optimSeparatorThickness}
                   unit="µm"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, optimSeparatorThickness: value }))}
                 />
                 <NumberField
-                  label="Separator Porosity"
+                  label={t('separatorPorosity')}
                   value={cell.optimSeparatorPorosity}
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, optimSeparatorPorosity: value }))}
                 />
                 <NumberField
-                  label="Electrode Unwound Length"
+                  label={t('electrodeLength')}
                   value={cell.optimElectrodeLength}
                   unit="mm"
                   step={0.01}
                   onChange={(value) => setCell((prev) => ({ ...prev, optimElectrodeLength: value }))}
                 />
                 <NumberField
-                  label="Electrode Unwound Width"
+                  label={t('electrodeWidth')}
                   value={cell.optimElectrodeWidth}
                   unit="mm"
                   step={0.01}
@@ -1561,8 +1565,8 @@ export function EtaP2dEisSimulationPanel() {
               <ToggleButton
                 expanded={cellIdentifyExpanded}
                 onToggle={() => setCellIdentifyExpanded((prev) => !prev)}
-                collapsedText="Expand"
-                expandedText="Collapse"
+                collapsedText={t('expand')}
+                expandedText={t('collapse')}
               />
             </WorkbenchSection>
           </TabsContent>
@@ -1573,20 +1577,20 @@ export function EtaP2dEisSimulationPanel() {
                 title={
                   <span className="flex items-center gap-2">
                     <Settings className="h-4 w-4" />
-                    Prediction Module
+                    {t('predModule')}
                   </span>
                 }
               >
-                <WorkbenchOptionGroup title="Experimental Conditions (Optimization)">
+                <WorkbenchOptionGroup title={t('expCondOpt')}>
                   <div className="grid gap-4 md:grid-cols-2">
                     <NumberField
-                      label="Initial Cathode Particle SOC"
+                      label={t('initCathodeSoc')}
                       value={predict.optimPositiveSto}
                       step={0.000001}
                       onChange={(value) => setPredict((prev) => ({ ...prev, optimPositiveSto: value }))}
                     />
                     <NumberField
-                      label="Initial Anode Particle SOC"
+                      label={t('initAnodeSoc')}
                       value={predict.optimNegativeSto}
                       step={0.000001}
                       onChange={(value) => setPredict((prev) => ({ ...prev, optimNegativeSto: value }))}
@@ -1595,16 +1599,16 @@ export function EtaP2dEisSimulationPanel() {
                 </WorkbenchOptionGroup>
 
                 {predict.eisMode !== 'optim' ? (
-                  <WorkbenchOptionGroup title="Prediction Conditions (EIS Simulation)" className="mt-4">
+                  <WorkbenchOptionGroup title={t('predCondEis')} className="mt-4">
                     <div className="grid gap-4 md:grid-cols-2">
                       <NumberField
-                        label="Initial Cathode Particle SOC"
+                        label={t('initCathodeSoc')}
                         value={predict.expPositiveSto}
                         step={0.000001}
                         onChange={(value) => setPredict((prev) => ({ ...prev, expPositiveSto: value }))}
                       />
                       <NumberField
-                        label="Initial Anode Particle SOC"
+                        label={t('initAnodeSoc')}
                         value={predict.expNegativeSto}
                         step={0.000001}
                         onChange={(value) => setPredict((prev) => ({ ...prev, expNegativeSto: value }))}
@@ -1613,21 +1617,21 @@ export function EtaP2dEisSimulationPanel() {
 
                     <div hidden={!predictExpanded} className="mt-4 grid gap-4 md:grid-cols-3">
                       <NumberField
-                        label="Minimum Frequency"
+                        label={t('minFreq')}
                         value={predict.lowerFreq}
                         unit="Hz"
                         step={0.01}
                         onChange={(value) => setPredict((prev) => ({ ...prev, lowerFreq: value }))}
                       />
                       <NumberField
-                        label="Maximum Frequency"
+                        label={t('maxFreq')}
                         value={predict.upperFreq}
                         unit="Hz"
                         step={0.01}
                         onChange={(value) => setPredict((prev) => ({ ...prev, upperFreq: value }))}
                       />
                       <NumberField
-                        label="Point Count"
+                        label={t('pointCount')}
                         value={predict.nPoints}
                         step={1}
                         onChange={(value) => setPredict((prev) => ({ ...prev, nPoints: Math.max(1, Math.round(value)) }))}
@@ -1637,17 +1641,17 @@ export function EtaP2dEisSimulationPanel() {
                     <ToggleButton
                       expanded={predictExpanded}
                       onToggle={() => setPredictExpanded((prev) => !prev)}
-                      collapsedText="Expand"
-                      expandedText="Collapse"
+                      collapsedText={t('expand')}
+                      expandedText={t('collapse')}
                     />
                   </WorkbenchOptionGroup>
                 ) : null}
               </WorkbenchSection>
             ) : (
               <>
-                <WorkbenchSection title="Experimental Conditions">
+                <WorkbenchSection title={t('expCond')}>
                   {estOptions.length === 0 ? (
-                    <WorkbenchNotice>Please select the identification features on the Test Data tab first.</WorkbenchNotice>
+                    <WorkbenchNotice>{t('selectIdentFeatFirst')}</WorkbenchNotice>
                   ) : (
                     <div className="space-y-4">
                       {experimentalFlows.map((flow) => (
@@ -1657,16 +1661,18 @@ export function EtaP2dEisSimulationPanel() {
                           showFlowFiles
                           allowDeleteFlow={false}
                           onChange={(next) => updateExperimentalFlow(flow.id, () => next)}
+                          stepTypeOptions={STEP_TYPE_OPTIONS}
+                          getStepPlaceholder={getStepPlaceholder}
                         />
                       ))}
                     </div>
                   )}
                 </WorkbenchSection>
 
-                <WorkbenchSection title="Prediction Conditions">
+                <WorkbenchSection title={t('predCond')}>
                   <div className="grid gap-4 md:grid-cols-2">
                     <SelectField
-                      label="Short-Term Prediction Module"
+                      label={t('shortTermPredModule')}
                       value={predict.shortTermMode}
                       onValueChange={(value) => setPredict((prev) => ({ ...prev, shortTermMode: value as ShortTermMode }))}
                       options={SHORT_TERM_MODE_OPTIONS.map((item) => ({ label: item.label, value: item.value }))}
@@ -1675,33 +1681,33 @@ export function EtaP2dEisSimulationPanel() {
 
                   {predict.shortTermMode === 'alp' ? (
                     <WorkbenchNotice className="mt-4">
-                      The anode lithium plating ALP mode expands automatically into multiple combined tasks based on rate range, interval, and temperature conditions.
+                      {t('alpNotice')}
                     </WorkbenchNotice>
                   ) : null}
 
                   <div className="mt-4 grid gap-4 md:grid-cols-2">
                     <TextField
-                      label="Initial Temperature"
+                      label={t('initTemp')}
                       value={predict.initialTemperature}
                       unit="°C"
                       description={TEMPERATURE_HINTS[predict.shortTermMode].initial}
                       onChange={(value) => setPredict((prev) => ({ ...prev, initialTemperature: value }))}
                     />
                     <TextField
-                      label="Ambient Temperature"
+                      label={t('ambientTemp')}
                       value={predict.roomTemperature}
                       unit="°C"
                       description={TEMPERATURE_HINTS[predict.shortTermMode].room}
                       onChange={(value) => setPredict((prev) => ({ ...prev, roomTemperature: value }))}
                     />
                     <TextField
-                      label="Initial Cell SOC"
+                      label={t('initCellSoc')}
                       value={predict.initialSoc}
-                      description={predict.shortTermMode === 'test_cw' ? 'For multiple SOC values, separate them with commas.' : undefined}
+                      description={predict.shortTermMode === 'test_cw' ? t('socMultiDesc') : undefined}
                       onChange={(value) => setPredict((prev) => ({ ...prev, initialSoc: value }))}
                     />
                     <NumberField
-                      label="Data Logging Interval"
+                      label={t('dataLogInterval')}
                       value={predict.timeInterval}
                       unit="s"
                       step={1}
@@ -1713,10 +1719,10 @@ export function EtaP2dEisSimulationPanel() {
                     {predict.shortTermMode === 'customize' ? (
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
-                          <p className="text-sm font-medium text-slate-700">Custom Conditions</p>
+                          <p className="text-sm font-medium text-slate-700">{t('customConditions')}</p>
                           <Button variant="outline" size="sm" onClick={addCustomizeFlow}>
                             <Plus className="mr-1 h-3.5 w-3.5" />
-                            Add Flow
+                            {t('addFlow')}
                           </Button>
                         </div>
                         {customizeFlows.map((flow) => (
@@ -1727,6 +1733,8 @@ export function EtaP2dEisSimulationPanel() {
                             allowDeleteFlow={customizeFlows.length > 1}
                             onChange={(next) => updateCustomizeFlow(flow.id, () => next)}
                             onDelete={() => setCustomizeFlows((prev) => prev.filter((item) => item.id !== flow.id))}
+                            stepTypeOptions={STEP_TYPE_OPTIONS}
+                            getStepPlaceholder={getStepPlaceholder}
                           />
                         ))}
                       </div>
@@ -1734,34 +1742,34 @@ export function EtaP2dEisSimulationPanel() {
 
                     {predict.shortTermMode === 'rate_capacity' ? (
                       <TextField
-                        label="Discharge Rate"
+                        label={t('dischargeRate')}
                         value={predict.rateCapacityRateC}
-                        description="For multiple discharge rates, separate values with commas."
+                        description={t('dischargeRateDesc')}
                         onChange={(value) => setPredict((prev) => ({ ...prev, rateCapacityRateC: value }))}
                       />
                     ) : null}
 
                     {predict.shortTermMode === 'high_low_temp' ? (
-                      <WorkbenchNotice>High / low temperature mode uses the shared parameters from the original page and does not add extra sub-fields.</WorkbenchNotice>
+                      <WorkbenchNotice>{t('highLowTempNotice')}</WorkbenchNotice>
                     ) : null}
 
                     {predict.shortTermMode === 'alp' ? (
                       <div className="grid gap-4 md:grid-cols-2">
                         <TextField
-                          label="Charge Rate Range"
+                          label={t('chargeRateRange')}
                           value={predict.alpRateRange}
-                          description='Use "min,max" for one group, and separate multiple groups with semicolons.'
+                          description={t('chargeRateRangeDesc')}
                           onChange={(value) => setPredict((prev) => ({ ...prev, alpRateRange: value }))}
                         />
                         <NumberField
-                          label="Charge Rate Interval"
+                          label={t('chargeRateInterval')}
                           value={predict.alpChargeInterval}
                           unit="C"
                           step={0.01}
                           onChange={(value) => setPredict((prev) => ({ ...prev, alpChargeInterval: value }))}
                         />
                         <NumberField
-                          label="Anode Lithium-Plating Potential"
+                          label={t('anodeLiplatingPot')}
                           value={predict.alpAnodeLiplatingPotential}
                           unit="mV"
                           step={1}
@@ -1773,22 +1781,22 @@ export function EtaP2dEisSimulationPanel() {
                     {predict.shortTermMode === 'dcr_mapping' ? (
                       <div className="grid gap-4 md:grid-cols-2">
                         <TextField
-                          label="Charge / Discharge Rate"
+                          label={t('cdRate')}
                           value={predict.dcrRateC}
-                          description="For multiple rates, separate values with commas."
+                          description={t('cdRateDesc')}
                           onChange={(value) => setPredict((prev) => ({ ...prev, dcrRateC: value }))}
                         />
                         <TextField
-                          label="Charge / Discharge Time"
+                          label={t('cdTime')}
                           value={predict.dcrTimeDc}
                           unit="s"
-                          description="For multiple time values, separate them with commas."
+                          description={t('cdTimeDesc')}
                           onChange={(value) => setPredict((prev) => ({ ...prev, dcrTimeDc: value }))}
                         />
                         <TextField
-                          label="Discharge Cutoff SOC"
+                          label={t('dischargeCutoffSoc')}
                           value={predict.dcrSocList}
-                          description="For multiple SOC values, separate them with commas."
+                          description={t('dischargeCutoffSocDesc')}
                           onChange={(value) => setPredict((prev) => ({ ...prev, dcrSocList: value }))}
                         />
                       </div>
@@ -1797,37 +1805,37 @@ export function EtaP2dEisSimulationPanel() {
                     {predict.shortTermMode === 'test_cw' ? (
                       <div className="grid gap-4 md:grid-cols-2">
                         <SelectField
-                          label="Charge / Discharge Test"
+                          label={t('cdTest')}
                           value={predict.testCwDirection}
                           onValueChange={(value) => setPredict((prev) => ({ ...prev, testCwDirection: value as 'charge' | 'discharge' }))}
                           options={[
-                            { label: 'Discharge Test', value: 'discharge' },
-                            { label: 'Charge Test', value: 'charge' },
+                            { label: t('dischargeTest'), value: 'discharge' },
+                            { label: t('chargeTest'), value: 'charge' },
                           ]}
                         />
                         <SelectField
-                          label="Test Mode"
+                          label={t('testMode')}
                           value={predict.testCwMeasure}
                           onValueChange={(value) =>
                             setPredict((prev) => ({ ...prev, testCwMeasure: value as 'current_a' | 'current_c' | 'power_w' }))
                           }
                           options={[
-                            { label: 'Test Current (A)', value: 'current_a' },
-                            { label: 'Test Current (C)', value: 'current_c' },
-                            { label: 'Test Power (W)', value: 'power_w' },
+                            { label: t('testCurrentA'), value: 'current_a' },
+                            { label: t('testCurrentC'), value: 'current_c' },
+                            { label: t('testPowerW'), value: 'power_w' },
                           ]}
                         />
                         <TextField
-                          label="Charge / Discharge Current, Rate, or Power Range"
+                          label={t('cdRange')}
                           value={predict.testCwRateRange}
-                          description='Use the format "lower,upper,step".'
+                          description={t('cdRangeDesc')}
                           onChange={(value) => setPredict((prev) => ({ ...prev, testCwRateRange: value }))}
                         />
                         <TextField
-                          label="Discharge Time"
+                          label={t('dischargeTime')}
                           value={predict.testCwTimeDc}
                           unit="s"
-                          description="For multiple time values, separate them with commas."
+                          description={t('dischargeTimeDesc')}
                           onChange={(value) => setPredict((prev) => ({ ...prev, testCwTimeDc: value }))}
                         />
                       </div>
@@ -1839,9 +1847,9 @@ export function EtaP2dEisSimulationPanel() {
           </TabsContent>
 
           <TabsContent value="other" className="space-y-5">
-            <WorkbenchSection title="Other Settings">
+            <WorkbenchSection title={t('otherSettings')}>
               {mainMode !== 'EIS' ? (
-                <WorkbenchOptionGroup title="Additional Output Figures">
+                <WorkbenchOptionGroup title={t('additionalFigures')}>
                   <div className="space-y-3">
                     {GRAPH_OPTIONS.map((item) => (
                       <label key={item.value} className="flex items-start gap-3 text-sm">
@@ -1860,7 +1868,7 @@ export function EtaP2dEisSimulationPanel() {
               ) : null}
 
               {mainMode !== 'EIS' ? (
-                <WorkbenchOptionGroup title="Thermal Coupling" className="mt-4">
+                <WorkbenchOptionGroup title={t('thermalCoupling')} className="mt-4">
                   <RadioGroup
                     value={other.thermal ? 'true' : 'false'}
                     onValueChange={(value) => setOther((prev) => ({ ...prev, thermal: value === 'true' }))}
@@ -1868,11 +1876,11 @@ export function EtaP2dEisSimulationPanel() {
                   >
                     <label className="flex items-center gap-3 text-sm">
                       <RadioGroupItem value="true" />
-                      <span>Yes</span>
+                      <span>{t('yes')}</span>
                     </label>
                     <label className="flex items-center gap-3 text-sm">
                       <RadioGroupItem value="false" />
-                      <span>No</span>
+                      <span>{t('no')}</span>
                     </label>
                   </RadioGroup>
                 </WorkbenchOptionGroup>
@@ -1880,7 +1888,7 @@ export function EtaP2dEisSimulationPanel() {
 
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <SelectField
-                  label="Compute Resource"
+                  label={t('computeResource')}
                   value={other.jobMachine}
                   onValueChange={(value) => setOther((prev) => ({ ...prev, jobMachine: value as JobMachine }))}
                   options={JOB_MACHINE_OPTIONS.map((item) => ({ label: item, value: item }))}
@@ -1911,6 +1919,7 @@ interface FilePickerFieldProps {
 }
 
 function FilePickerField({ label, files, onChange, accept, multiple = false, description }: FilePickerFieldProps) {
+  const t = useTranslations('panelP2dEis')
   const inputId = useMemo(() => createId(), [])
 
   return (
@@ -1924,7 +1933,7 @@ function FilePickerField({ label, files, onChange, accept, multiple = false, des
           <Button type="button" variant="outline" size="sm" asChild>
             <span>
               <FileUp className="mr-1.5 h-3.5 w-3.5" />
-              Choose File
+              {t('chooseFile')}
             </span>
           </Button>
         </label>
@@ -1938,7 +1947,7 @@ function FilePickerField({ label, files, onChange, accept, multiple = false, des
         />
         {files.length > 0 ? (
           <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])}>
-            Clear
+            {t('clear')}
           </Button>
         ) : null}
       </div>
@@ -1951,7 +1960,7 @@ function FilePickerField({ label, files, onChange, accept, multiple = false, des
           ))}
         </div>
       ) : (
-        <p className="text-xs text-slate-400">No file selected</p>
+        <p className="text-xs text-slate-400">{t('noFileSelected')}</p>
       )}
     </div>
   )
@@ -2055,6 +2064,8 @@ interface ChargeFlowEditorProps {
   onDelete?: () => void
   allowDeleteFlow?: boolean
   showFlowFiles?: boolean
+  stepTypeOptions: Array<{ value: ChargeStepKind; label: string }>
+  getStepPlaceholder: (type: ChargeStepKind) => string
 }
 
 function ChargeFlowEditor({
@@ -2063,7 +2074,11 @@ function ChargeFlowEditor({
   onDelete,
   allowDeleteFlow = false,
   showFlowFiles = false,
+  stepTypeOptions,
+  getStepPlaceholder,
 }: ChargeFlowEditorProps) {
+  const t = useTranslations('panelP2dEis')
+
   const addStep = () => {
     onChange({
       ...flow,
@@ -2095,17 +2110,17 @@ function ChargeFlowEditor({
               files={flow.files}
               onChange={(files) => onChange({ ...flow, files })}
               accept=".csv"
-              label="Upload CSV"
+              label={t('uploadCsv')}
             />
           ) : null}
           <Button type="button" variant="outline" size="sm" onClick={addStep}>
             <Plus className="mr-1 h-3.5 w-3.5" />
-            Add Step
+            {t('addStep')}
           </Button>
           {allowDeleteFlow && onDelete ? (
             <Button type="button" variant="ghost" size="sm" onClick={onDelete} className="text-red-600 hover:text-red-700">
               <Trash2 className="mr-1 h-3.5 w-3.5" />
-              Delete Flow
+              {t('deleteFlow')}
             </Button>
           ) : null}
         </div>
@@ -2113,7 +2128,7 @@ function ChargeFlowEditor({
 
       {flow.files.length > 0 ? (
         <div className="mb-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
-          Uploaded: {flow.files.map((file) => file.name).join(', ')}
+          {t('uploaded', { files: flow.files.map((file) => file.name).join(', ') })}
         </div>
       ) : null}
 
@@ -2128,7 +2143,7 @@ function ChargeFlowEditor({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {STEP_TYPE_OPTIONS.map((item) => (
+                {stepTypeOptions.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
                     {item.label}
                   </SelectItem>
@@ -2142,7 +2157,7 @@ function ChargeFlowEditor({
               className="h-9 rounded-lg border-slate-300/90 bg-white"
             />
             <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-              <span>Step {index + 1}</span>
+              <span>{t('step', { index: index + 1 })}</span>
               <Button
                 type="button"
                 variant="ghost"
@@ -2168,6 +2183,7 @@ interface FilePickerButtonProps {
 }
 
 function FilePickerButton({ files, onChange, accept, label }: FilePickerButtonProps) {
+  const t = useTranslations('panelP2dEis')
   const inputId = useMemo(() => createId(), [])
 
   return (
@@ -2189,7 +2205,7 @@ function FilePickerButton({ files, onChange, accept, label }: FilePickerButtonPr
       />
       {files.length > 0 ? (
         <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])}>
-          Clear
+          {t('clear')}
         </Button>
       ) : null}
     </div>

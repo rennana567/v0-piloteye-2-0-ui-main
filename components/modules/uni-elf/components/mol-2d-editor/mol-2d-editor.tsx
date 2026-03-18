@@ -4,6 +4,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useSta
 import clsx from 'clsx'
 import { Button, ConfigProvider, Input, Modal, Popconfirm, Row, Spin, message } from '@dpt-design/dptd'
 import { toast } from 'sonner'
+import { useTranslations } from 'next-intl'
 
 import { Mol2DEditorHButton } from './mol-2d-editor-h-button'
 import {
@@ -178,6 +179,8 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
   const [newSmiles, setNewSmiles] = useState<string>('')
   const [eleChartVisible, setEleChartVisible] = useState(false)
 
+  const t = useTranslations('mol2dEditor')
+
   useEffect(() => {
     onChangeRef.current = onChange
   }, [onChange])
@@ -275,7 +278,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
       editorRef.current.drawPane.draw()
       currentSmilesRef.current = nextSmiles
     } catch {
-      message.error('SMILES parse failed')
+      message.error(t('smilesParseFailed'))
     }
   }, [])
 
@@ -327,12 +330,12 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
         addMol(rawMol)
         setSmilesModalVisible(false)
         setNewSmiles('')
-        message.success('Import success')
+        message.success(t('importSuccess'))
       } else {
-        message.error('SMILES parse failed')
+        message.error(t('smilesParseFailed'))
       }
     } catch {
-      message.error('SMILES parse failed')
+      message.error(t('smilesParseFailed'))
     }
   }, [addMol, newSmiles])
 
@@ -345,7 +348,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
         addMol(getImportedMol(mol))
       })
       .catch((error) => {
-        message.error(error instanceof Error ? error.message : 'Paste failed')
+        message.error(error instanceof Error ? error.message : t('pasteFailed'))
       })
   }, [addMol])
 
@@ -437,7 +440,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
                 style={{ borderRight: 'solid 1px #E9EBF7', borderRadius: 0 }}
                 onClick={() => setSmilesModalVisible(true)}
               >
-                <D2ImportIcon className="dp-icon" /> Import
+                <D2ImportIcon className="dp-icon" /> {t('import')}
               </Button>
             ) : null}
 
@@ -454,7 +457,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
                 }
               }}
             >
-              <D2UndoIcon className="dp-icon" /> Undo
+              <D2UndoIcon className="dp-icon" /> {t('undo')}
             </Button>
 
             <Button
@@ -470,7 +473,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
                 handleChange()
               }}
             >
-              <D2RedoIcon className="dp-icon" /> Redo
+              <D2RedoIcon className="dp-icon" /> {t('redo')}
             </Button>
 
             <Button
@@ -481,26 +484,26 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
                 try {
                   void window.navigator.clipboard.writeText(submit())
                 } catch (error) {
-                  message.error(error instanceof Error ? error.message : 'Copy failed')
+                  message.error(error instanceof Error ? error.message : t('copyFailed'))
                 }
               }}
             >
-              <D2CopyIcon className="dp-icon" /> Copy
+              <D2CopyIcon className="dp-icon" /> {t('copy')}
             </Button>
 
             <Button className={styles.toolbarBtn} type="text" shape="round" onClick={paste}>
-              <D2PasteIcon className="dp-icon" /> Paste
+              <D2PasteIcon className="dp-icon" /> {t('paste')}
             </Button>
 
             <Popconfirm
-              title="Confirm clear current structure?"
+              title={t('confirmClear')}
               disabled={hasSelection}
               okButtonProps={{ shape: 'round' }}
               cancelButtonProps={{ type: 'text' }}
               onConfirm={clear}
             >
               <Button className={styles.toolbarBtn} type="text" shape="round" onClick={handleDeleteSelection}>
-                <D2TrashIcon className="dp-icon" /> Delete
+                <D2TrashIcon className="dp-icon" /> {t('delete')}
               </Button>
             </Popconfirm>
           </Row>
@@ -541,7 +544,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.BoxSelection}
-            tooltipTitle="Box selection"
+            tooltipTitle={t('boxSelection')}
             className={styles.btn}
             icon={<D2BoxSelectionIcon className="dp-icon" />}
             onClick={() => {
@@ -554,7 +557,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.ToggleSelection}
-            tooltipTitle="Toggle selection"
+            tooltipTitle={t('toggleSelection')}
             className={styles.btn}
             icon={<D2ToggleSelectionIcon className="dp-icon" />}
             onClick={() => {
@@ -570,7 +573,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.Bond}
-            tooltipTitle="Single"
+            tooltipTitle={t('single')}
             className={styles.btn}
             icon={<D2BondIcon className="dp-icon" />}
             onClick={() => onMolButtonClick(BUTTON_TYPE.Bond, () => editorRef.current.toolBar.setAction(5, 0))}
@@ -578,7 +581,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.BondMulti}
-            tooltipTitle="Chain"
+            tooltipTitle={t('chain')}
             className={styles.btn}
             icon={<D2BondMultiIcon className="dp-icon" />}
             onClick={() => onMolButtonClick(BUTTON_TYPE.BondMulti, () => editorRef.current.toolBar.setAction(5, 1))}
@@ -589,7 +592,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.ChiralityUp}
-            tooltipTitle="Single Up"
+            tooltipTitle={t('singleUp')}
             className={styles.btn}
             icon={<D2ChiralityUpIcon className="dp-icon" />}
             onClick={() => onMolButtonClick(BUTTON_TYPE.ChiralityUp, () => editorRef.current.toolBar.setAction(6, 0))}
@@ -597,7 +600,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.ChiralityDown}
-            tooltipTitle="Single Down"
+            tooltipTitle={t('singleDown')}
             className={styles.btn}
             icon={<D2ChiralityDownIcon className="dp-icon" />}
             onClick={() => onMolButtonClick(BUTTON_TYPE.ChiralityDown, () => editorRef.current.toolBar.setAction(6, 1))}
@@ -610,7 +613,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.ChargeAdd}
-            tooltipTitle="Increase Charge"
+            tooltipTitle={t('increaseCharge')}
             className={styles.btn}
             icon={<D2ChargeAddIcon className="dp-icon" />}
             onClick={() => onMolButtonClick(BUTTON_TYPE.ChargeAdd, () => editorRef.current.toolBar.setAction(10, 0))}
@@ -618,7 +621,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.ChargeMinus}
-            tooltipTitle="Decrease Charge"
+            tooltipTitle={t('decreaseCharge')}
             className={styles.btn}
             icon={<D2ChargeMinusIcon className="dp-icon" />}
             onClick={() => onMolButtonClick(BUTTON_TYPE.ChargeMinus, () => editorRef.current.toolBar.setAction(10, 1))}
@@ -629,20 +632,20 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
 
         {[
           [
-            [BUTTON_TYPE.AtomH, [16, 0], 'H', 'Hydrogen'],
-            [BUTTON_TYPE.AtomC, [11, 0], 'C', 'Carbon'],
+            [BUTTON_TYPE.AtomH, [16, 0], 'H', t('hydrogen')],
+            [BUTTON_TYPE.AtomC, [11, 0], 'C', t('carbon')],
           ],
           [
-            [BUTTON_TYPE.AtomO, [13, 0], 'O', 'Oxygen'],
-            [BUTTON_TYPE.AtomN, [12, 0], 'N', 'Nitrogen'],
+            [BUTTON_TYPE.AtomO, [13, 0], 'O', t('oxygen')],
+            [BUTTON_TYPE.AtomN, [12, 0], 'N', t('nitrogen')],
           ],
           [
-            [BUTTON_TYPE.AtomF, [14, 0], 'F', 'Fluorine'],
-            [BUTTON_TYPE.AtomSi, [11, 1], 'Si', 'Silicon'],
+            [BUTTON_TYPE.AtomF, [14, 0], 'F', t('fluorine')],
+            [BUTTON_TYPE.AtomSi, [11, 1], 'Si', t('silicon')],
           ],
           [
-            [BUTTON_TYPE.AtomP, [12, 1], 'P', 'Phosphorus'],
-            [BUTTON_TYPE.AtomS, [13, 1], 'S', 'Sulfur'],
+            [BUTTON_TYPE.AtomP, [12, 1], 'P', t('phosphorus')],
+            [BUTTON_TYPE.AtomS, [13, 1], 'S', t('sulfur')],
           ],
         ].map((row) => (
           <Row key={String(row[0][0])} justify="center" align="middle" className={styles.rowMb}>
@@ -655,7 +658,8 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
                 className={clsx(styles.btn, 'dp-icon')}
                 title={String(button[2])}
                 onClick={() => {
-                  onMolButtonClick(button[0] as ButtonType, () => editorRef.current.toolBar.setAction(button[1][0], button[1][1]))
+                  const action = button[1] as number[]
+                  onMolButtonClick(button[0] as ButtonType, () => editorRef.current.toolBar.setAction(action[0], action[1]))
                 }}
               />
             ))}
@@ -666,7 +670,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.AtomCl}
-            tooltipTitle="Chlorine"
+            tooltipTitle={t('chlorine')}
             className={clsx(styles.btn, 'dp-icon')}
             title="Cl"
             onClick={() => onMolButtonClick(BUTTON_TYPE.AtomCl, () => editorRef.current.toolBar.setAction(14, 1))}
@@ -674,7 +678,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.PeriodicTable}
-            tooltipTitle="Periodic Table"
+            tooltipTitle={t('periodicTable')}
             className={clsx(styles.btn, 'dp-icon')}
             icon={<D2EleChartIcon className="dp-icon" />}
             onClick={() => {
@@ -687,12 +691,12 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
 
         {[
           [
-            [BUTTON_TYPE.Ring6, [8, 1], <D2Ring6Icon key="ring-6" className="dp-icon" />, 'CycloHexane'],
-            [BUTTON_TYPE.Ring5, [8, 0], <D2Ring5Icon key="ring-5" className="dp-icon" />, 'CycloPentane'],
+            [BUTTON_TYPE.Ring6, [8, 1], <D2Ring6Icon key="ring-6" className="dp-icon" />, t('cyclohexane')],
+            [BUTTON_TYPE.Ring5, [8, 0], <D2Ring5Icon key="ring-5" className="dp-icon" />, t('cyclopentane')],
           ],
           [
-            [BUTTON_TYPE.RingBenzene, [9, 1], <D2RingBenzeneIcon key="ring-benzene" className="dp-icon" />, 'Benzene'],
-            [BUTTON_TYPE.RingN, [7, 1], <D2RingNIcon key="ring-n" className="dp-icon" />, 'Pyrrole'],
+            [BUTTON_TYPE.RingBenzene, [9, 1], <D2RingBenzeneIcon key="ring-benzene" className="dp-icon" />, t('benzene')],
+            [BUTTON_TYPE.RingN, [7, 1], <D2RingNIcon key="ring-n" className="dp-icon" />, t('pyrrole')],
           ],
         ].map((row) => (
           <Row key={String(row[0][0])} justify="center" align="middle" className={styles.rowMb}>
@@ -705,7 +709,8 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
                 className={styles.btn}
                 icon={button[2]}
                 onClick={() => {
-                  onMolButtonClick(button[0] as ButtonType, () => editorRef.current.toolBar.setAction(button[1][0], button[1][1]))
+                  const action = button[1] as number[]
+                  onMolButtonClick(button[0] as ButtonType, () => editorRef.current.toolBar.setAction(action[0], action[1]))
                 }}
               />
             ))}
@@ -716,7 +721,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.Ring3}
-            tooltipTitle="CycloPropane"
+            tooltipTitle={t('cyclopropane')}
             className={styles.btn}
             icon={<D2Ring3Icon className="dp-icon" />}
             onClick={() => onMolButtonClick(BUTTON_TYPE.Ring3, () => editorRef.current.toolBar.setAction(7, 0))}
@@ -724,7 +729,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
           <Mol2DEditorHButton
             size={size}
             active={activeButton === BUTTON_TYPE.Clean}
-            tooltipTitle="Clean"
+            tooltipTitle={t('clean')}
             className={styles.btn}
             icon={<D2CleanIcon className="dp-icon" />}
             onClick={() => {
@@ -746,7 +751,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
         <div className={styles.eleChart}>
           <Row justify="space-between" style={{ marginBottom: 24 }}>
             <span style={{ fontSize: 12, fontWeight: 600, color: '#555878', lineHeight: '16px' }}>
-              Periodic Table
+              {t('periodicTable')}
             </span>
             <CloseIcon
               className="dp-icon"
@@ -766,9 +771,9 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
 
       <Modal
         centered
-        title={<span style={{ color: 'var(--color-text-secondary)' }}>Import SMILES</span>}
+        title={<span style={{ color: 'var(--color-text-secondary)' }}>{t('importSmiles')}</span>}
         open={smilesModalVisible}
-        okText="Import"
+        okText={t('importBtn')}
         okButtonProps={{ disabled: !newSmiles, shape: 'round' }}
         cancelButtonProps={{ type: 'text' }}
         onOk={() => importSmiles()}
@@ -789,7 +794,7 @@ const Mol2DEditorCanvas = forwardRef<Mol2DEditorRef, Mol2DEditorProps>(function 
         >
           <Input
             autoFocus
-            placeholder="Please enter SMILES"
+            placeholder={t('pleaseEnterSmiles')}
             value={newSmiles}
             onChange={(event) => setNewSmiles(event.target.value)}
           />
@@ -806,6 +811,8 @@ function Mol2DEditorWrapperComponent(
   const [isRuntimeReady, setIsRuntimeReady] = useState(false)
   const [loading, setLoading] = useState(false)
 
+  const t = useTranslations('mol2dEditor')
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -813,8 +820,8 @@ function Mol2DEditorWrapperComponent(
       .then(() => {
         if (!cancelled) setIsRuntimeReady(true)
       })
-      .catch((error) => {
-        message.error(error instanceof Error ? error.message : '2D editor runtime load failed')
+      .catch(() => {
+        message.error(t('runtimeLoadFailed'))
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -869,6 +876,8 @@ export function Mol2DEditorDialog({ open, onOpenChange, onConfirm }: Mol2DEditor
   const [editorSmiles, setEditorSmiles] = useState('')
   const [confirming, setConfirming] = useState(false)
 
+  const t = useTranslations('mol2dEditor')
+
   const handleCancel = useCallback(() => {
     setEditorSmiles('')
     onOpenChange(false)
@@ -877,7 +886,7 @@ export function Mol2DEditorDialog({ open, onOpenChange, onConfirm }: Mol2DEditor
   const handleConfirm = useCallback(async () => {
     const smiles = editorSmiles.trim()
     if (!smiles) {
-      toast.error('Please draw a molecular structure first.')
+      toast.error(t('drawMolFirst'))
       return
     }
 
@@ -886,7 +895,7 @@ export function Mol2DEditorDialog({ open, onOpenChange, onConfirm }: Mol2DEditor
     setConfirming(false)
 
     if (!valid) {
-      toast.error('Invalid SMILES')
+      toast.error(t('invalidSmiles'))
       return
     }
 
@@ -897,14 +906,14 @@ export function Mol2DEditorDialog({ open, onOpenChange, onConfirm }: Mol2DEditor
 
   return (
     <Modal
-      title="Draw 2D Structure"
+      title={t('draw2dStructure')}
       open={open}
       onCancel={handleCancel}
       onOk={() => {
         void handleConfirm()
       }}
-      okText="Confirm"
-      cancelText="Cancel"
+      okText={t('confirm')}
+      cancelText={t('cancel')}
       confirmLoading={confirming}
       width={750}
       centered

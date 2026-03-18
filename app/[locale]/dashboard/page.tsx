@@ -1,13 +1,16 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useRouter } from '@/i18n/navigation'
 
 import { CopilotHome } from './copilot/_components/copilot-home'
 import { createConversation } from '@/lib/copilot/api'
 import { savePendingPrompt } from '@/lib/copilot/storage'
 
 export default function DashboardPage() {
+  const t = useTranslations('dashboard')
+  const tc = useTranslations('copilot')
   const router = useRouter()
   const [input, setInput] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -25,7 +28,7 @@ export default function DashboardPage() {
       savePendingPrompt(conversation.id, text)
       router.push(`/dashboard/copilot?conversation=${conversation.id}`)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start a new conversation')
+      setError(err instanceof Error ? err.message : t('failedNewConversation'))
       setIsSubmitting(false)
     }
   }
@@ -45,7 +48,7 @@ export default function DashboardPage() {
           void handleSubmit()
         }}
         isSubmitting={isSubmitting}
-        contextHint="Current page: Dashboard / AI Copilot | Conversation: New Conversation"
+        contextHint={tc('contextHint', { conversation: tc('newConversation') })}
       />
     </div>
   )

@@ -18,13 +18,15 @@ export function parseTaskDate(value: unknown): Date | null {
   return null
 }
 
-export function formatTaskDateTime(value: unknown): string {
+export function formatTaskDateTime(value: unknown, locale?: string): string {
   const date = parseTaskDate(value)
   if (!date) {
     return typeof value === 'string' && value.trim() ? value : '-'
   }
 
-  return new Intl.DateTimeFormat('en-US', {
+  const intlLocale = locale === 'zh' ? 'zh-CN' : 'en-US'
+
+  return new Intl.DateTimeFormat(intlLocale, {
     month: 'short',
     day: '2-digit',
     year: 'numeric',

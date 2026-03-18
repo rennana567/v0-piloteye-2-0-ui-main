@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { Card } from '@/components/ui/card'
 
@@ -9,29 +10,6 @@ interface Stat {
     label: string
     suffix?: string
 }
-
-const stats: Stat[] = [
-    {
-        value: '100',
-        suffix: 'K+',
-        label: 'Predictions Completed'
-    },
-    {
-        value: '50',
-        suffix: '+',
-        label: 'Research Teams'
-    },
-    {
-        value: '3',
-        suffix: 'M+',
-        label: 'Molecules Screened'
-    },
-    {
-        value: '99.9',
-        suffix: '%',
-        label: 'Uptime'
-    }
-]
 
 function CounterAnimation({ target, suffix = '' }: { target: string; suffix?: string }) {
     const [count, setCount] = useState(0)
@@ -67,6 +45,13 @@ function CounterAnimation({ target, suffix = '' }: { target: string; suffix?: st
 }
 
 export function SocialProof() {
+    const t = useTranslations('landingSocial')
+    const stats: Stat[] = [
+        { value: '100', suffix: 'K+', label: t('predictionsCompleted') },
+        { value: '50', suffix: '+', label: t('researchTeams') },
+        { value: '3', suffix: 'M+', label: t('moleculesScreened') },
+        { value: '99.9', suffix: '%', label: t('uptime') }
+    ]
     return (
         <section className="py-24 bg-background">
             <div className="container mx-auto px-6">
@@ -124,13 +109,13 @@ export function SocialProof() {
                                     <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z" />
                                 </svg>
                                 <p className="mb-6 text-lg italic leading-relaxed text-foreground">
-                                    "Piloteye 2.0 reduced our electrolyte screening time from weeks to hours. The AI Copilot is like having a research assistant available 24/7."
+                                    {t('testimonial')}
                                 </p>
                                 <div className="flex items-center justify-center gap-3">
                                     <div className="h-12 w-12 rounded-full bg-gradient-to-br from-primary/30 to-primary/10" />
                                     <div className="text-left">
-                                        <p className="font-semibold text-foreground">Dr. Chen</p>
-                                        <p className="text-sm text-muted-foreground">Battery Research Lab</p>
+                                        <p className="font-semibold text-foreground">{t('testimonialAuthor')}</p>
+                                        <p className="text-sm text-muted-foreground">{t('testimonialOrg')}</p>
                                     </div>
                                 </div>
                             </div>

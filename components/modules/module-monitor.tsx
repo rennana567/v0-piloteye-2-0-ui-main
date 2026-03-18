@@ -16,6 +16,7 @@ import {
 import { ModuleTab } from './module-shell'
 import type { ModuleId } from '@/lib/tasks/types'
 import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
+import { useTranslations } from 'next-intl'
 
 export interface MonitorTask {
     id: string
@@ -36,6 +37,7 @@ interface ModuleMonitorProps {
 export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorProps) {
     const [refreshing, setRefreshing] = useState(false)
     const { tasks, refresh } = useUnifiedTasksCache(moduleId)
+    const t = useTranslations('moduleMonitor')
 
     const liveTasks = useMemo<MonitorTask[]>(() =>
         tasks.map((item) => ({
@@ -87,10 +89,10 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
                                 <span className="p-1.5 rounded-lg bg-primary/10 text-primary">
                                     <Plus className="h-4 w-4" />
                                 </span>
-                                Create New Task
+                                {t('createNewTask')}
                             </h3>
                             <p className="text-muted-foreground text-sm leading-relaxed">
-                                Configure a new simulation, analysis, or design task using the studio tools.
+                                {t('createNewTaskDesc')}
                             </p>
                         </div>
                         <div
@@ -104,7 +106,7 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
                                 group-focus-visible:ring-2 group-focus-visible:ring-primary/30
                             "
                         >
-                            <span>Enter Studio</span>
+                            <span>{t('enterStudio')}</span>
                             <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1" />
                         </div>
                     </div>
@@ -119,7 +121,7 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
                 <div className="flex items-center justify-between">
                     <h2 className="text-lg font-bold flex items-center gap-2">
                         <Clock className="h-4 w-4 text-muted-foreground" />
-                        Recent Tasks
+                        {t('recentTasks')}
                     </h2>
                     <div className="flex items-center gap-2">
                         <Button
@@ -133,21 +135,21 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
                             disabled={refreshing}
                         >
                             <RefreshCw className={`h-4 w-4 mr-1 ${refreshing ? 'animate-spin' : ''}`} />
-                            Refresh
+                            {t('refresh')}
                         </Button>
-                        <Button variant="ghost" size="sm" className="text-muted-foreground">View All</Button>
+                        <Button variant="ghost" size="sm" className="text-muted-foreground">{t('viewAll')}</Button>
                     </div>
                 </div>
                 {sourceNotReady ? (
                     <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                        This module currently uses Demo task data. Real backend tasks are not connected yet.
+                        {t('demoData')}
                     </div>
                 ) : null}
 
                 <div className="grid gap-3">
                     {liveTasks.length === 0 ? (
                         <div className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-                            No tasks in this module yet.
+                            {t('noTasks')}
                         </div>
                     ) : null}
                     {liveTasks.map((task, index) => (
@@ -182,7 +184,7 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
 
                             {/* 4. Status */}
                             <div className="flex justify-end w-full">
-                                <StatusBadge status={task.status} />
+                                <StatusBadge status={task.status} labels={{ running: t('running'), completed: t('completed'), failed: t('failed'), queued: t('queued') }} />
                             </div>
 
                             {/* 5. Actions */}
@@ -194,10 +196,10 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
                                         </Button>
                                     </DropdownMenuTrigger>
                                     <DropdownMenuContent align="end">
-                                        <DropdownMenuItem onClick={() => onViewTask?.(task.id)}>View Details</DropdownMenuItem>
-                                        <DropdownMenuItem>Duplicate Params</DropdownMenuItem>
+                                        <DropdownMenuItem onClick={() => onViewTask?.(task.id)}>{t('viewDetails')}</DropdownMenuItem>
+                                        <DropdownMenuItem>{t('duplicateParams')}</DropdownMenuItem>
                                         <DropdownMenuSeparator />
-                                        <DropdownMenuItem className="text-red-500">Stop Task</DropdownMenuItem>
+                                        <DropdownMenuItem className="text-red-500">{t('stopTask')}</DropdownMenuItem>
                                     </DropdownMenuContent>
                                 </DropdownMenu>
                             </div>
@@ -209,7 +211,7 @@ export function ModuleMonitor({ navigate, moduleId, onViewTask }: ModuleMonitorP
     )
 }
 
-function StatusBadge({ status }: { status: MonitorTask['status'] }) {
+function StatusBadge({ status, labels }: { status: MonitorTask['status']; labels: Record<string, string> }) {
     const badgeBase = "w-[120px] justify-center text-xs py-1 font-medium border"
 
     switch (status) {
@@ -217,7 +219,7 @@ function StatusBadge({ status }: { status: MonitorTask['status'] }) {
             return (
                 <div className="w-[120px] flex justify-end">
                     <Badge variant="secondary" className={`${badgeBase} bg-blue-500/10 text-blue-500 border-blue-500/20`}>
-                        <Play className="h-3 w-3 mr-2 fill-current" /> Running
+                        <Play className="h-3 w-3 mr-2 fill-current" /> {labels.running}
                     </Badge>
                 </div>
             )
@@ -225,7 +227,7 @@ function StatusBadge({ status }: { status: MonitorTask['status'] }) {
             return (
                 <div className="w-[120px] flex justify-end">
                     <Badge variant="secondary" className={`${badgeBase} bg-green-500/10 text-green-500 border-green-500/20`}>
-                        <CheckCircle2 className="h-3 w-3 mr-2" /> Completed
+                        <CheckCircle2 className="h-3 w-3 mr-2" /> {labels.completed}
                     </Badge>
                 </div>
             )
@@ -233,7 +235,7 @@ function StatusBadge({ status }: { status: MonitorTask['status'] }) {
             return (
                 <div className="w-[120px] flex justify-end">
                     <Badge variant="secondary" className={`${badgeBase} bg-red-500/10 text-red-500 border-red-500/20`}>
-                        <XCircle className="h-3 w-3 mr-2" /> Failed
+                        <XCircle className="h-3 w-3 mr-2" /> {labels.failed}
                     </Badge>
                 </div>
             )
@@ -241,7 +243,7 @@ function StatusBadge({ status }: { status: MonitorTask['status'] }) {
             return (
                 <div className="w-[120px] flex justify-end">
                     <Badge variant="outline" className={`${badgeBase} text-muted-foreground`}>
-                        <Clock className="h-3 w-3 mr-2" /> Queued
+                        <Clock className="h-3 w-3 mr-2" /> {labels.queued}
                     </Badge>
                 </div>
             )

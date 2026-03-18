@@ -14,7 +14,7 @@ interface PeriodicTableProps {
   className?: string
 }
 
-interface PeriodicTableSelectableProps extends PeriodicTableProps {
+interface PeriodicTableSelectableProps extends Omit<PeriodicTableProps, 'onChange'> {
   value?: string[]
   onChange?: (selected: string[], atomicNumber: number) => void
   containerMaxHeight?: number

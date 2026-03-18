@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { Copy, Pencil, User, Sparkles } from 'lucide-react'
 
 import { Message } from '@/lib/copilot/types'
@@ -42,6 +43,8 @@ export function ChatThread({
   onEditResend,
   className,
 }: ChatThreadProps) {
+  const t = useTranslations('common')
+  const tc = useTranslations('copilot')
   useEffect(() => {
     if (!conversationId) return
     const savedTop = sessionStorage.getItem(getScrollStorageKey(conversationId))
@@ -84,7 +87,7 @@ export function ChatThread({
     <div className={cn('w-full', className)}>
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
         {messages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Start by asking a question about your task, data, or module.</p>
+          <p className="text-sm text-muted-foreground">{tc('startPrompt')}</p>
         ) : null}
 
         {messages.map((message) => {
@@ -107,7 +110,7 @@ export function ChatThread({
               <div className="flex min-w-0 flex-1 flex-col">
                 <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[13px] font-bold tracking-wide uppercase text-foreground/70">
-                    {message.role === 'user' ? 'You' : 'Piloteye Copilot'}
+                    {message.role === 'user' ? t('you') : t('piloteyeCopilot')}
                   </span>
 
                   <div className="opacity-0 transition-opacity group-hover/message:opacity-100 flex items-center gap-1">
@@ -115,7 +118,7 @@ export function ChatThread({
                       type="button"
                       className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                       onClick={() => { void copyMessage(message.content) }}
-                      title="Copy message"
+                      title={t('copyMessage')}
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -124,12 +127,12 @@ export function ChatThread({
                         type="button"
                         className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                         onClick={() => {
-                          const edited = window.prompt('Edit and resend', message.content)
+                          const edited = window.prompt(t('editAndResend'), message.content)
                           if (edited && edited.trim()) {
                             onEditResend(message.id, edited.trim())
                           }
                         }}
-                        title="Edit message"
+                        title={t('editMessage')}
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -138,7 +141,7 @@ export function ChatThread({
                 </div>
 
                 <div className="whitespace-pre-wrap text-[15px] leading-7 text-foreground/90">
-                  {message.content || (message.status === 'streaming' ? 'Thinking...' : '')}
+                  {message.content || (message.status === 'streaming' ? t('thinking') : '')}
                 </div>
 
                 {message.status === 'streaming' || message.error_detail ? (
@@ -151,7 +154,7 @@ export function ChatThread({
                 {message.role === 'assistant' && retryableStatuses.has(message.status) ? (
                   <div className="mt-3">
                     <Button type="button" size="sm" variant="outline" onClick={() => onRetry(message.id)}>
-                      Retry
+                      {t('retry')}
                     </Button>
                   </div>
                 ) : null}

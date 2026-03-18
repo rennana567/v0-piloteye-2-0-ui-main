@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, Settings, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -30,36 +31,6 @@ const GenMolType = {
 } as const
 
 type GenMolTypeValue = (typeof GenMolType)[keyof typeof GenMolType]
-
-/** 分子类型列表 */
-const MolecularList = [
-  { label: 'Alkane', value: 'Alkane' },
-  { label: 'Alkene', value: 'Alkene' },
-  { label: 'Alkyne', value: 'Alkyne' },
-  { label: 'Alcohol', value: 'Alcohol' },
-  { label: 'Thiol', value: 'Mercaptans' },
-  { label: 'Ether', value: 'Ether' },
-  { label: 'Aldehyde', value: 'Aldehyde' },
-  { label: 'Carboxylic Acid', value: 'Carboxylic_acid' },
-  { label: 'Ketone', value: 'Ketone' },
-  { label: 'Amine', value: 'Amine' },
-  { label: 'Carboxylate', value: 'Carboxylic_acid_ester' },
-  { label: 'Carbonate', value: 'Carbonate_ester' },
-]
-
-/** 取代基官能团列表 */
-const GroupList = [
-  { label: 'Hydroxyl', key: 'Hydroxyl' },
-  { label: 'Thiol', key: 'Sulfhydryl' },
-  { label: 'Carboxylic Acid Group', key: 'Carboxyl' },
-  { label: 'Fluorine Based', key: 'Fluoro' },
-  { label: 'Chlorine', key: 'Chloro' },
-  { label: 'Bromo Group', key: 'Bromo' },
-  { label: 'Iodine Group', key: 'Iodo' },
-  { label: 'Aldehyde Group', key: 'Aldehyde' },
-]
-
-const GroupKeyToLabel = new Map(GroupList.map((item) => [item.key, item.label]))
 
 /* ------------------------------------------------------------------ */
 /*  Types                                                             */
@@ -94,6 +65,37 @@ export function MolecularGenerationPanel() {
     successTitle: 'Task submitted',
     successDescription: 'Molecular generation has been queued.',
   })
+
+  const t = useTranslations('panelMolGen')
+  const ts = useTranslations('panelShared')
+
+  const MolecularList = [
+    { label: t('alkane'), value: 'Alkane' },
+    { label: t('alkene'), value: 'Alkene' },
+    { label: t('alkyne'), value: 'Alkyne' },
+    { label: t('alcohol'), value: 'Alcohol' },
+    { label: t('thiol'), value: 'Mercaptans' },
+    { label: t('ether'), value: 'Ether' },
+    { label: t('aldehyde'), value: 'Aldehyde' },
+    { label: t('carboxylicAcid'), value: 'Carboxylic_acid' },
+    { label: t('ketone'), value: 'Ketone' },
+    { label: t('amine'), value: 'Amine' },
+    { label: t('carboxylate'), value: 'Carboxylic_acid_ester' },
+    { label: t('carbonate'), value: 'Carbonate_ester' },
+  ]
+
+  const GroupList = [
+    { label: t('hydroxyl'), key: 'Hydroxyl' },
+    { label: t('thiolGroup'), key: 'Sulfhydryl' },
+    { label: t('carboxylicAcidGroup'), key: 'Carboxyl' },
+    { label: t('fluorineBased'), key: 'Fluoro' },
+    { label: t('chlorine'), key: 'Chloro' },
+    { label: t('bromoGroup'), key: 'Bromo' },
+    { label: t('iodineGroup'), key: 'Iodo' },
+    { label: t('aldehydeGroup'), key: 'Aldehyde' },
+  ]
+
+  const GroupKeyToLabel = new Map(GroupList.map((item) => [item.key, item.label]))
 
   /* ---- molecule list state (输入分子) ---- */
   const [ligandList, setLigandList] = useState<BaseLigand[]>([])
@@ -143,29 +145,29 @@ export function MolecularGenerationPanel() {
 
     if (type === GenMolType.GenSkeletonCalc) {
       if (genSkeletonNumC == null || isNaN(genSkeletonNumC)) {
-        errs.carbonNum = 'Please fill in the carbon number'
+        errs.carbonNum = t('errCarbonRequired')
       } else if (genSkeletonNumC < 1) {
-        errs.carbonNum = 'Carbon number must be at least 1'
+        errs.carbonNum = t('errCarbonMin')
       } else if (!Number.isInteger(genSkeletonNumC)) {
-        errs.carbonNum = 'Carbon number must be a positive integer'
+        errs.carbonNum = t('errCarbonInteger')
       }
       if (genSkeletonNumC > 10) {
-        warns.carbonNum = 'More carbon atoms will result in longer computation time'
+        warns.carbonNum = t('warnCarbonHigh')
       }
       if (chemicalTypes.length === 0) {
-        errs.chemicalTypes = 'Please select at least one molecular type'
+        errs.chemicalTypes = t('errMolTypeRequired')
       }
     }
 
     if (type === GenMolType.SubstituteCalc) {
       if (functionalGroups.length === 0) {
-        errs.groups = 'Please add at least one substituent'
+        errs.groups = t('errGroupRequired')
       }
       if (functionalGroups.some((g) => g.value <= 0 || !Number.isInteger(g.value))) {
-        errs.groupValues = 'Substituent quantity must be a positive integer'
+        errs.groupValues = t('errGroupValuePositive')
       }
       if (functionalGroups.some((g) => Number.isInteger(g.value) && g.value > 10)) {
-        warns.groupValues = 'More substituents will result in longer computation time'
+        warns.groupValues = t('warnGroupValueHigh')
       }
     }
 
@@ -236,14 +238,14 @@ export function MolecularGenerationPanel() {
 
   return (
     <UniElfPanelShell
-      title="Molecular Generation"
-      description="Seed Uni-ELF with a base SMILES pool, then control skeleton expansion and functional group substitution through a compact design workspace."
+      title={t('title')}
+      description={t('description')}
       projectId={projectId}
       projects={projects}
       projectLoading={isLoading}
       projectError={error}
       onProjectChange={setProjectId}
-      submitLabel="Submit Task"
+      submitLabel={ts('submitTask')}
       submitLoading={submitLoading}
       submitDisabled={submitDisabled}
       onSubmit={handleSubmit}
@@ -261,7 +263,7 @@ export function MolecularGenerationPanel() {
           title={
             <span className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
-              Task Configuration
+              {ts('taskConfig')}
             </span>
           }
         >
@@ -274,7 +276,7 @@ export function MolecularGenerationPanel() {
             <div className="space-y-3">
               <label className="flex cursor-pointer items-center gap-3">
                 <RadioGroupItem value={GenMolType.GenSkeletonCalc} />
-                <span className="text-sm font-medium">Molecular Scaffold Generation</span>
+                <span className="text-sm font-medium">{t('scaffoldGeneration')}</span>
               </label>
 
               {type === GenMolType.GenSkeletonCalc && (
@@ -282,7 +284,7 @@ export function MolecularGenerationPanel() {
                   {/* 碳原子数量 (Carbon Number) */}
                   <div className="space-y-2">
                     <label className="text-sm text-slate-500">
-                      Carbon Number <span className="text-red-500">*</span>
+                      {t('carbonNumber')} <span className="text-red-500">*</span>
                     </label>
                     <Input
                       type="number"
@@ -298,7 +300,7 @@ export function MolecularGenerationPanel() {
                   {/* 分子类型 (Molecular Type) */}
                   <div className="space-y-2">
                     <label className="text-sm text-slate-500">
-                      Molecular Type <span className="text-red-500">*</span>
+                      {t('molecularType')} <span className="text-red-500">*</span>
                     </label>
                     <div className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3 lg:grid-cols-4">
                       {MolecularList.map((item) => (
@@ -323,7 +325,7 @@ export function MolecularGenerationPanel() {
             <div className="space-y-3">
               <label className="flex cursor-pointer items-center gap-3">
                 <RadioGroupItem value={GenMolType.SubstituteCalc} />
-                <span className="text-sm font-medium">Add Substituents</span>
+                <span className="text-sm font-medium">{t('addSubstituents')}</span>
               </label>
 
               {type === GenMolType.SubstituteCalc && (
@@ -331,12 +333,12 @@ export function MolecularGenerationPanel() {
                   {/* 添加取代基类型 dropdown */}
                   <div className="space-y-2">
                     <label className="text-sm text-slate-500">
-                      Add Substituent Type <span className="text-red-500">*</span>
+                      {t('addSubstituentType')} <span className="text-red-500">*</span>
                     </label>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="w-full justify-between rounded-lg">
-                          Add Group Type
+                          {t('addGroupType')}
                           <ChevronDown className="h-4 w-4 opacity-50" />
                         </Button>
                       </DropdownMenuTrigger>
@@ -358,8 +360,8 @@ export function MolecularGenerationPanel() {
                   {functionalGroups.length > 0 && (
                     <div className="space-y-2">
                       <div className="flex items-center gap-3 px-1 text-xs text-slate-500">
-                        <span className="flex-1">Name</span>
-                        <span className="flex-1">Quantity</span>
+                        <span className="flex-1">{t('groupName')}</span>
+                        <span className="flex-1">{t('groupQuantity')}</span>
                         <span className="w-8 shrink-0" />
                       </div>
                       {functionalGroups.map((group) => (

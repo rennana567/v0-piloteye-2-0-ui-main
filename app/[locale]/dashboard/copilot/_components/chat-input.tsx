@@ -1,6 +1,7 @@
 'use client'
 
 import { FormEvent, useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { ArrowUp, Square } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ interface ChatInputProps {
 }
 
 export function ChatInput({ value, isStreaming, onChange, onSend, onStop }: ChatInputProps) {
+  const t = useTranslations('copilot')
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function ChatInput({ value, isStreaming, onChange, onSend, onStop }: Chat
           ref={textareaRef}
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          placeholder="Ask Piloteye about simulations, retrieval, or analysis..."
+          placeholder={t('searchPlaceholder')}
           rows={1}
           className="min-h-[108px] w-full resize-none bg-transparent px-7 py-6 pr-32 text-[15px] leading-7 text-foreground outline-none placeholder:text-muted-foreground/55 md:min-h-[120px] md:text-base"
           onInput={(event) => {

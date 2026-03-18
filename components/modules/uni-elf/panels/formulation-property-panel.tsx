@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Plus, Settings, X } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -104,6 +105,9 @@ export function FormulationPropertyPanel() {
     successTitle: 'Task submitted',
     successDescription: 'Formulation property prediction is now queued.',
   })
+
+  const t = useTranslations('panelFormProp')
+  const ts = useTranslations('panelShared')
 
   /* ================================================================ */
   /*  Recipe state (Row 1 — 配方输入)                                 */
@@ -301,18 +305,18 @@ export function FormulationPropertyPanel() {
 
     // Temperature validation
     if (isNaN(temperature)) {
-      errs.temperature = 'Please enter a valid temperature'
+      errs.temperature = t('errTempInvalid')
     } else if (temperature < -70) {
-      errs.temperature = 'Temperature is too low (minimum: -70℃)'
+      errs.temperature = t('errTempLow')
     } else if (temperature > 150) {
-      errs.temperature = 'Temperature is too high (maximum: 150℃)'
+      errs.temperature = t('errTempHigh')
     }
 
     // Recipe validation
     if (recipeType === RecipeType.SolventStrengthKg) {
-      if (ions.length === 0) errs.ions = 'Solute cannot be empty'
-      if (molecules.length === 0) errs.molecules = 'Solvent cannot be empty'
-      if (solventRecipes.length === 0) errs.recipes = 'Please add at least one recipe'
+      if (ions.length === 0) errs.ions = t('errSoluteEmpty')
+      if (molecules.length === 0) errs.molecules = t('errSolventEmpty')
+      if (solventRecipes.length === 0) errs.recipes = t('errRecipeRequired')
       // Value validation
       if (
         solventRecipes.some(
@@ -321,26 +325,26 @@ export function FormulationPropertyPanel() {
             r.solvents.some((s) => s.value === null || s.value < 0),
         )
       ) {
-        errs.recipeValues = 'Recipe values must be >= 0'
+        errs.recipeValues = t('errRecipeValuesNeg')
       }
     } else if (recipeType === RecipeType.MolarRatio) {
-      if (molarRatioHetatms.length === 0) errs.hetatms = 'Components cannot be empty'
-      if (molarRatioRecipes.length === 0) errs.recipes = 'Please add at least one recipe'
+      if (molarRatioHetatms.length === 0) errs.hetatms = t('errComponentsEmpty')
+      if (molarRatioRecipes.length === 0) errs.recipes = t('errRecipeRequired')
       if (molarRatioRecipes.some((r) => r.items.some((i) => i.value === null || i.value < 0))) {
-        errs.recipeValues = 'Recipe values must be >= 0'
+        errs.recipeValues = t('errRecipeValuesNeg')
       }
     } else if (recipeType === RecipeType.MolarFraction) {
-      if (molarFractionHetatms.length === 0) errs.hetatms = 'Components cannot be empty'
-      if (molarFractionRecipes.length === 0) errs.recipes = 'Please add at least one recipe'
+      if (molarFractionHetatms.length === 0) errs.hetatms = t('errComponentsEmpty')
+      if (molarFractionRecipes.length === 0) errs.recipes = t('errRecipeRequired')
       if (
         molarFractionRecipes.some(
           (r) => r.items.some((i) => i.value === null || i.value < 0 || i.value > 1),
         )
       ) {
-        errs.recipeValues = 'Recipe values must be between 0 and 1'
+        errs.recipeValues = t('errRecipeValuesFraction')
       }
     } else if (recipeType === RecipeType.UploadFile) {
-      if (!recipeCsvFile) errs.recipeCsv = 'Please upload a recipe CSV file'
+      if (!recipeCsvFile) errs.recipeCsv = t('errRecipeCsvRequired')
     }
 
     setFieldErrors(errs)
@@ -443,14 +447,14 @@ export function FormulationPropertyPanel() {
 
   return (
     <UniElfPanelShell
-      title="Formulation Property Prediction"
-      description="Model conductivity or coulombic efficiency from formulation recipes. Configure recipes with solute/solvent mass ratio, molar ratio, or molar fraction."
+      title={t('title')}
+      description={t('description')}
       projectId={projectId}
       projects={projects}
       projectLoading={isLoading}
       projectError={error}
       onProjectChange={setProjectId}
-      submitLabel="Submit Task"
+      submitLabel={ts('submitTask')}
       submitLoading={submitLoading}
       onSubmit={handleSubmit}
     >
@@ -458,11 +462,11 @@ export function FormulationPropertyPanel() {
         {/* ================================================================ */}
         {/*  Row 1 — Recipe Configuration (配方输入)                        */}
         {/* ================================================================ */}
-        <WorkbenchSection title="Recipe Configuration">
+        <WorkbenchSection title={t('recipeConfig')}>
           <div className="space-y-5">
             {/* Recipe Type */}
             <div className="space-y-2">
-              <Label className="text-sm text-slate-500">Recipe Representation Type</Label>
+              <Label className="text-sm text-slate-500">{t('recipeRepType')}</Label>
               <RadioGroup
                 value={recipeType}
                 onValueChange={(val) => setRecipeType(val as RecipeTypeValue)}
@@ -470,19 +474,19 @@ export function FormulationPropertyPanel() {
               >
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <RadioGroupItem value={RecipeType.SolventStrengthKg} />
-                  <span>Solute Concentration (mol/kg) / Solvent Mass Ratio</span>
+                  <span>{t('solventStrength')}</span>
                 </label>
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <RadioGroupItem value={RecipeType.MolarRatio} />
-                  <span>Molar Ratio</span>
+                  <span>{t('molarRatio')}</span>
                 </label>
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <RadioGroupItem value={RecipeType.MolarFraction} />
-                  <span>Molar Fraction</span>
+                  <span>{t('molarFraction')}</span>
                 </label>
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <RadioGroupItem value={RecipeType.UploadFile} />
-                  <span>Custom Upload</span>
+                  <span>{t('customUpload')}</span>
                 </label>
               </RadioGroup>
             </div>
@@ -493,14 +497,14 @@ export function FormulationPropertyPanel() {
                 {/* Default Recipe Components */}
                 <div className="space-y-3">
                   <Label className="text-sm text-slate-500">
-                    Default Recipe <span className="text-red-500">*</span>
+                    {t('defaultRecipe')} <span className="text-red-500">*</span>
                   </Label>
 
                   {recipeType === RecipeType.SolventStrengthKg && (
                     <div className="grid gap-4 lg:grid-cols-2">
                       {/* Ions (Solute) */}
                       <ComponentEditor
-                        title="Solute (Ions)"
+                        title={t('soluteIons')}
                         items={ions}
                         presetList={PreparedIonList}
                         disabled={solventRecipes.length > 0}
@@ -516,7 +520,7 @@ export function FormulationPropertyPanel() {
 
                       {/* Molecules (Solvent) */}
                       <ComponentEditor
-                        title="Solvent (Molecules)"
+                        title={t('solventMolecules')}
                         items={molecules}
                         presetList={PreparedMoleculeList}
                         disabled={solventRecipes.length > 0}
@@ -534,7 +538,7 @@ export function FormulationPropertyPanel() {
 
                   {recipeType === RecipeType.MolarRatio && (
                     <ComponentEditor
-                      title="Components"
+                      title={t('components')}
                       items={molarRatioHetatms}
                       presetList={[...PreparedIonList, ...PreparedMoleculeList]}
                       disabled={molarRatioRecipes.length > 0}
@@ -551,7 +555,7 @@ export function FormulationPropertyPanel() {
 
                   {recipeType === RecipeType.MolarFraction && (
                     <ComponentEditor
-                      title="Components"
+                      title={t('components')}
                       items={molarFractionHetatms}
                       presetList={[...PreparedIonList, ...PreparedMoleculeList]}
                       disabled={molarFractionRecipes.length > 0}
@@ -570,7 +574,7 @@ export function FormulationPropertyPanel() {
                 {/* Recipe List */}
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm text-slate-500">Recipe List</Label>
+                    <Label className="text-sm text-slate-500">{t('recipeList')}</Label>
                     <div className="flex items-center gap-2">
                       {currentRecipeCount > 0 && (
                         <Button
@@ -579,7 +583,7 @@ export function FormulationPropertyPanel() {
                           className="h-7 text-xs text-red-500 hover:text-red-600"
                           onClick={deleteAllRecipes}
                         >
-                          Delete All
+                          {t('deleteAll')}
                         </Button>
                       )}
                       <Button
@@ -589,7 +593,7 @@ export function FormulationPropertyPanel() {
                         onClick={addRecipe}
                       >
                         <Plus className="mr-1 h-3 w-3" />
-                        Add Recipe
+                        {t('addRecipe')}
                       </Button>
                     </div>
                   </div>
@@ -603,20 +607,20 @@ export function FormulationPropertyPanel() {
                       {solventRecipes.map((recipe, rIdx) => (
                         <div key={recipe.key} className="space-y-2 rounded-lg border border-slate-200/80 bg-white p-3">
                           <div className="flex items-center justify-between">
-                            <span className="text-sm text-slate-500">Recipe {rIdx + 1}</span>
+                            <span className="text-sm text-slate-500">{t('recipe', { index: rIdx + 1 })}</span>
                             <Button
                               variant="ghost"
                               size="sm"
                               className="h-6 text-xs text-red-500"
                               onClick={() => setSolventRecipes((prev) => prev.filter((_, i) => i !== rIdx))}
                             >
-                              Delete
+                              {t('delete')}
                             </Button>
                           </div>
                           <div className="grid gap-3 sm:grid-cols-2">
                             {/* Solute (mol/kg) */}
                             <div className="space-y-1.5">
-                              <span className="text-xs font-medium text-slate-600">Solute (mol/kg)</span>
+                              <span className="text-xs font-medium text-slate-600">{t('soluteMolKg')}</span>
                               {recipe.solutes.map((s, sIdx) => (
                                 <div key={s.name} className="flex items-center gap-2">
                                   <span className="w-12 text-xs text-slate-700">{s.name}</span>
@@ -646,7 +650,7 @@ export function FormulationPropertyPanel() {
                             </div>
                             {/* Solvent Mass Ratio */}
                             <div className="space-y-1.5">
-                              <span className="text-xs font-medium text-slate-600">Solvent Mass Ratio</span>
+                              <span className="text-xs font-medium text-slate-600">{t('solventMassRatio')}</span>
                               {recipe.solvents.map((s, sIdx) => (
                                 <div key={s.name} className="flex items-center gap-2">
                                   <span className="w-12 text-xs text-slate-700">{s.name}</span>
@@ -737,7 +741,7 @@ export function FormulationPropertyPanel() {
 
                   {currentRecipeCount === 0 && (
                     <p className="text-xs text-slate-400">
-                      No recipes configured. Click &quot;Add Recipe&quot; to add one.
+                      {t('noRecipes')}
                     </p>
                   )}
                 </div>
@@ -746,7 +750,7 @@ export function FormulationPropertyPanel() {
               /* ---- Upload Recipe CSV ---- */
               <div className="space-y-3">
                 <Label className="text-sm text-slate-500">
-                  Upload Formulation File <span className="text-red-500">*</span>
+                  {t('uploadFormFile')} <span className="text-red-500">*</span>
                 </Label>
                 <div className="flex items-center gap-3">
                   <label className="cursor-pointer">
@@ -759,7 +763,7 @@ export function FormulationPropertyPanel() {
                         el?.click()
                       }}
                     >
-                      Choose CSV File
+                      {t('chooseCsvFile')}
                     </Button>
                     <input
                       id="recipe-csv-upload"
@@ -782,7 +786,7 @@ export function FormulationPropertyPanel() {
                       </Button>
                     </div>
                   ) : (
-                    <span className="text-xs text-slate-400">No file selected</span>
+                    <span className="text-xs text-slate-400">{t('noFileSelected')}</span>
                   )}
                 </div>
                 {fieldErrors.recipeCsv && <p className="text-xs text-red-600">{fieldErrors.recipeCsv}</p>}
@@ -798,18 +802,18 @@ export function FormulationPropertyPanel() {
           title={
             <span className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
-              Task Configuration
+              {ts('taskConfig')}
             </span>
           }
         >
           <div className="space-y-4">
             {/* Parameter Settings */}
-            <h4 className="text-sm font-semibold text-slate-800">Parameter Settings</h4>
+            <h4 className="text-sm font-semibold text-slate-800">{t('paramSettings')}</h4>
 
             {/* Temperature */}
             <div className="space-y-2">
               <Label className="text-sm text-slate-500">
-                Temperature <span className="text-red-500">*</span>
+                {t('temperature')} <span className="text-red-500">*</span>
               </Label>
               <div className="flex items-center gap-2">
                 <Input
@@ -825,12 +829,12 @@ export function FormulationPropertyPanel() {
             </div>
 
             {/* Properties */}
-            <h4 className="text-sm font-semibold text-slate-800">Properties</h4>
+            <h4 className="text-sm font-semibold text-slate-800">{t('properties')}</h4>
 
             <div className="space-y-3">
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <Checkbox checked={conductivity} disabled />
-                <span className="text-slate-500">Conductivity</span>
+                <span className="text-slate-500">{t('conductivity')}</span>
               </label>
 
               <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -838,7 +842,7 @@ export function FormulationPropertyPanel() {
                   checked={coulombEfficiency}
                   onCheckedChange={(checked) => setCoulombEfficiency(Boolean(checked))}
                 />
-                <span>Coulombic Efficiency</span>
+                <span>{t('coulombicEfficiency')}</span>
               </label>
             </div>
           </div>
@@ -879,6 +883,7 @@ function ComponentEditor({
   onChange: (key: string, field: 'name' | 'SMILES', value: string) => void
   error?: string
 }) {
+  const t = useTranslations('panelFormProp')
   return (
     <div className="space-y-2 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
       <div className="flex items-center justify-between">
@@ -887,7 +892,7 @@ function ComponentEditor({
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm" className="h-7 rounded-md text-xs" disabled={disabled}>
               <Plus className="mr-1 h-3 w-3" />
-              Add
+              {t('add')}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="max-h-60 overflow-auto">
@@ -898,7 +903,7 @@ function ComponentEditor({
                   {p.name}
                 </DropdownMenuItem>
               ))}
-            <DropdownMenuItem onClick={() => onAdd()}>Custom...</DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onAdd()}>{t('custom')}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -908,14 +913,14 @@ function ComponentEditor({
             value={item.name}
             onChange={(e) => onChange(item.key, 'name', e.target.value)}
             className="h-8 w-20 rounded-md text-xs"
-            placeholder="Name"
+            placeholder={t('namePlaceholder')}
             disabled={disabled}
           />
           <Input
             value={item.SMILES}
             onChange={(e) => onChange(item.key, 'SMILES', e.target.value)}
             className="h-8 flex-1 rounded-md font-mono text-xs"
-            placeholder="SMILES"
+            placeholder={t('smilesPlaceholder')}
             disabled={disabled}
           />
           <Button
@@ -948,19 +953,20 @@ function FlatRecipeCard({
   onValueChange: (itemIndex: number, value: number) => void
   step?: number
 }) {
+  const t = useTranslations('panelFormProp')
   return (
     <div className="space-y-2 rounded-lg border border-slate-200/80 bg-white p-3">
       <div className="flex items-center justify-between">
-        <span className="text-sm text-slate-500">Recipe {index + 1}</span>
+        <span className="text-sm text-slate-500">{t('recipe', { index: index + 1 })}</span>
         <Button variant="ghost" size="sm" className="h-6 text-xs text-red-500" onClick={onDelete}>
-          Delete
+          {t('delete')}
         </Button>
       </div>
       <div className="space-y-1.5">
         <div className="flex items-center gap-2 text-xs text-slate-500">
-          <span className="w-12">Name</span>
-          <span className="flex-1">SMILES</span>
-          <span className="w-20">Value</span>
+          <span className="w-12">{t('colName')}</span>
+          <span className="flex-1">{t('colSmiles')}</span>
+          <span className="w-20">{t('colValue')}</span>
         </div>
         {recipe.items.map((item, iIdx) => (
           <div key={item.name} className="flex items-center gap-2">

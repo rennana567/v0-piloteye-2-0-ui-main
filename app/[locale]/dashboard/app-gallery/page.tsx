@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useTranslations } from 'next-intl'
 import { motion } from 'framer-motion'
 import {
     ExternalLink,
@@ -16,90 +17,6 @@ import {
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-
-// Mock Data for the App Gallery
-const apps = [
-    {
-        id: 1,
-        title: "Bohrium Molecular Studio",
-        description: "Advanced molecular dynamics simulation and visualization suite.",
-        icon: Atom,
-        category: "Simulation",
-        url: "#",
-        popular: true,
-        image: "/hero-molecular.jpg"
-    },
-    {
-        id: 2,
-        title: "DeepPotential Lab",
-        description: "Next-generation neural network potential generation.",
-        icon: Cpu,
-        category: "AI Training",
-        url: "#",
-        popular: true,
-        image: "/molecular-flow-bg.jpg"
-    },
-    {
-        id: 3,
-        title: "ChemiScope",
-        description: "Interactive structure-property explorer for massive datasets.",
-        icon: Microscope,
-        category: "Analysis",
-        url: "#",
-        popular: false,
-        image: "/eta_card_bg.png"
-    },
-    {
-        id: 4,
-        title: "BioFold Alpha",
-        description: "Protein structure prediction and folding dynamics analysis tool.",
-        icon: Dna,
-        category: "Biology",
-        url: "#",
-        popular: false,
-        image: "/hero-background.jpg"
-    },
-    {
-        id: 5,
-        title: "Global Data Hub",
-        description: "Unified access point for worldwide material science databases.",
-        icon: Globe2,
-        category: "Data",
-        url: "#",
-        popular: false,
-        image: "/uni_elf_card_bg.png"
-    },
-    {
-        id: 6,
-        title: "Reaction Pathway Solver",
-        description: "Automated transition state finding and reaction mechanism analysis.",
-        icon: FlaskConical,
-        category: "Chemistry",
-        url: "#",
-        popular: false,
-        image: "/uni_aims_card_bg.png"
-    },
-    {
-        id: 7,
-        title: "Knowledge Graph Explorer",
-        description: "Semantic search and relationship mapping for scientific literature.",
-        icon: DatabaseZap,
-        category: "Research",
-        url: "#",
-        popular: false,
-        image: "/hero-molecular.jpg"
-    },
-    {
-        id: 8,
-        title: "Experiment Copilot",
-        description: "AI-assisted experimental design and parameter optimization.",
-        icon: Bot,
-        category: "AI Assistant",
-        url: "#",
-        popular: true,
-        image: "/molecular-flow-bg.jpg"
-    }
-]
 
 const containerVariants = {
     hidden: { opacity: 0 },
@@ -125,16 +42,29 @@ const itemVariants = {
 }
 
 export default function AppGalleryPage() {
+    const t = useTranslations('appGallery')
+    const tc = useTranslations('common')
+
+    const apps = [
+        { id: 1, title: t('app1Title'), description: t('app1Desc'), icon: Atom, category: t('catSimulation'), url: "#", popular: true, image: "/hero-molecular.jpg" },
+        { id: 2, title: t('app2Title'), description: t('app2Desc'), icon: Cpu, category: t('catAITraining'), url: "#", popular: true, image: "/molecular-flow-bg.jpg" },
+        { id: 3, title: t('app3Title'), description: t('app3Desc'), icon: Microscope, category: t('catAnalysis'), url: "#", popular: false, image: "/eta_card_bg.png" },
+        { id: 4, title: t('app4Title'), description: t('app4Desc'), icon: Dna, category: t('catBiology'), url: "#", popular: false, image: "/hero-background.jpg" },
+        { id: 5, title: t('app5Title'), description: t('app5Desc'), icon: Globe2, category: t('catData'), url: "#", popular: false, image: "/uni_elf_card_bg.png" },
+        { id: 6, title: t('app6Title'), description: t('app6Desc'), icon: FlaskConical, category: t('catChemistry'), url: "#", popular: false, image: "/uni_aims_card_bg.png" },
+        { id: 7, title: t('app7Title'), description: t('app7Desc'), icon: DatabaseZap, category: t('catResearch'), url: "#", popular: false, image: "/hero-molecular.jpg" },
+        { id: 8, title: t('app8Title'), description: t('app8Desc'), icon: Bot, category: t('catAIAssistant'), url: "#", popular: true, image: "/molecular-flow-bg.jpg" },
+    ]
+
     return (
         <div className="space-y-8 animate-in fade-in duration-500">
             {/* Header Section */}
             <div className="flex flex-col gap-2">
                 <h1 className="text-3xl font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">
-                    App Gallery
+                    {t('title')}
                 </h1>
                 <p className="text-muted-foreground w-full max-w-2xl">
-                    Explore the ecosystem of specialized applications powered by Bohrium.
-                    Seamlessly integrate these tools into your Piloteye workflow.
+                    {t('description')}
                 </p>
             </div>
 
@@ -176,7 +106,7 @@ export default function AppGalleryPage() {
                                     </div>
                                     {app.popular && (
                                         <Badge variant="secondary" className="bg-background/80 backdrop-blur-md text-foreground/80 border border-border/50 text-[10px] h-5 px-1.5 shadow-sm">
-                                            Popular
+                                            {tc('popular')}
                                         </Badge>
                                     )}
                                 </div>
@@ -191,7 +121,7 @@ export default function AppGalleryPage() {
 
                                 {/* Action Link */}
                                 <div className="pt-2 flex items-center text-xs font-semibold text-primary opacity-0 group-hover:opacity-100 transition-all duration-300 transform translate-y-2 group-hover:translate-y-0">
-                                    <span>Open Application</span>
+                                    <span>{tc('openApplication')}</span>
                                     <ExternalLink className="ml-2 w-3 h-3" />
                                 </div>
                             </div>

@@ -1,7 +1,8 @@
 'use client'
 
 import { FormEvent } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import { ArrowRight, Search, Sparkles } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,13 @@ export function CopilotHome({
   isSubmitting,
   contextHint,
 }: CopilotHomeProps) {
+  const t = useTranslations('copilot')
+  const tc = useTranslations('common')
+  const scenarioLabels: Record<string, { title: string; description: string }> = {
+    literature: { title: t('scenarioLiterature'), description: t('scenarioLiteratureDesc') },
+    qa: { title: t('scenarioQA'), description: t('scenarioQADesc') },
+    agent: { title: t('scenarioAgent'), description: t('scenarioAgentDesc') },
+  }
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault()
     onSubmit()
@@ -43,10 +51,10 @@ export function CopilotHome({
           <Sparkles className="h-8 w-8 text-primary" />
         </div>
         <h1 className="text-5xl md:text-6xl font-bold tracking-tight text-foreground bg-clip-text text-transparent bg-gradient-to-br from-foreground via-foreground/90 to-foreground/50 pb-2">
-          Good Afternoon, Dr. Chen
+          {t('greeting')}
         </h1>
         <p className="text-xl text-muted-foreground/80">
-          Your AI Copilot is ready. What would you like to research today?
+          {t('readyPrompt')}
         </p>
         {contextHint ? <p className="text-xs text-muted-foreground">{contextHint}</p> : null}
       </div>
@@ -60,7 +68,7 @@ export function CopilotHome({
               type="text"
               value={value}
               onChange={(event) => onChange(event.target.value)}
-              placeholder="Ask Piloteye about simulations, retrieval, or analysis..."
+              placeholder={t('searchPlaceholder')}
               className="w-full h-20 pl-16 pr-20 bg-transparent text-base md:text-lg border-none focus:outline-none placeholder:text-muted-foreground/40 font-medium text-foreground"
             />
             <div className="absolute right-4 flex items-center gap-2">
@@ -85,7 +93,7 @@ export function CopilotHome({
       <div className="w-full max-w-4xl px-4">
         <div className="flex items-center justify-center mb-6">
           <h3 className="text-sm font-mono font-bold text-muted-foreground uppercase tracking-[0.2em]">
-            Capabilities Explorer
+            {t('capabilitiesExplorer')}
           </h3>
         </div>
 
@@ -109,15 +117,15 @@ export function CopilotHome({
                 </div>
 
                 <h3 className="text-xl font-bold text-foreground mb-2">
-                  {scenario.title}
+                  {scenarioLabels[scenario.id]?.title ?? scenario.title}
                 </h3>
 
                 <p className="text-sm text-muted-foreground leading-relaxed flex-grow">
-                  {scenario.description}
+                  {scenarioLabels[scenario.id]?.description ?? scenario.description}
                 </p>
 
                 <div className="mt-6 flex items-center gap-2 text-xs font-bold text-primary opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
-                  <span>View Example</span>
+                  <span>{tc('viewExample')}</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </div>
               </div>

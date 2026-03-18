@@ -1,6 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Loader2 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -40,11 +41,12 @@ export function UniElfPanelShell({
   onProjectChange,
   summary,
   children,
-  submitLabel = 'Create Task',
+  submitLabel,
   submitLoading = false,
   submitDisabled = false,
   onSubmit,
 }: UniElfPanelShellProps) {
+  const t = useTranslations('panelShared')
   return (
     <div className="space-y-6">
       <div className="space-y-1 px-1 pt-2">
@@ -59,14 +61,14 @@ export function UniElfPanelShell({
           {summary ? <div className="mb-3 min-h-6">{summary}</div> : null}
           <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
             <label className="block space-y-1 text-sm md:min-w-[380px]">
-              <span className="font-medium text-slate-600">Bohrium Project</span>
+              <span className="font-medium text-slate-600">{t('bohriumProject')}</span>
               <Select
                 value={projectId ? String(projectId) : undefined}
                 onValueChange={(value) => onProjectChange(Number(value))}
                 disabled={projectLoading || projects.length === 0}
               >
                 <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'mt-2 w-full')}>
-                  <SelectValue placeholder={projectLoading ? 'Loading projects...' : 'Select a project'} />
+                  <SelectValue placeholder={projectLoading ? t('loadingProjects') : t('selectProject')} />
                 </SelectTrigger>
                 <SelectContent className="rounded-xl border-slate-200">
                   {projects.map((item) => (
@@ -87,7 +89,7 @@ export function UniElfPanelShell({
               )}
             >
               {submitLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              {submitLabel}
+              {submitLabel || t('createTask')}
             </Button>
           </div>
         </div>

@@ -32,6 +32,7 @@ import { TaskSuccessDialog } from '../components/task-success-dialog'
 import { UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
+import { useTranslations } from 'next-intl'
 
 /* ------------------------------------------------------------------ */
 /*  Constants (ported from dp-bohrium-web MDInitialValues/MDPage)      */
@@ -42,6 +43,12 @@ const RecipeType = {
   MolecularNum: 'molecular_num',
 } as const
 type RecipeTypeValue = (typeof RecipeType)[keyof typeof RecipeType]
+
+/** electro_md 运行时只接受中文枚举，提交时需映射为中文 */
+const ELECTRO_MD_RECIPE_TYPE_TO_CN: Record<RecipeTypeValue, string> = {
+  [RecipeType.SolventStrength]: '溶质浓度（mol/L）/溶剂质量比',
+  [RecipeType.MolecularNum]: '分子数量',
+}
 
 const PresetStepsType = {
   Product: 'product',
@@ -132,6 +139,8 @@ export function ElectrolyteSimulationPanel() {
     successTitle: 'Task submitted',
     successDescription: 'Electrolyte simulation has been queued.',
   })
+  const t = useTranslations('panelElecSim')
+  const ts = useTranslations('panelShared')
 
   /* ================================================================ */
   /*  Recipe state (Row 1 — 配方输入)                                 */
@@ -222,10 +231,10 @@ export function ElectrolyteSimulationPanel() {
   const [residenceTimeRefResnames, setResidenceTimeRefResnames] = useState<string[]>([])
   const [residenceTimeSelResnames, setResidenceTimeSelResnames] = useState<string[]>([])
   const [residenceTimeMinA, setResidenceTimeMinA] = useState<number>(0)
-  const [residenceTimeCutoffA, setResidenceTimeCutoffA] = useState<number>(0)
-  const [residenceTimeMode, setResidenceTimeMode] = useState<string>('')
+  const [residenceTimeCutoffA, setResidenceTimeCutoffA] = useState<number>(4)
+  const [residenceTimeMode, setResidenceTimeMode] = useState<string>('continuous')
   const [residenceTimeGapThreshold, setResidenceTimeGapThreshold] = useState<number>(0)
-  const [residenceTimeCorrelationDepth, setResidenceTimeCorrelationDepth] = useState<number>(1)
+  const [residenceTimeCorrelationDepth, setResidenceTimeCorrelationDepth] = useState<number>(200)
 
   /* ---- validation state ---- */
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
@@ -296,10 +305,10 @@ export function ElectrolyteSimulationPanel() {
     const warns: Record<string, string> = {}
 
     if (temperature <= 0) {
-      errs.temperature = 'The simulated temperature must be greater than 0'
+      errs.temperature = t('errTempPositive')
     }
     if (temperature > 350) {
-      warns.temperature = 'Temperature is too high.'
+      warns.temperature = t('warnTempHigh')
     }
 
     // At least one property must be selected
@@ -320,22 +329,83 @@ export function ElectrolyteSimulationPanel() {
     ].some(Boolean)
 
     if (!anyProperty) {
-      errs.properties = 'Please select at least one property'
+      errs.properties = t('errPropertyRequired')
     }
 
-    // Recipe validation
+    // Recipe validation (same as dp-bohrium-web electrolyte-design)
     if (recipeType === RecipeType.SolventStrength) {
-      if (ions.length === 0) errs.ions = 'Solute cannot be empty'
-      if (molecules.length === 0) errs.molecules = 'Solvent cannot be empty'
+      if (ions.length === 0) errs.ions = t('errSoluteEmpty')
+      if (molecules.length === 0) errs.molecules = t('errSolventEmpty')
+      if (solventRecipes.length === 0) errs.recipe = t('errRecipeRequired')
     } else {
-      if (hetatms.length === 0) errs.hetatms = 'Components cannot be empty'
+      if (hetatms.length === 0) errs.hetatms = t('errComponentsEmpty')
+      if (molecularRecipes.length === 0) errs.recipe = t('errRecipeRequired')
     }
 
-    // AGG-SSIP-CIP overlap validation
+    // Conductivity: when enabled, at least one calculation method required
+    if (conductivityCalc && conductivityMethods.length === 0) {
+      errs.conductivityMethods = t('errCondMethodRequired')
+    }
+
+    // Diffusion: when enabled, at least one ion type required
+    if (diffusion && diffusionSel.length === 0) errs.diffusionSel = t('errDiffusionSelRequired')
+
+    // RDF: when enabled, reference and selection required
+    if (rdf) {
+      if (!rdfRef?.trim()) errs.rdfRef = t('errRdfRefRequired')
+      if (rdfSel.length === 0) errs.rdfSel = t('errRdfSelRequired')
+    }
+
+    // Redox: when enabled, sub-fields required by type (same as bohrium-web MDForm)
+    if (redox) {
+      if (redoxType === RedoxType.MdAssist) {
+        if (!mdAssistRedoxSel?.trim()) errs.redoxMdAssist = t('errRedoxIonType')
+        if (mdAssistScreenNum <= 0 || !Number.isInteger(mdAssistScreenNum))
+          errs.redoxMdAssistNum = t('errRedoxIonCount')
+      } else if (redoxType === RedoxType.Cluster) {
+        if (clusterRedoxSel.length === 0) errs.redoxCluster = t('errRedoxClusterCenter')
+        if (clusterCutoff < 0.01) errs.redoxClusterCutoff = t('errRedoxCutoff')
+      } else if (redoxType === RedoxType.Fragments) {
+        if (!fragmentRedoxSel?.trim()) errs.redoxFragment = t('errRedoxFragmentCenter')
+        if (fragmentSurroundingList.length === 0) errs.redoxFragmentSurrounding = t('errRedoxFragmentSurrounding')
+        if (fragmentCutoff < 0.01) errs.redoxFragmentCutoff = t('errRedoxCutoff')
+      }
+    }
+
+    // Binding energy: when enabled, at least one component and cutoff required
+    if (bindingEnergyCalc) {
+      if (bindingEnergyFragmentDict.length === 0) errs.bindingEnergy = t('errBindingComponent')
+      if (bindingEnergyFragmentCutoff < 0.01) errs.bindingEnergyCutoff = t('errBindingCutoff')
+    }
+
+    // Desolvation energy: when enabled, fragment list and cutoff required
+    if (desolvationEnergyCalc) {
+      if (desolvationEnergyFragmentList.length === 0) errs.desolvationEnergy = t('errDesolvCluster')
+      if (desolvationEnergyFragmentCutoff < 0.01) errs.desolvationEnergyCutoff = t('errRedoxCutoff')
+    }
+
+    // Solvation (AGG-SSIP-CIP): when enabled, all three groups required and no overlap
     if (calcSolvation) {
-      if (solvationCationError) errs.solvationCation = solvationCationError
-      if (solvationAnionError) errs.solvationAnion = solvationAnionError
-      if (solvationSolventError) errs.solvationSolvent = solvationSolventError
+      if (solvationCenterCation.length === 0) errs.solvationCation = t('errSolvationCation')
+      else if (solvationCationError) errs.solvationCation = solvationCationError
+      if (solvationAnion.length === 0) errs.solvationAnion = t('errSolvationAnion')
+      else if (solvationAnionError) errs.solvationAnion = solvationAnionError
+      if (solvationSolvent.length === 0) errs.solvationSolvent = t('errSolvationSolvent')
+      else if (solvationSolventError) errs.solvationSolvent = solvationSolventError
+    }
+
+    // Dielectric (kappa): when enabled, at least one method (FDC or EH) required
+    if (calcDielectric && !dielectricCalcFDC && !dielectricCalcEH) {
+      errs.dielectric = t('errDielectricMethod')
+    }
+
+    // Residence Time: when enabled, ref/sel/min/cutoff/mode required; when intermittent, gap and correlation_depth required
+    if (calcResidenceTime) {
+      if (residenceTimeRefResnames.length === 0) errs.residenceTimeRef = t('errResRefRequired')
+      if (residenceTimeSelResnames.length === 0) errs.residenceTimeSel = t('errResSelRequired')
+      if (residenceTimeMode === 'intermittent') {
+        if (residenceTimeCorrelationDepth < 1) errs.residenceTimeCorrelation = t('errResCorrelation')
+      }
     }
 
     setFieldErrors(errs)
@@ -352,20 +422,27 @@ export function ElectrolyteSimulationPanel() {
       {},
     )
 
-    // Build recipe list
+    // Build recipe list (use default when none added so payload always has valid recipe data)
+    const defaultSolventRecipe = [{ solutes: { LI: 10, PF6: 10 }, solvents: { EC: 50, DMC: 50 } }]
     let cmmRecipeList: unknown[]
     let molecularTypeNumber: unknown[]
     if (recipeType === RecipeType.SolventStrength) {
-      cmmRecipeList = solventRecipes.map((r) => ({
-        solutes: r.solutes.reduce<Record<string, number>>((acc, s) => ({ ...acc, [s.name]: s.value }), {}),
-        solvents: r.solvents.reduce<Record<string, number>>((acc, s) => ({ ...acc, [s.name]: s.value }), {}),
-      }))
+      cmmRecipeList =
+        solventRecipes.length > 0
+          ? solventRecipes.map((r) => ({
+              solutes: r.solutes.reduce<Record<string, number>>((acc, s) => ({ ...acc, [s.name]: s.value }), {}),
+              solvents: r.solvents.reduce<Record<string, number>>((acc, s) => ({ ...acc, [s.name]: s.value }), {}),
+            }))
+          : defaultSolventRecipe
       molecularTypeNumber = [{ FSI: 20, EC: 20, DME: 20 }]
     } else {
-      cmmRecipeList = [{ solutes: { LI: 10, PF6: 10 }, solvents: { EC: 50, DMC: 50 } }]
-      molecularTypeNumber = molecularRecipes.map((r) =>
-        r.items.reduce<Record<string, number>>((acc, item) => ({ ...acc, [item.name]: item.value }), {}),
-      )
+      cmmRecipeList = defaultSolventRecipe
+      molecularTypeNumber =
+        molecularRecipes.length > 0
+          ? molecularRecipes.map((r) =>
+              r.items.reduce<Record<string, number>>((acc, item) => ({ ...acc, [item.name]: item.value }), {}),
+            )
+          : [{ FSI: 20, EC: 20, DME: 20 }]
     }
 
     // Build redox payload
@@ -407,7 +484,7 @@ export function ElectrolyteSimulationPanel() {
     const input: Record<string, unknown> = {
       force_field_type: 'gaff',
       preset_mdsteps_type: presetStepsType,
-      recipe_type: recipeType,
+      recipe_type: ELECTRO_MD_RECIPE_TYPE_TO_CN[recipeType],
       molecular_type_number: molecularTypeNumber,
       cmm_solvents_default: cmmSolventsDefault,
       cmm_solutes_default: {},
@@ -535,14 +612,61 @@ export function ElectrolyteSimulationPanel() {
       if (group !== 'solvent') others.push(solvationSolvent)
       const otherSet = new Set(others.flat())
       const hasOverlap = current.some((v) => otherSet.has(v))
-      return hasOverlap ? 'Selections cannot overlap — each component can only appear in one of Center Cation, Anion, or Solvent Molecule.' : null
+      return hasOverlap ? t('errSolvationOverlap') : null
     },
-    [solvationCenterCation, solvationAnion, solvationSolvent],
+    [solvationCenterCation, solvationAnion, solvationSolvent, t],
   )
 
   const solvationCationError = checkSolvationOverlap('cation', solvationCenterCation)
   const solvationAnionError = checkSolvationOverlap('anion', solvationAnion)
   const solvationSolventError = checkSolvationOverlap('solvent', solvationSolvent)
+
+  // Same conditions as validate() so button is disabled when form is invalid (align with dp-bohrium-web electrolyte-design)
+  const submitDisabled =
+    temperature <= 0 ||
+    ![
+      conductivityCalc,
+      calcStructureBriefing,
+      diffusion,
+      rdf,
+      redox,
+      bindingEnergyCalc,
+      desolvationEnergyCalc,
+      calcDensity,
+      calcViscosity,
+      calcSolvation,
+      calcIr,
+      calcDielectric,
+      calcResidenceTime,
+    ].some(Boolean) ||
+    (recipeType === RecipeType.SolventStrength &&
+      (ions.length === 0 || molecules.length === 0 || solventRecipes.length === 0)) ||
+    (recipeType === RecipeType.MolecularNum && (hetatms.length === 0 || molecularRecipes.length === 0)) ||
+    (conductivityCalc && conductivityMethods.length === 0) ||
+    (diffusion && diffusionSel.length === 0) ||
+    (rdf && (!rdfRef?.trim() || rdfSel.length === 0)) ||
+    (redox &&
+      (redoxType === RedoxType.MdAssist
+        ? (!mdAssistRedoxSel?.trim() || mdAssistScreenNum <= 0 || !Number.isInteger(mdAssistScreenNum))
+        : redoxType === RedoxType.Cluster
+          ? clusterRedoxSel.length === 0 || clusterCutoff < 0.01
+          : redoxType === RedoxType.Fragments
+            ? !fragmentRedoxSel?.trim() || fragmentSurroundingList.length === 0 || fragmentCutoff < 0.01
+            : false)) ||
+    (bindingEnergyCalc &&
+      (bindingEnergyFragmentDict.length === 0 || bindingEnergyFragmentCutoff < 0.01)) ||
+    (desolvationEnergyCalc &&
+      (desolvationEnergyFragmentList.length === 0 || desolvationEnergyFragmentCutoff < 0.01)) ||
+    (calcSolvation &&
+      (solvationCenterCation.length === 0 ||
+        solvationAnion.length === 0 ||
+        solvationSolvent.length === 0 ||
+        !!(solvationCationError || solvationAnionError || solvationSolventError))) ||
+    (calcDielectric && !dielectricCalcFDC && !dielectricCalcEH) ||
+    (calcResidenceTime &&
+      (residenceTimeRefResnames.length === 0 ||
+        residenceTimeSelResnames.length === 0 ||
+        (residenceTimeMode === 'intermittent' && residenceTimeCorrelationDepth < 1)))
 
   const toggleResidenceTimeSelResnames = (name: string, checked: boolean) => {
     setResidenceTimeSelResnames((prev) => (checked ? [...prev, name] : prev.filter((n) => n !== name)))
@@ -554,21 +678,22 @@ export function ElectrolyteSimulationPanel() {
 
   return (
     <UniElfPanelShell
-      title="Electrolyte Property Simulation"
-      description="Configure electrolyte recipes, simulation parameters, and analysis options to launch the MD-based electrolyte property simulation workflow."
+      title={t('title')}
+      description={t('description')}
       projectId={projectId}
       projects={projects}
       projectLoading={isLoading}
       projectError={error}
       onProjectChange={setProjectId}
-      submitLabel="Submit Task"
+      submitLabel={ts('submitTask')}
       submitLoading={submitLoading}
+      submitDisabled={submitDisabled}
       onSubmit={handleSubmit}
       summary={
         fieldWarnings.temperature ? (
           <p className="text-xs leading-5 text-amber-600">{fieldWarnings.temperature}</p>
         ) : (
-          <p className="text-xs leading-5 text-muted-foreground">Optimized for the common MD submission path.</p>
+          <p className="text-xs leading-5 text-muted-foreground">{t('summaryDefault')}</p>
         )
       }
     >
@@ -576,11 +701,11 @@ export function ElectrolyteSimulationPanel() {
         {/* ================================================================ */}
         {/*  Row 1 — Recipe Configuration (配方输入)                        */}
         {/* ================================================================ */}
-        <WorkbenchSection title="Recipe Configuration">
+        <WorkbenchSection title={t('recipeConfig')}>
           <div className="space-y-5">
             {/* Recipe Type */}
             <div className="space-y-2">
-              <Label className="text-sm text-slate-500">Recipe Representation Type</Label>
+              <Label className="text-sm text-slate-500">{t('recipeRepType')}</Label>
               <RadioGroup
                 value={recipeType}
                 onValueChange={(val) => setRecipeType(val as RecipeTypeValue)}
@@ -588,11 +713,11 @@ export function ElectrolyteSimulationPanel() {
               >
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <RadioGroupItem value={RecipeType.SolventStrength} />
-                  <span>Solute/Solvent Mass Ratio</span>
+                  <span>{t('solventStrength')}</span>
                 </label>
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <RadioGroupItem value={RecipeType.MolecularNum} />
-                  <span>Molecular Number</span>
+                  <span>{t('molecularNumber')}</span>
                 </label>
               </RadioGroup>
             </div>
@@ -600,7 +725,7 @@ export function ElectrolyteSimulationPanel() {
             {/* Default Recipe Components */}
             <div className="space-y-3">
               <Label className="text-sm text-slate-500">
-                Default Recipe <span className="text-red-500">*</span>
+                {t('defaultRecipe')} <span className="text-red-500">*</span>
               </Label>
 
               {recipeType === RecipeType.SolventStrength ? (
@@ -608,12 +733,12 @@ export function ElectrolyteSimulationPanel() {
                   {/* Ions (Solute) */}
                   <div className="space-y-2 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-slate-700">Solute (Ions)</span>
+                      <span className="text-sm font-medium text-slate-700">{t('soluteIons')}</span>
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="outline" size="sm" className="h-7 rounded-md text-xs">
                             <Plus className="mr-1 h-3 w-3" />
-                            Add
+                            {t('add')}
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent className="max-h-60 overflow-auto">
@@ -622,7 +747,7 @@ export function ElectrolyteSimulationPanel() {
                               {p.name}
                             </DropdownMenuItem>
                           ))}
-                          <DropdownMenuItem onClick={() => addIon()}>Custom...</DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => addIon()}>{t('custom')}</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -781,7 +906,7 @@ export function ElectrolyteSimulationPanel() {
             {/* Recipe List */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <Label className="text-sm text-slate-500">Recipe List</Label>
+                <Label className="text-sm text-slate-500">{t('recipeList')}</Label>
                 <div className="flex items-center gap-2">
                   {((recipeType === RecipeType.SolventStrength && solventRecipes.length > 0) ||
                     (recipeType === RecipeType.MolecularNum && molecularRecipes.length > 0)) && (
@@ -794,7 +919,7 @@ export function ElectrolyteSimulationPanel() {
                         else setMolecularRecipes([])
                       }}
                     >
-                      Delete All
+                      {t('deleteAll')}
                     </Button>
                   )}
                   <Button
@@ -807,7 +932,7 @@ export function ElectrolyteSimulationPanel() {
                     }}
                   >
                     <Plus className="mr-1 h-3 w-3" />
-                    Add Recipe
+                    {t('addRecipe')}
                   </Button>
                 </div>
               </div>
@@ -818,20 +943,20 @@ export function ElectrolyteSimulationPanel() {
                   {solventRecipes.map((recipe, rIdx) => (
                     <div key={recipe.key} className="space-y-2 rounded-lg border border-slate-200/80 bg-white p-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-slate-500">Recipe {rIdx + 1}</span>
+                        <span className="text-sm text-slate-500">{t('recipe', { index: rIdx + 1 })}</span>
                         <Button
                           variant="ghost"
                           size="sm"
                           className="h-6 text-xs text-red-500"
                           onClick={() => setSolventRecipes((prev) => prev.filter((_, i) => i !== rIdx))}
                         >
-                          Delete
+                          {t('delete')}
                         </Button>
                       </div>
                       <div className="grid gap-3 sm:grid-cols-2">
                         {/* Solutes */}
                         <div className="space-y-1.5">
-                          <span className="text-xs font-medium text-slate-600">Concentration</span>
+                          <span className="text-xs font-medium text-slate-600">{t('concentration')}</span>
                           {recipe.solutes.map((s, sIdx) => (
                             <div key={s.name} className="flex items-center gap-2">
                               <span className="w-12 text-xs text-slate-700">{s.name}</span>
@@ -861,7 +986,7 @@ export function ElectrolyteSimulationPanel() {
                         </div>
                         {/* Solvents */}
                         <div className="space-y-1.5">
-                          <span className="text-xs font-medium text-slate-600">Solvent Mass Ratio</span>
+                          <span className="text-xs font-medium text-slate-600">{t('solventMassRatio')}</span>
                           {recipe.solvents.map((s, sIdx) => (
                             <div key={s.name} className="flex items-center gap-2">
                               <span className="w-12 text-xs text-slate-700">{s.name}</span>
@@ -901,14 +1026,14 @@ export function ElectrolyteSimulationPanel() {
                   {molecularRecipes.map((recipe, rIdx) => (
                     <div key={recipe.key} className="space-y-2 rounded-lg border border-slate-200/80 bg-white p-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-slate-500">Recipe {rIdx + 1}</span>
+                        <span className="text-sm text-slate-500">{t('recipe', { index: rIdx + 1 })}</span>
                         <Button
                           variant="ghost"
                           size="sm"
                           className="h-6 text-xs text-red-500"
                           onClick={() => setMolecularRecipes((prev) => prev.filter((_, i) => i !== rIdx))}
                         >
-                          Delete
+                          {t('delete')}
                         </Button>
                       </div>
                       <div className="space-y-1.5">
@@ -954,6 +1079,7 @@ export function ElectrolyteSimulationPanel() {
                 (recipeType === RecipeType.MolecularNum && molecularRecipes.length === 0)) && (
                 <p className="text-xs text-slate-400">No recipes configured. Click &quot;Add Recipe&quot; to add one.</p>
               )}
+              {fieldErrors.recipe && <p className="text-xs text-red-600">{fieldErrors.recipe}</p>}
             </div>
           </div>
         </WorkbenchSection>
@@ -965,13 +1091,13 @@ export function ElectrolyteSimulationPanel() {
           title={
             <span className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
-              Task Configuration
+              {ts('taskConfig')}
             </span>
           }
         >
           <div className="grid gap-5 md:items-start md:grid-cols-[minmax(0,1fr)_360px]">
             <div className="space-y-4">
-              <h4 className="text-sm font-semibold text-slate-800">Parameter Settings</h4>
+              <h4 className="text-sm font-semibold text-slate-800">{t('paramSettings')}</h4>
 
               {/* Temperature */}
               <div className="space-y-2">
@@ -1005,8 +1131,8 @@ export function ElectrolyteSimulationPanel() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={PresetStepsType.Product}>Advanced</SelectItem>
-                    <SelectItem value={PresetStepsType.Custom}>Custom</SelectItem>
+                    <SelectItem value={PresetStepsType.Product}>{t('advanced')}</SelectItem>
+                    <SelectItem value={PresetStepsType.Custom}>{t('customMode')}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -1055,7 +1181,7 @@ export function ElectrolyteSimulationPanel() {
                               toggleConductivityMethod('conductivity_charge_diffusion', Boolean(checked))
                             }
                           />
-                          <span>Charge Diffusion</span>
+                          <span>{t('chargeDiffusion')}</span>
                         </label>
                         <label className="flex cursor-pointer items-center gap-2 text-sm">
                           <Checkbox
@@ -1069,6 +1195,9 @@ export function ElectrolyteSimulationPanel() {
                       </div>
                     </div>
                   )}
+                  {fieldErrors.conductivityMethods && (
+                    <p className="text-xs text-red-600">{fieldErrors.conductivityMethods}</p>
+                  )}
                 </div>
 
               {/* Trajectory Display */}
@@ -1077,7 +1206,7 @@ export function ElectrolyteSimulationPanel() {
                   checked={calcStructureBriefing}
                   onCheckedChange={(checked) => setCalcStructureBriefing(Boolean(checked))}
                 />
-                <span>System Trajectory Evolution and Solvation Structure Display</span>
+                <span>{t('trajectoryDisplay')}</span>
               </label>
 
               {/* Diffusion */}
@@ -1087,13 +1216,13 @@ export function ElectrolyteSimulationPanel() {
                     checked={diffusion}
                     onCheckedChange={(checked) => setDiffusion(Boolean(checked))}
                   />
-                  <span>Diffusion Coefficient Calculation Selection</span>
+                  <span>{t('diffusionCoeff')}</span>
                 </label>
                 {diffusion && (
                   <div className="ml-6 space-y-2 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
                     <MatterTooltipLabel
-                      label="Select the molecule/ion type"
-                      tooltip="Please select the type of molecule/ion for which you want to complete the Diffusion Coefficient calculation"
+                      label={t('selectMolIonType')}
+                      tooltip={t('selectMolIonTypeTooltip')}
                     />
                     <div className="flex flex-wrap gap-3">
                       {matterList.map((m) => (
@@ -1108,25 +1237,28 @@ export function ElectrolyteSimulationPanel() {
                     </div>
                   </div>
                 )}
+                {fieldErrors.diffusionSel && (
+                  <p className="text-xs text-red-600">{fieldErrors.diffusionSel}</p>
+                )}
               </div>
 
               {/* RDF */}
               <div className="space-y-2">
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <Checkbox checked={rdf} onCheckedChange={(checked) => setRdf(Boolean(checked))} />
-                  <span>Radial Distribution Function (RDF) and Coordination Number Calculation</span>
+                  <span>{t('rdfCalc')}</span>
                 </label>
                 {rdf && (
                   <div className="ml-6 space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
                     {/* RDF reference center */}
                     <div className="space-y-1.5">
                       <MatterTooltipLabel
-                        label="Radial distribution function reference center selection"
-                        tooltip="Please select the molecule/ion type of the Radial Distribution Function reference center"
+                        label={t('rdfRefCenter')}
+                        tooltip={t('rdfRefCenterTooltip')}
                       />
                       <Select value={rdfRef} onValueChange={setRdfRef}>
                         <SelectTrigger className="h-9 w-60 rounded-lg border-slate-300/90 bg-white text-xs">
-                          <SelectValue placeholder="Please select" />
+                          <SelectValue placeholder={t('pleaseSelect')} />
                         </SelectTrigger>
                         <SelectContent>
                           {matterList.map((m) => (
@@ -1136,12 +1268,15 @@ export function ElectrolyteSimulationPanel() {
                           ))}
                         </SelectContent>
                       </Select>
+                      {fieldErrors.rdfRef && (
+                        <p className="text-xs text-red-600">{fieldErrors.rdfRef}</p>
+                      )}
                     </div>
                     {/* RDF surrounding selection */}
                     <div className="space-y-1.5">
                       <MatterTooltipLabel
-                        label="Particle selection around the radial distribution function"
-                        tooltip="Please select the type of molecule/ion for which you want to count the radial distribution"
+                        label={t('rdfSurrounding')}
+                        tooltip={t('rdfSurroundingTooltip')}
                       />
                       <div className="flex flex-wrap gap-3">
                         {matterList.map((m) => (
@@ -1154,6 +1289,9 @@ export function ElectrolyteSimulationPanel() {
                           </label>
                         ))}
                       </div>
+                      {fieldErrors.rdfSel && (
+                        <p className="text-xs text-red-600">{fieldErrors.rdfSel}</p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -1163,7 +1301,7 @@ export function ElectrolyteSimulationPanel() {
               <div className="space-y-2">
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <Checkbox checked={redox} onCheckedChange={(checked) => setRedox(Boolean(checked))} />
-                  <span>Redox Properties Calculations</span>
+                  <span>{t('redoxCalc')}</span>
                 </label>
                 {redox && (
                   <div className="ml-6 space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
@@ -1176,16 +1314,16 @@ export function ElectrolyteSimulationPanel() {
                       <div className="space-y-2">
                         <label className="flex cursor-pointer items-center gap-2 text-sm">
                           <RadioGroupItem value={RedoxType.MdAssist} />
-                          <span>Calculation of molecular/ion redox properties</span>
-                          <InfoTooltip text="Through molecular dynamics sampling and quantitative calculations, the most stable geometric configurations are screened out to realize the calculation of the redox properties of multi-configuration molecules." />
+                          <span>{t('redoxMdAssist')}</span>
+                          <InfoTooltip text={t('redoxMdAssistTooltip')} />
                         </label>
                         {redoxType === RedoxType.MdAssist && (
                           <div className="ml-6 space-y-2 rounded-lg border border-slate-200/60 bg-white p-3">
                             <div className="space-y-1.5">
-                              <span className="text-xs text-slate-500">Select the molecule/ion type</span>
+                              <span className="text-xs text-slate-500">{t('selectMolIonType')}</span>
                               <Select value={mdAssistRedoxSel} onValueChange={setMdAssistRedoxSel}>
                                 <SelectTrigger className="h-9 w-60 rounded-lg border-slate-300/90 bg-white text-xs">
-                                  <SelectValue placeholder="Please select" />
+                                  <SelectValue placeholder={t('pleaseSelect')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {matterList.map((m) => (
@@ -1197,7 +1335,7 @@ export function ElectrolyteSimulationPanel() {
                               </Select>
                             </div>
                             <div className="space-y-1.5">
-                              <span className="text-xs text-slate-500">Number of molecules/ions</span>
+                              <span className="text-xs text-slate-500">{t('numMolIons')}</span>
                               <Input
                                 type="number"
                                 step={1}
@@ -1215,13 +1353,13 @@ export function ElectrolyteSimulationPanel() {
                       <div className="space-y-2">
                         <label className="flex cursor-pointer items-center gap-2 text-sm">
                           <RadioGroupItem value={RedoxType.Cluster} />
-                          <span>Calculation of redox properties of solvated clusters</span>
-                          <InfoTooltip text="Through molecular dynamics sampling, the electrolyte solvates the cluster structure and calculates the redox property distribution of the solvated cluster." />
+                          <span>{t('redoxCluster')}</span>
+                          <InfoTooltip text={t('redoxClusterTooltip')} />
                         </label>
                         {redoxType === RedoxType.Cluster && (
                           <div className="ml-6 space-y-2 rounded-lg border border-slate-200/60 bg-white p-3">
                             <div className="space-y-1.5">
-                              <span className="text-xs text-slate-500">Cluster center molecule/ion type</span>
+                              <span className="text-xs text-slate-500">{t('clusterCenterType')}</span>
                               <div className="flex flex-wrap gap-3">
                                 {matterList.map((m) => (
                                   <label key={m.name} className="flex cursor-pointer items-center gap-2 text-sm">
@@ -1238,7 +1376,7 @@ export function ElectrolyteSimulationPanel() {
                             </div>
                             <div className="space-y-1.5">
                               <span className="text-xs text-slate-500">
-                                Central atom — maximum distance between surrounding atoms
+                                {t('centralAtomMaxDist')}
                               </span>
                               <div className="flex items-center gap-2">
                                 <Input
@@ -1260,18 +1398,18 @@ export function ElectrolyteSimulationPanel() {
                       <div className="space-y-2">
                         <label className="flex cursor-pointer items-center gap-2 text-sm">
                           <RadioGroupItem value={RedoxType.Fragments} />
-                          <span>Calculation of redox properties of electrolyte reaction fragments</span>
-                          <InfoTooltip text="Sampling the electrolyte reaction fragments through molecular dynamics and calculating the redox property distribution of the reaction fragments" />
+                          <span>{t('redoxFragments')}</span>
+                          <InfoTooltip text={t('redoxFragmentsTooltip')} />
                         </label>
                         {redoxType === RedoxType.Fragments && (
                           <div className="ml-6 space-y-2 rounded-lg border border-slate-200/60 bg-white p-3">
                             <div className="space-y-1.5">
                               <span className="text-xs text-slate-500">
-                                Reaction fragment center molecule/species type
+                                {t('fragmentCenterType')}
                               </span>
                               <Select value={fragmentRedoxSel} onValueChange={setFragmentRedoxSel}>
                                 <SelectTrigger className="h-9 w-60 rounded-lg border-slate-300/90 bg-white text-xs">
-                                  <SelectValue placeholder="Please select" />
+                                  <SelectValue placeholder={t('pleaseSelect')} />
                                 </SelectTrigger>
                                 <SelectContent>
                                   {matterList.map((m) => (
@@ -1284,7 +1422,7 @@ export function ElectrolyteSimulationPanel() {
                             </div>
                             <div className="space-y-1.5">
                               <span className="text-xs text-slate-500">
-                                Types of molecules/species surrounding the reaction fragment
+                                {t('fragmentSurroundingType')}
                               </span>
                               <div className="flex flex-wrap gap-3">
                                 {matterList.map((m) => (
@@ -1302,7 +1440,7 @@ export function ElectrolyteSimulationPanel() {
                             </div>
                             <div className="space-y-1.5">
                               <span className="text-xs text-slate-500">
-                                Central atom — maximum distance between surrounding atoms
+                                {t('centralAtomMaxDist')}
                               </span>
                               <div className="flex items-center gap-2">
                                 <Input
@@ -1320,6 +1458,23 @@ export function ElectrolyteSimulationPanel() {
                         )}
                       </div>
                     </RadioGroup>
+                    {(fieldErrors.redoxMdAssist ||
+                      fieldErrors.redoxMdAssistNum ||
+                      fieldErrors.redoxCluster ||
+                      fieldErrors.redoxClusterCutoff ||
+                      fieldErrors.redoxFragment ||
+                      fieldErrors.redoxFragmentSurrounding ||
+                      fieldErrors.redoxFragmentCutoff) && (
+                      <p className="text-xs text-red-600">
+                        {fieldErrors.redoxMdAssist ||
+                          fieldErrors.redoxMdAssistNum ||
+                          fieldErrors.redoxCluster ||
+                          fieldErrors.redoxClusterCutoff ||
+                          fieldErrors.redoxFragment ||
+                          fieldErrors.redoxFragmentSurrounding ||
+                          fieldErrors.redoxFragmentCutoff}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -1331,7 +1486,7 @@ export function ElectrolyteSimulationPanel() {
                     checked={bindingEnergyCalc}
                     onCheckedChange={(checked) => setBindingEnergyCalc(Boolean(checked))}
                   />
-                  <span>Component Binding Energy Calculation</span>
+                  <span>{t('bindingEnergy')}</span>
                 </label>
                 {bindingEnergyCalc && (
                   <div className="ml-6 space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
@@ -1407,6 +1562,11 @@ export function ElectrolyteSimulationPanel() {
                     </div>
                   </div>
                 )}
+                {(fieldErrors.bindingEnergy || fieldErrors.bindingEnergyCutoff) && (
+                  <p className="text-xs text-red-600">
+                    {fieldErrors.bindingEnergy || fieldErrors.bindingEnergyCutoff}
+                  </p>
+                )}
               </div>
 
               {/* Desolvation Energy */}
@@ -1441,7 +1601,7 @@ export function ElectrolyteSimulationPanel() {
                     </div>
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Central atom — maximum distance between surrounding atoms <span className="text-red-500">*</span>
+                        {t('centralAtomMaxDist')} <span className="text-red-500">*</span>
                       </span>
                       <div className="flex items-center gap-2">
                         <Input
@@ -1453,9 +1613,14 @@ export function ElectrolyteSimulationPanel() {
                           className="h-9 w-40 rounded-lg border-slate-300/90 bg-white text-xs"
                         />
                         <span className="text-xs text-slate-500">nm</span>
+                          </div>
+                        </div>
                       </div>
-                    </div>
-                  </div>
+                )}
+                {(fieldErrors.desolvationEnergy || fieldErrors.desolvationEnergyCutoff) && (
+                  <p className="text-xs text-red-600">
+                    {fieldErrors.desolvationEnergy || fieldErrors.desolvationEnergyCutoff}
+                  </p>
                 )}
               </div>
 
@@ -1465,13 +1630,13 @@ export function ElectrolyteSimulationPanel() {
                   checked={calcViscosity}
                   onCheckedChange={(checked) => setCalcViscosity(Boolean(checked))}
                 />
-                <span>Viscosity Calculation</span>
+                <span>{t('viscosityCalc')}</span>
               </label>
 
               {/* Density */}
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <Checkbox checked={calcDensity} onCheckedChange={(checked) => setCalcDensity(Boolean(checked))} />
-                <span>Density Calculation</span>
+                <span>{t('densityCalc')}</span>
               </label>
 
               {/* AGG-SSIP-CIP (Solvation) */}
@@ -1481,14 +1646,14 @@ export function ElectrolyteSimulationPanel() {
                     checked={calcSolvation}
                     onCheckedChange={(checked) => setCalcSolvation(Boolean(checked))}
                   />
-                  <span>AGG-SSIP-CIP</span>
+                  <span>{t('aggSsipCip')}</span>
                 </label>
                 {calcSolvation && (
                   <div className="ml-6 space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
                     {/* Center Cation */}
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Center Cation <span className="text-red-500">*</span>
+                        {t('centerCation')} <span className="text-red-500">*</span>
                       </span>
                       <div className="flex flex-wrap gap-3">
                         {matterList.map((m) => (
@@ -1508,7 +1673,7 @@ export function ElectrolyteSimulationPanel() {
                     {/* Anion */}
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Anion <span className="text-red-500">*</span>
+                        {t('anion')} <span className="text-red-500">*</span>
                       </span>
                       <div className="flex flex-wrap gap-3">
                         {matterList.map((m) => (
@@ -1528,7 +1693,7 @@ export function ElectrolyteSimulationPanel() {
                     {/* Solvent Molecule */}
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Solvent Molecule <span className="text-red-500">*</span>
+                        {t('solventMolecule')} <span className="text-red-500">*</span>
                       </span>
                       <div className="flex flex-wrap gap-3">
                         {matterList.map((m) => (
@@ -1552,7 +1717,7 @@ export function ElectrolyteSimulationPanel() {
               {/* IR Spectroscopy */}
               <label className="flex cursor-pointer items-center gap-2 text-sm">
                 <Checkbox checked={calcIr} onCheckedChange={(checked) => setCalcIr(Boolean(checked))} />
-                <span>Infrared Spectroscopy</span>
+                <span>{t('irSpectroscopy')}</span>
               </label>
 
               {/* Dielectric Constant */}
@@ -1562,31 +1727,34 @@ export function ElectrolyteSimulationPanel() {
                     checked={calcDielectric}
                     onCheckedChange={(checked) => setCalcDielectric(Boolean(checked))}
                   />
-                  <span>Dielectric Constant</span>
+                  <span>{t('dielectricConstant')}</span>
                 </label>
                 {calcDielectric && (
                   <div className="ml-6 space-y-2 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
                     <div className="flex items-center gap-1.5">
                       <span className="text-xs text-slate-500">
-                        Dielectric Calculation Method <span className="text-red-500">*</span>
+                        {t('dielectricMethod')} <span className="text-red-500">*</span>
                       </span>
-                      <InfoTooltip text="Choose the method for computing the dielectric constant." />
+                      <InfoTooltip text={t('dielectricMethodTooltip')} />
                     </div>
                     <label className="flex cursor-pointer items-center gap-2 text-sm">
                       <Checkbox
                         checked={dielectricCalcFDC}
                         onCheckedChange={(checked) => setDielectricCalcFDC(Boolean(checked))}
                       />
-                      <span>Fluctuation-Dissipation (FDC)</span>
+                      <span>{t('fdc')}</span>
                     </label>
                     <label className="flex cursor-pointer items-center gap-2 text-sm">
                       <Checkbox
                         checked={dielectricCalcEH}
                         onCheckedChange={(checked) => setDielectricCalcEH(Boolean(checked))}
                       />
-                      <span>External-Hamiltonian (EH)</span>
+                      <span>{t('eh')}</span>
                     </label>
                   </div>
+                )}
+                {fieldErrors.dielectric && (
+                  <p className="text-xs text-red-600">{fieldErrors.dielectric}</p>
                 )}
               </div>
 
@@ -1597,14 +1765,14 @@ export function ElectrolyteSimulationPanel() {
                     checked={calcResidenceTime}
                     onCheckedChange={(checked) => setCalcResidenceTime(Boolean(checked))}
                   />
-                  <span>Residence Time</span>
+                  <span>{t('residenceTime')}</span>
                 </label>
                 {calcResidenceTime && (
                   <div className="ml-6 space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/60 p-3">
                     {/* Reference Center */}
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Reference Center <span className="text-red-500">*</span>
+                        {t('referenceCenter')} <span className="text-red-500">*</span>
                       </span>
                       <Select
                         value={residenceTimeRefResnames.length > 0 ? residenceTimeRefResnames.join(',') : ''}
@@ -1619,8 +1787,8 @@ export function ElectrolyteSimulationPanel() {
                         }}
                       >
                         <SelectTrigger className="h-9 w-60 rounded-lg border-slate-300/90 bg-white text-xs">
-                          <SelectValue placeholder="Please select">
-                            {residenceTimeRefResnames.length > 0 ? residenceTimeRefResnames.join(', ') : 'Please select'}
+                          <SelectValue placeholder={t('pleaseSelect')}>
+                            {residenceTimeRefResnames.length > 0 ? residenceTimeRefResnames.join(', ') : t('pleaseSelect')}
                           </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -1631,12 +1799,15 @@ export function ElectrolyteSimulationPanel() {
                           ))}
                         </SelectContent>
                       </Select>
+                      {fieldErrors.residenceTimeRef && (
+                        <p className="text-xs text-red-600">{fieldErrors.residenceTimeRef}</p>
+                      )}
                     </div>
 
                     {/* Surrounding Particle */}
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Surrounding Particle <span className="text-red-500">*</span>
+                        {t('surroundingParticle')} <span className="text-red-500">*</span>
                       </span>
                       <div className="flex flex-wrap gap-3">
                         {matterList.map((m) => (
@@ -1649,12 +1820,15 @@ export function ElectrolyteSimulationPanel() {
                           </label>
                         ))}
                       </div>
+                      {fieldErrors.residenceTimeSel && (
+                        <p className="text-xs text-red-600">{fieldErrors.residenceTimeSel}</p>
+                      )}
                     </div>
 
                     {/* Minimum Distance */}
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Minimum Distance <span className="text-red-500">*</span>
+                        {t('minDistance')} <span className="text-red-500">*</span>
                       </span>
                       <div className="flex items-center gap-2">
                         <Input
@@ -1672,7 +1846,7 @@ export function ElectrolyteSimulationPanel() {
                     {/* Maximum Distance */}
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Maximum Distance <span className="text-red-500">*</span>
+                        {t('maxDistance')} <span className="text-red-500">*</span>
                       </span>
                       <div className="flex items-center gap-2">
                         <Input
@@ -1690,7 +1864,7 @@ export function ElectrolyteSimulationPanel() {
                     {/* Calculation Mode */}
                     <div className="space-y-1.5">
                       <span className="text-xs text-slate-500">
-                        Calculation Mode <span className="text-red-500">*</span>
+                        {t('calcMode')} <span className="text-red-500">*</span>
                       </span>
                       <RadioGroup
                         value={residenceTimeMode}
@@ -1699,11 +1873,11 @@ export function ElectrolyteSimulationPanel() {
                       >
                         <label className="flex cursor-pointer items-center gap-2 text-sm">
                           <RadioGroupItem value="continuous" />
-                          <span>Continuous</span>
+                          <span>{t('continuous')}</span>
                         </label>
                         <label className="flex cursor-pointer items-center gap-2 text-sm">
                           <RadioGroupItem value="intermittent" />
-                          <span>Intermittent</span>
+                          <span>{t('intermittent')}</span>
                         </label>
                       </RadioGroup>
                     </div>
@@ -1714,9 +1888,9 @@ export function ElectrolyteSimulationPanel() {
                         <div className="space-y-1.5">
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs text-slate-500">
-                              Gap Threshold <span className="text-red-500">*</span>
+                              {t('gapThreshold')} <span className="text-red-500">*</span>
                             </span>
-                            <InfoTooltip text="The maximum allowed gap duration (in ps) between consecutive residence events for them to be treated as a single event." />
+                            <InfoTooltip text={t('gapThresholdTooltip')} />
                           </div>
                           <div className="flex items-center gap-2">
                             <Input
@@ -1733,9 +1907,9 @@ export function ElectrolyteSimulationPanel() {
                         <div className="space-y-1.5">
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs text-slate-500">
-                              Correlation Depth <span className="text-red-500">*</span>
+                              {t('correlationDepth')} <span className="text-red-500">*</span>
                             </span>
-                            <InfoTooltip text="Number of frames used to compute the correlation function for residence time." />
+                            <InfoTooltip text={t('correlationDepthTooltip')} />
                           </div>
                           <div className="flex items-center gap-2">
                             <Input
@@ -1748,6 +1922,9 @@ export function ElectrolyteSimulationPanel() {
                             />
                             <span className="text-xs text-slate-500">frames</span>
                           </div>
+                          {fieldErrors.residenceTimeCorrelation && (
+                            <p className="text-xs text-red-600">{fieldErrors.residenceTimeCorrelation}</p>
+                          )}
                         </div>
                       </>
                     )}
@@ -1758,7 +1935,7 @@ export function ElectrolyteSimulationPanel() {
                 {/* Expensive warning */}
                 {(desolvationEnergyCalc || bindingEnergyCalc || redox) && (
                   <p className="text-xs text-amber-600">
-                    The selected properties require more computational resources.
+                    {t('expensiveWarning')}
                   </p>
                 )}
               </div>

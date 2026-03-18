@@ -2,8 +2,9 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { TranslationOutlined } from '@ant-design/icons'
-import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { Link, usePathname, useRouter } from '@/i18n/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations, useLocale } from 'next-intl'
 import {
     ArrowLeft,
     Grid,
@@ -68,6 +69,11 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
     const [authChecking, setAuthChecking] = useState(true)
     const [scrolled, setScrolled] = useState(false)
     const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
+
+    const t = useTranslations('moduleShell')
+    const td = useTranslations('dashboard')
+    const tc = useTranslations('common')
+    const locale = useLocale()
 
     const tabIds = useMemo(() => new Set(tabs.map((tab) => tab.id)), [tabs])
     const fallbackTab = tabs[0]?.id ?? 'group-1'
@@ -207,7 +213,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
     if (authChecking) {
         return (
             <div className="min-h-screen bg-background text-foreground flex items-center justify-center">
-                Checking authentication...
+                {tc('checkingAuth')}
             </div>
         )
     }
@@ -228,7 +234,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                                 <ArrowLeft className="h-4 w-4" />
                             </div>
                             <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors duration-300 tracking-wide">
-                                Back
+                                {t('back')}
                             </span>
                         </motion.button>
                     </div>
@@ -263,7 +269,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                                     <ArrowLeft className="h-4 w-4" />
                                 </div>
                                 <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors duration-300 tracking-wide">
-                                    Back
+                                    {t('back')}
                                 </span>
                             </motion.button>
                         </div>
@@ -311,10 +317,17 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                         <div className="flex items-center gap-5">
                             <button
                                 type="button"
-                                aria-label="Switch language"
-                                className="inline-flex h-8 w-8 items-center justify-center text-slate-500 transition-colors duration-200 hover:text-blue-600"
+                                aria-label={t('switchLanguage')}
+                                className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-slate-500 transition-colors duration-200 hover:text-blue-600"
+                                onClick={() => {
+                                    const targetLocale = locale === 'zh' ? 'en' : 'zh'
+                                    const search = searchParams.toString()
+                                    const url = search ? `${pathname}?${search}` : pathname
+                                    router.replace(url, { locale: targetLocale })
+                                }}
                             >
-                                <TranslationOutlined className="text-[25px]" />
+                                <TranslationOutlined className="text-[20px]" />
+                                <span className="text-xs font-medium">{locale === 'zh' ? 'EN' : '中文'}</span>
                             </button>
 
                             <DropdownMenu>
@@ -355,7 +368,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                                         <div className="grid grid-cols-2 gap-3">
                                             <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                                                 <div className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-slate-400">
-                                                    Organization
+                                                    {td('organization')}
                                                 </div>
                                                 <div className="flex items-center gap-2 text-slate-900">
                                                     <Building className="h-4 w-4 text-blue-500" />
@@ -364,7 +377,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                                             </div>
                                             <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-4">
                                                 <div className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-slate-400">
-                                                    Valid Until
+                                                    {td('validUntil')}
                                                 </div>
                                                 <div className="flex items-center gap-2 text-slate-900">
                                                     <Calendar className="h-4 w-4 text-blue-500" />
@@ -375,7 +388,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
 
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between text-sm">
-                                                <span className="font-medium text-slate-500">Usage Credits</span>
+                                                <span className="font-medium text-slate-500">{td('usageCredits')}</span>
                                                 <div className="font-mono font-semibold text-slate-900">
                                                     $100 <span className="text-slate-400">/ 1000</span>
                                                 </div>
@@ -391,7 +404,7 @@ export function ModuleShell({ config, tabs, renderStudio, renderMonitor, renderA
                                             onClick={() => void handleSignOut()}
                                         >
                                             <LogOut className="mr-2 h-4 w-4" />
-                                            Sign out
+                                            {tc('signOut')}
                                         </Button>
                                     </div>
                                 </DropdownMenuContent>

@@ -1,69 +1,25 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { useTranslations } from 'next-intl'
 import { Card } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { BookOpen, Lightbulb, Bot, Sparkles, ArrowRight } from 'lucide-react'
-import Link from 'next/link'
-
-const conversationSteps = [
-    {
-        role: 'user',
-        content: "Help me predict the properties of a new electrolyte: 1.2M LiFSI in EC/EMC (3:7)"
-    },
-    {
-        role: 'thinking',
-        content: 'Analyzing request: This requires Uni-ELF property prediction. Creating task first...'
-    },
-    {
-        role: 'task',
-        content: 'Task created: Electrolyte Property Prediction #MT-2024-0156',
-        taskLink: '/dashboard/tasks?id=MT-2024-0156'
-    },
-    {
-        role: 'tool',
-        toolName: 'Uni-ELF Property Prediction',
-        content: 'Running molecular structure analysis and thermodynamic calculations...',
-        result: 'Prediction complete'
-    },
-    {
-        role: 'assistant',
-        content: "Analysis complete! Here are the predicted properties for 1.2M LiFSI in EC/EMC (3:7):\n\n📊 Ionic Conductivity: 12.3 mS/cm at 25°C\n🌡️ Thermal Stability: Up to 4.8V\n💧 Viscosity: 3.2 mPa·s\n\nThis formulation shows 15% higher conductivity compared to standard LiPF6 solutions. Recommended for high-power battery applications.\n\nView full report in Task #MT-2024-0156"
-    }
-]
-
-interface Ability {
-    icon: typeof BookOpen
-    title: string
-    description: string
-    color: string
-}
-
-const abilities: Ability[] = [
-    {
-        icon: BookOpen,
-        title: 'Literature Retrieval',
-        description: 'Quickly search scientific literature, extract key findings, and summarize research trends',
-        color: 'from-blue-500/10 to-cyan-500/10'
-    },
-    {
-        icon: Lightbulb,
-        title: 'Intelligent Q&A',
-        description: 'Combine domain knowledge with latest research to answer complex electrochemistry questions',
-        color: 'from-amber-500/10 to-orange-500/10'
-    },
-    {
-        icon: Bot,
-        title: 'Automated Task Execution',
-        description: 'Auto-configure prediction tasks, run analysis, and generate downloadable reports',
-        color: 'from-purple-500/10 to-pink-500/10'
-    }
-]
+import { Link } from '@/i18n/navigation'
 
 export function AICopilotShowcase() {
+    const t = useTranslations('landingCopilot')
     const [currentStep, setCurrentStep] = useState(-1)
     const [isAnimating, setIsAnimating] = useState(true)
+
+    const conversationSteps = [
+        { role: 'user', content: t('demoUser') },
+        { role: 'thinking', content: t('demoThinking') },
+        { role: 'task', content: t('demoTask'), taskLink: '/dashboard/tasks?id=MT-2024-0156' },
+        { role: 'tool', toolName: t('demoToolName'), content: t('demoToolContent'), result: t('demoToolResult') },
+        { role: 'assistant', content: t('demoAssistant') }
+    ]
 
     useEffect(() => {
         if (!isAnimating) return
@@ -91,10 +47,10 @@ export function AICopilotShowcase() {
                     {/* Section Header */}
                     <div className="mb-12 text-center">
                         <h2 className="mb-4 text-balance text-4xl font-bold tracking-tight text-foreground md:text-5xl">
-                            Meet Your AI Research Copilot
+                            {t('title')}
                         </h2>
                         <p className="mx-auto max-w-3xl text-pretty text-lg text-muted-foreground">
-                            Ask anything about electrolytes, get instant insights from literature, and automate repetitive analysis. Your intelligent research partner is ready 24/7.
+                            {t('description')}
                         </p>
                     </div>
 
@@ -149,11 +105,11 @@ export function AICopilotShowcase() {
                                                         <svg className="h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                                                         </svg>
-                                                        <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">Task Created</span>
+                                                        <span className="text-xs font-semibold text-blue-700 dark:text-blue-300">{t('taskCreated')}</span>
                                                     </div>
                                                     <p className="text-xs text-blue-600 dark:text-blue-400">{step.content}</p>
                                                     <div className="mt-2 flex items-center gap-1 text-xs text-blue-500 dark:text-blue-400">
-                                                        <span>View details</span>
+                                                        <span>{t('viewDetails')}</span>
                                                         <ArrowRight className="h-3 w-3" />
                                                     </div>
                                                 </div>
@@ -172,7 +128,11 @@ export function AICopilotShowcase() {
 
                     {/* Three Key Abilities */}
                     <div className="grid gap-6 md:grid-cols-3">
-                        {abilities.map((ability, index) => {
+                        {([
+                            { icon: BookOpen, titleKey: 'literatureRetrieval' as const, descKey: 'literatureRetrievalDesc' as const, color: 'from-blue-500/10 to-cyan-500/10' },
+                            { icon: Lightbulb, titleKey: 'intelligentQA' as const, descKey: 'intelligentQADesc' as const, color: 'from-amber-500/10 to-orange-500/10' },
+                            { icon: Bot, titleKey: 'automatedTask' as const, descKey: 'automatedTaskDesc' as const, color: 'from-purple-500/10 to-pink-500/10' }
+                        ]).map((ability, index) => {
                             const Icon = ability.icon
                             return (
                                 <Card
@@ -183,10 +143,10 @@ export function AICopilotShowcase() {
                                         <Icon className="h-7 w-7 text-primary" />
                                     </div>
                                     <h3 className="mb-3 text-xl font-bold tracking-tight text-foreground group-hover:text-primary transition-colors">
-                                        {ability.title}
+                                        {t(ability.titleKey)}
                                     </h3>
                                     <p className="text-base leading-relaxed text-muted-foreground group-hover:text-foreground/80 transition-colors">
-                                        {ability.description}
+                                        {t(ability.descKey)}
                                     </p>
 
                                     {/* Decorative Gradient Blob */}

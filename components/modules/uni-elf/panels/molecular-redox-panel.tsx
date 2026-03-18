@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Settings } from 'lucide-react'
 
 import { Checkbox } from '@/components/ui/checkbox'
@@ -71,6 +72,8 @@ export function MolecularRedoxPanel() {
     successTitle: 'Task submitted',
     successDescription: 'Quantum chemistry property calculation is now queued.',
   })
+  const t = useTranslations('panelRedox')
+  const ts = useTranslations('panelShared')
 
   /* ---- molecule list state (输入分子) ---- */
   const [ligandList, setLigandList] = useState<QmLigand[]>([])
@@ -124,16 +127,16 @@ export function MolecularRedoxPanel() {
     const errs: Record<string, string> = {}
 
     if (!qmlevel.trim()) {
-      errs.qmlevel = 'Please fill in the single point calculation level'
+      errs.qmlevel = t('errSinglePointLevel')
     }
     if (!qmlevelOpt.trim()) {
-      errs.qmlevelOpt = 'Please fill in the structural optimization calculation level'
+      errs.qmlevelOpt = t('errStructOptLevel')
     }
     if (!solvationModel.trim()) {
-      errs.solvationModel = 'Please fill in the solvent model'
+      errs.solvationModel = t('errSolventModel')
     }
     if (!additionalKeywords.trim()) {
-      errs.additionalKeywords = 'Please fill in additional keywords'
+      errs.additionalKeywords = t('errAdditionalKeywords')
     }
 
     setFieldErrors(errs)
@@ -178,14 +181,14 @@ export function MolecularRedoxPanel() {
 
   return (
     <UniElfPanelShell
-      title="Quantum Chemistry Property Calculation"
-      description="Compute redox potentials, thermochemistry, electrostatic potential surfaces, HOMO/LUMO orbitals, and Fukui functions via the Uni-ELF gateway."
+      title={t('title')}
+      description={t('description')}
       projectId={projectId}
       projects={projects}
       projectLoading={isLoading}
       projectError={error}
       onProjectChange={setProjectId}
-      submitLabel="Submit Task"
+      submitLabel={ts('submitTask')}
       submitLoading={submitLoading}
       onSubmit={handleSubmit}
     >
@@ -202,7 +205,7 @@ export function MolecularRedoxPanel() {
           title={
             <span className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
-              Task Configuration
+              {ts('taskConfig')}
             </span>
           }
         >
@@ -211,7 +214,7 @@ export function MolecularRedoxPanel() {
               {/* 单点计算级别 (Single Point Calculation Level) */}
               <div className="space-y-2">
                 <label className="text-sm text-slate-500">
-                  Single Point Calculation Level <span className="text-red-500">*</span>
+                  {t('singlePointLevel')} <span className="text-red-500">*</span>
                 </label>
                 <Input
                   value={qmlevel}
@@ -224,7 +227,7 @@ export function MolecularRedoxPanel() {
               {/* 结构优化计算级别 (Structural Optimization Calculation Level) */}
               <div className="space-y-2">
                 <label className="text-sm text-slate-500">
-                  Structural Optimization Calculation Level <span className="text-red-500">*</span>
+                  {t('structOptLevel')} <span className="text-red-500">*</span>
                 </label>
                 <Input
                   value={qmlevelOpt}
@@ -237,7 +240,7 @@ export function MolecularRedoxPanel() {
               {/* 溶剂模型 (Solvent Model) */}
               <div className="space-y-2">
                 <label className="text-sm text-slate-500">
-                  Solvent Model <span className="text-red-500">*</span>
+                  {t('solventModel')} <span className="text-red-500">*</span>
                 </label>
                 <Input
                   value={solvationModel}
@@ -250,7 +253,7 @@ export function MolecularRedoxPanel() {
               {/* 额外关键词 (Additional Keywords) */}
               <div className="space-y-2">
                 <label className="text-sm text-slate-500">
-                  Additional Keywords <span className="text-red-500">*</span>
+                  {t('additionalKeywords')} <span className="text-red-500">*</span>
                 </label>
                 <Input
                   value={additionalKeywords}
@@ -263,14 +266,14 @@ export function MolecularRedoxPanel() {
 
             <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 md:h-full md:overflow-y-auto">
               <div className="space-y-3">
-                <p className="text-sm font-medium text-slate-700">Calculated Properties</p>
+                <p className="text-sm font-medium text-slate-700">{t('calculatedProperties')}</p>
 
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
                   <Checkbox
                     checked={calcRedox}
                     onCheckedChange={(checked) => setCalcRedox(Boolean(checked))}
                   />
-                  <span>Molecular Redox Properties</span>
+                  <span>{t('molecularRedox')}</span>
                 </label>
 
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -278,7 +281,7 @@ export function MolecularRedoxPanel() {
                     checked={calcThermochem}
                     onCheckedChange={(checked) => setCalcThermochem(Boolean(checked))}
                   />
-                  <span>Thermochemistry</span>
+                  <span>{t('thermochemistry')}</span>
                 </label>
 
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -286,7 +289,7 @@ export function MolecularRedoxPanel() {
                     checked={calcEsp}
                     onCheckedChange={(checked) => setCalcEsp(Boolean(checked))}
                   />
-                  <span>Electrostatic Potential Surface</span>
+                  <span>{t('espSurface')}</span>
                 </label>
 
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -294,7 +297,7 @@ export function MolecularRedoxPanel() {
                     checked={calcHomolumo}
                     onCheckedChange={(checked) => setCalcHomolumo(Boolean(checked))}
                   />
-                  <span>HOMO/LUMO Orbitals</span>
+                  <span>{t('homoLumo')}</span>
                 </label>
 
                 <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -302,7 +305,7 @@ export function MolecularRedoxPanel() {
                     checked={calcFukui}
                     onCheckedChange={(checked) => setCalcFukui(Boolean(checked))}
                   />
-                  <span>Fukui Functions</span>
+                  <span>{t('fukuiFunctions')}</span>
                 </label>
               </div>
             </div>

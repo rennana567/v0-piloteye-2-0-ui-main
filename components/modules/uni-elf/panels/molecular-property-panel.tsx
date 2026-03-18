@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { Settings } from 'lucide-react'
 
 import { Checkbox } from '@/components/ui/checkbox'
@@ -10,19 +11,6 @@ import { InputMolecules, type BaseLigand } from '../components/mol-2d-editor'
 import { UniElfPanelShell } from '../components/panel-shell'
 import { WorkbenchSection } from '../components/workbench'
 import { useUniElfSubmission } from '../hooks/use-uni-elf-submission'
-
-/* ------------------------------------------------------------------ */
-/*  Constants — UniMol 预测性质列表                                      */
-/* ------------------------------------------------------------------ */
-
-const UNIMOL_PROPS_LIST = [
-  { label: 'Melting Point', value: 'melting_point' },
-  { label: 'Boiling Point', value: 'boiling_point' },
-  { label: 'Dielectric Constant', value: 'dielectric_constant' },
-  { label: 'Density', value: 'density' },
-  { label: 'Refractive Index', value: 'refractive_index' },
-  { label: 'Viscosity', value: 'viscosity' },
-]
 
 /* ------------------------------------------------------------------ */
 /*  Helpers                                                           */
@@ -58,6 +46,17 @@ export function MolecularPropertyPanel() {
     successTitle: 'Task submitted',
     successDescription: 'Molecular property prediction is running.',
   })
+  const t = useTranslations('panelMolProp')
+  const ts = useTranslations('panelShared')
+
+  const UNIMOL_PROPS_LIST = [
+    { label: t('meltingPoint'), value: 'melting_point' },
+    { label: t('boilingPoint'), value: 'boiling_point' },
+    { label: t('dielectricConstant'), value: 'dielectric_constant' },
+    { label: t('density'), value: 'density' },
+    { label: t('refractiveIndex'), value: 'refractive_index' },
+    { label: t('viscosity'), value: 'viscosity' },
+  ]
 
   /* ---- molecule list state (输入分子) ---- */
   const [ligandList, setLigandList] = useState<BaseLigand[]>([])
@@ -109,13 +108,13 @@ export function MolecularPropertyPanel() {
     const errs: Record<string, string> = {}
 
     if (selectedKeys.length === 0) {
-      errs.ligands = 'Please select at least one molecule.'
+      errs.ligands = t('errSelectMolecule')
     }
     if (selectedKeys.length > 100) {
-      errs.ligands = 'At most 100 molecules can be selected.'
+      errs.ligands = t('errMaxMolecules')
     }
     if (selectedProps.length === 0) {
-      errs.props = 'Please select at least one prediction property.'
+      errs.props = t('errSelectProperty')
     }
 
     // 检查多分子 SMILES（包含 '.'）
@@ -126,7 +125,7 @@ export function MolecularPropertyPanel() {
       }
     }
     if (multiSMILES.length > 0) {
-      errs.multiSmiles = `${multiSMILES.join(', ')} contains multi-molecule SMILES (with "."). Please select single molecules only.`
+      errs.multiSmiles = t('errMultiSmiles', { names: multiSMILES.join(', ') })
     }
 
     setFieldErrors(errs)
@@ -184,14 +183,14 @@ export function MolecularPropertyPanel() {
 
   return (
     <UniElfPanelShell
-      title="Molecular Property Prediction"
-      description="Select molecules and prediction properties. Uni-Mol will evaluate the selected properties for the given molecules."
+      title={t('title')}
+      description={t('description')}
       projectId={projectId}
       projects={projects}
       projectLoading={isLoading}
       projectError={error}
       onProjectChange={setProjectId}
-      submitLabel="Submit Task"
+      submitLabel={ts('submitTask')}
       submitLoading={submitLoading}
       submitDisabled={submitDisabled}
       onSubmit={handleSubmit}
@@ -212,13 +211,13 @@ export function MolecularPropertyPanel() {
           title={
             <span className="flex items-center gap-2">
               <Settings className="h-4 w-4" />
-              Task Configuration
+              {ts('taskConfig')}
             </span>
           }
         >
           <div className="space-y-3">
             <label className="text-sm font-medium text-slate-700">
-              Prediction Properties <span className="text-red-500">*</span>
+              {t('predictionProperties')} <span className="text-red-500">*</span>
             </label>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {UNIMOL_PROPS_LIST.map((item) => (

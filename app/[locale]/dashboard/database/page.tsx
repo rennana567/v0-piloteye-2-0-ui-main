@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import {
     Table,
     TableBody,
@@ -136,6 +137,8 @@ const MOCK_BATCHES: Batch[] = [
 ]
 
 export default function DatabasePage() {
+    const t = useTranslations('database')
+    const tc = useTranslations('common')
     const [searchTerm, setSearchTerm] = useState('')
     const [creatorFilters, setCreatorFilters] = useState<string[]>([])
     const [tagFilters, setTagFilters] = useState<string[]>([])
@@ -176,12 +179,12 @@ export default function DatabasePage() {
             {/* Page Header */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="flex flex-col gap-2">
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">Database</h1>
-                    <p className="text-muted-foreground">Manage and organize your research data batches, files, and resources.</p>
+                    <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('title')}</h1>
+                    <p className="text-muted-foreground">{t('description')}</p>
                 </div>
                 <Button className="bg-blue-600 hover:bg-blue-700 text-white">
                     <Plus className="h-4 w-4 mr-2" />
-                    New Batch
+                    {t('newBatch')}
                 </Button>
             </div>
 
@@ -192,14 +195,14 @@ export default function DatabasePage() {
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-blue-500/10 blur-2xl transition-all group-hover:bg-blue-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-widest text-blue-600/80 mb-1">Batches</p>
+                            <p className="text-xs font-bold uppercase tracking-widest text-blue-600/80 mb-1">{t('batches')}</p>
                             <div className="flex items-baseline gap-2">
                                 <h3 className="text-4xl font-extrabold text-blue-700 dark:text-blue-400">{MOCK_BATCHES.length}</h3>
-                                <span className="text-sm font-medium text-blue-600/60">total</span>
+                                <span className="text-sm font-medium text-blue-600/60">{t('total')}</span>
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
                                 <Database className="h-3.5 w-3.5 text-blue-500" />
-                                Active datasets
+                                {t('activeDatasets')}
                             </p>
                         </div>
                         <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-600 ring-1 ring-inset ring-blue-500/20">
@@ -213,14 +216,14 @@ export default function DatabasePage() {
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-purple-500/10 blur-2xl transition-all group-hover:bg-purple-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-widest text-purple-600/80 mb-1">Files</p>
+                            <p className="text-xs font-bold uppercase tracking-widest text-purple-600/80 mb-1">{t('files')}</p>
                             <div className="flex items-baseline gap-2">
                                 <h3 className="text-4xl font-extrabold text-purple-700 dark:text-purple-400">{totalFiles}</h3>
-                                <span className="text-sm font-medium text-purple-600/60">documents</span>
+                                <span className="text-sm font-medium text-purple-600/60">{t('documents')}</span>
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
                                 <FileText className="h-3.5 w-3.5 text-purple-500" />
-                                Across all batches
+                                {t('acrossAllBatches')}
                             </p>
                         </div>
                         <div className="rounded-xl bg-purple-500/10 p-2.5 text-purple-600 ring-1 ring-inset ring-purple-500/20">
@@ -234,14 +237,14 @@ export default function DatabasePage() {
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-orange-500/10 blur-2xl transition-all group-hover:bg-orange-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-widest text-orange-600/80 mb-1">Storage</p>
+                            <p className="text-xs font-bold uppercase tracking-widest text-orange-600/80 mb-1">{t('storage')}</p>
                             <div className="flex items-baseline gap-2">
                                 <h3 className="text-4xl font-extrabold text-orange-700 dark:text-orange-400">{totalStorage}</h3>
-                                <span className="text-sm font-medium text-orange-600/60">used</span>
+                                <span className="text-sm font-medium text-orange-600/60">{t('used')}</span>
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
                                 <HardDrive className="h-3.5 w-3.5 text-orange-500" />
-                                Cloud storage
+                                {t('cloudStorage')}
                             </p>
                         </div>
                         <div className="rounded-xl bg-orange-500/10 p-2.5 text-orange-600 ring-1 ring-inset ring-orange-500/20">
@@ -256,16 +259,16 @@ export default function DatabasePage() {
                 <CardHeader className="pb-3">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="space-y-1">
-                            <CardTitle>All Batches</CardTitle>
+                            <CardTitle>{t('allBatches')}</CardTitle>
                             <div className="text-sm text-muted-foreground">
-                                Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredBatches.length)} of {filteredBatches.length} batches
+                                {t('showingBatches', { start: startIndex + 1, end: Math.min(startIndex + itemsPerPage, filteredBatches.length), total: filteredBatches.length })}
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
-                                    placeholder="Search batches..."
+                                    placeholder={t('searchBatches')}
                                     className="pl-9 w-[250px]"
                                     value={searchTerm}
                                     onChange={(e) => {
@@ -280,7 +283,7 @@ export default function DatabasePage() {
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="outline" size="sm" className={`h-9 border-dashed ${tagFilters.length > 0 ? "bg-accent" : ""}`}>
                                         <Filter className="mr-2 h-4 w-4" />
-                                        Tags
+                                        {t('tags')}
                                         {tagFilters.length > 0 && (
                                             <>
                                                 <div className="mx-2 h-4 w-[1px] bg-accent-foreground/20" />
@@ -290,7 +293,7 @@ export default function DatabasePage() {
                                                 <div className="hidden space-x-1 lg:flex">
                                                     {tagFilters.length > 1 ? (
                                                         <Badge variant="secondary" className="rounded-sm px-1 font-normal">
-                                                            {tagFilters.length} selected
+                                                            {tagFilters.length} {tc('selected')}
                                                         </Badge>
                                                     ) : (
                                                         tagFilters.map((tag) => (
@@ -305,7 +308,7 @@ export default function DatabasePage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-[200px]">
-                                    <DropdownMenuLabel>Filter by Tags</DropdownMenuLabel>
+                                    <DropdownMenuLabel>{t('filterByTags')}</DropdownMenuLabel>
                                     <DropdownMenuSeparator />
                                     {allTags.map((tag) => (
                                         <DropdownMenuCheckboxItem
@@ -330,7 +333,7 @@ export default function DatabasePage() {
                                                 onClick={() => setTagFilters([])}
                                                 className="justify-center text-center"
                                             >
-                                                Clear filters
+                                                {tc('clearFilters')}
                                             </DropdownMenuItem>
                                         </>
                                     )}
@@ -342,7 +345,7 @@ export default function DatabasePage() {
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="outline" size="sm" className={`h-9 border-dashed ${creatorFilters.length > 0 ? "bg-accent" : ""}`}>
                                         <Plus className="mr-2 h-4 w-4" />
-                                        Creator
+                                        {t('creator')}
                                         {creatorFilters.length > 0 && (
                                             <>
                                                 <div className="mx-2 h-4 w-[1px] bg-accent-foreground/20" />
@@ -352,7 +355,7 @@ export default function DatabasePage() {
                                                 <div className="hidden space-x-1 lg:flex">
                                                     {creatorFilters.length > 1 ? (
                                                         <Badge variant="secondary" className="rounded-sm px-1 font-normal">
-                                                            {creatorFilters.length} selected
+                                                            {creatorFilters.length} {tc('selected')}
                                                         </Badge>
                                                     ) : (
                                                         creatorFilters.map((creator) => (
@@ -367,7 +370,7 @@ export default function DatabasePage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-[200px]">
-                                    <DropdownMenuLabel>Filter by Creator</DropdownMenuLabel>
+                                    <DropdownMenuLabel>{t('filterByCreator')}</DropdownMenuLabel>
                                     <DropdownMenuSeparator />
                                     {allCreators.map((creator) => (
                                         <DropdownMenuCheckboxItem
@@ -392,7 +395,7 @@ export default function DatabasePage() {
                                                 onClick={() => setCreatorFilters([])}
                                                 className="justify-center text-center"
                                             >
-                                                Clear filters
+                                                {tc('clearFilters')}
                                             </DropdownMenuItem>
                                         </>
                                     )}
@@ -409,7 +412,7 @@ export default function DatabasePage() {
                                     }}
                                     className="h-8 px-2 lg:px-3"
                                 >
-                                    Reset
+                                    {tc('reset')}
                                 </Button>
                             )}
                         </div>
@@ -421,22 +424,22 @@ export default function DatabasePage() {
                             <TableRow>
                                 <TableHead className="w-[350px]">
                                     <div className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors group">
-                                        Batch Name
+                                        {t('batchName')}
                                         <ArrowUpDown className="h-3 w-3 opacity-50 group-hover:opacity-100" />
                                     </div>
                                 </TableHead>
-                                <TableHead>Creator</TableHead>
-                                <TableHead>Created At</TableHead>
-                                <TableHead>Files</TableHead>
-                                <TableHead>Tags</TableHead>
-                                <TableHead className="text-right w-[80px]">Actions</TableHead>
+                                <TableHead>{t('creator')}</TableHead>
+                                <TableHead>{t('createdAt')}</TableHead>
+                                <TableHead>{t('files')}</TableHead>
+                                <TableHead>{t('tags')}</TableHead>
+                                <TableHead className="text-right w-[80px]">{tc('actions')}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {paginatedBatches.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={6} className="h-24 text-center">
-                                        No batches found matching your criteria.
+                                        {t('noBatchesFound')}
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -463,7 +466,7 @@ export default function DatabasePage() {
                                         </TableCell>
                                         <TableCell>
                                             <Badge variant="outline" className="bg-slate-50 text-slate-600 border-slate-200 font-normal">
-                                                {batch.fileCount} files
+                                                {t('filesCount', { count: batch.fileCount })}
                                             </Badge>
                                         </TableCell>
                                         <TableCell>
@@ -484,26 +487,26 @@ export default function DatabasePage() {
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button variant="ghost" className="h-8 w-8 p-0 hover:bg-muted">
-                                                        <span className="sr-only">Open menu</span>
+                                                        <span className="sr-only">{tc('openMenu')}</span>
                                                         <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
-                                                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                                    <DropdownMenuLabel>{tc('actions')}</DropdownMenuLabel>
                                                     <DropdownMenuItem onClick={() => navigator.clipboard.writeText(batch.id)}>
-                                                        Copy Batch ID
+                                                        {t('copyBatchId')}
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem asChild>
                                                         <Link href={`/dashboard/database/${batch.id}`}>
-                                                            View Details
+                                                            {t('viewDetails')}
                                                         </Link>
                                                     </DropdownMenuItem>
-                                                    <DropdownMenuItem>Download Batch</DropdownMenuItem>
-                                                    <DropdownMenuItem>Share</DropdownMenuItem>
+                                                    <DropdownMenuItem>{t('downloadBatch')}</DropdownMenuItem>
+                                                    <DropdownMenuItem>{t('share')}</DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem className="text-red-600">
-                                                        Delete Batch
+                                                        {t('deleteBatch')}
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>

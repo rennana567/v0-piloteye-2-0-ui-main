@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useTranslations } from 'next-intl'
 import { EtaP2dEisSimulationPanel } from '@/components/modules/eta/panels/p2d-eis-simulation-panel'
 import { SubmissionSchema } from './submission/schema-types'
 import { ModuleSubmissionFrame } from './submission/submission-frame'
@@ -83,6 +84,7 @@ interface ModuleStudioSubmissionProps {
 }
 
 export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioSubmissionProps) {
+    const t = useTranslations('panelShared')
     const panelMap: Record<string, React.ReactNode> = {
         'mol-gen': <MolecularGenerationPanel />,
         'doe-mod': <DoePanel />,
@@ -101,20 +103,20 @@ export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioS
     // Construct a dynamic schema based on the selected function
     const activeSchema: SubmissionSchema = {
         ...DEFAULT_SCHEMA,
-        title: targetFunction?.name || "New Task Submission",
+        title: targetFunction?.name || t('newTaskSubmission'),
         description: targetFunction?.description || DEFAULT_SCHEMA.description
     }
 
     const handleSubmission = (data: any) => {
         // Simulate API call
         setTimeout(() => {
-            alert(`Task Submitted via ${targetFunction?.name || 'Unknown'}\nParams: ${JSON.stringify(data, null, 2)}`)
+            alert(t('taskSubmitted', { name: targetFunction?.name || 'Unknown', params: JSON.stringify(data, null, 2) }))
             if (onBack) onBack()
         }, 1000)
     }
 
     const handlePreview = (data: any) => {
-        alert("Visualization Modal would open here.")
+        alert(t('vizModalPlaceholder'))
     }
 
     return (

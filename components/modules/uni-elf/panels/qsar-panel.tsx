@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { BrainCircuit, GitBranchPlus, Info, Sparkles, Target } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -23,18 +24,6 @@ import {
 } from '../qsar-payloads'
 
 type QsarSubModel = 'finetune' | 'inference' | 'recommend' | 'unielf-aided-design'
-
-const QSAR_SUB_MODELS: Array<{
-  id: QsarSubModel
-  label: string
-  hint: string
-  icon: typeof Sparkles
-}> = [
-    { id: 'finetune', label: 'Finetune', hint: 'Upload data and launch supervised training.', icon: BrainCircuit },
-    { id: 'inference', label: 'Inference', hint: 'Run trained artifacts against fresh formulation data.', icon: Target },
-    { id: 'recommend', label: 'Recommend', hint: 'Score single-target or multi-target candidates.', icon: Sparkles },
-    { id: 'unielf-aided-design', label: 'Aided Design', hint: 'Chain finetune and inference into one workflow.', icon: GitBranchPlus },
-  ]
 
 const PRETRAINED_MODEL_OPTIONS = [
   '/app/models/20250605.pretrain.pt',
@@ -57,8 +46,10 @@ function fileListToArray(files: FileList | null): File[] {
 }
 
 function FileListPreview({ files }: { files: File[] }) {
+  const t = useTranslations('panelQsar')
+
   if (!files.length) {
-    return <p className="text-xs text-slate-500">No files selected.</p>
+    return <p className="text-xs text-slate-500">{t('noFilesSelected')}</p>
   }
 
   return (
@@ -113,11 +104,26 @@ function InlineInfoLabel({
 }
 
 export function QsarPanel() {
+  const t = useTranslations('panelQsar')
+  const ts = useTranslations('panelShared')
+
   const { projects, projectId, setProjectId, isLoading, error, submitLoading, submit } = useUniElfSubmission({
     moduleId: '2.3',
     successTitle: 'QSAR task submitted',
     successDescription: 'UniELF-QSAR workflow has been queued.',
   })
+
+  const QSAR_SUB_MODELS: Array<{
+    id: QsarSubModel
+    label: string
+    hint: string
+    icon: typeof Sparkles
+  }> = [
+    { id: 'finetune', label: t('finetune'), hint: t('finetuneHint'), icon: BrainCircuit },
+    { id: 'inference', label: t('inference'), hint: t('inferenceHint'), icon: Target },
+    { id: 'recommend', label: t('recommend'), hint: t('recommendHint'), icon: Sparkles },
+    { id: 'unielf-aided-design', label: t('aidedDesign'), hint: t('aidedDesignHint'), icon: GitBranchPlus },
+  ]
 
   const [activeTab, setActiveTab] = useState<QsarSubModel>('finetune')
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -171,42 +177,43 @@ export function QsarPanel() {
 
   const activeMeta = useMemo(
     () => QSAR_SUB_MODELS.find((item) => item.id === activeTab) ?? QSAR_SUB_MODELS[0],
-    [activeTab],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [activeTab, t],
   )
 
   const validate = () => {
     if (activeTab === 'finetune') {
-      if (!finetuneDatasetFiles.length) return 'Finetune requires at least one training dataset.'
-      if (!finetuneTargetColumn.trim()) return 'Target column is required for finetune.'
-      if (!finetuneModel.trim()) return 'Pretrained model is required for finetune.'
-      if (finetuneUseCustomYaml && !finetuneCustomYamlFiles.length) return 'Enable custom YAML only when a YAML file is selected.'
+      if (!finetuneDatasetFiles.length) return t('errFinetuneDataset')
+      if (!finetuneTargetColumn.trim()) return t('errFinetuneTarget')
+      if (!finetuneModel.trim()) return t('errFinetuneModel')
+      if (finetuneUseCustomYaml && !finetuneCustomYamlFiles.length) return t('errFinetuneYaml')
       return null
     }
 
     if (activeTab === 'inference') {
-      if (!inferenceDatasetFile) return 'Inference requires one input dataset.'
-      if (!inferenceModelFile) return 'Inference requires one trained model artifact.'
-      if (inferenceUseCustomYaml && !inferenceCustomYamlFiles.length) return 'Enable custom YAML only when a YAML file is selected.'
+      if (!inferenceDatasetFile) return t('errInferenceDataset')
+      if (!inferenceModelFile) return t('errInferenceModel')
+      if (inferenceUseCustomYaml && !inferenceCustomYamlFiles.length) return t('errInferenceYaml')
       return null
     }
 
     if (activeTab === 'recommend') {
       if (recommendMode === 'single' && !recommendSingleInferenceFiles.length) {
-        return 'Single-target recommendation requires one inference CSV.'
+        return t('errRecommendSingleCsv')
       }
       if (recommendMode === 'multi') {
         if (!recommendMultiInferenceFiles.length || !recommendMultiTrainingFiles.length) {
-          return 'Multi-target recommendation requires both inference and training CSV uploads.'
+          return t('errRecommendMultiFiles')
         }
-        if (!recommendTargetNames.trim()) return 'Target names are required for multi-target recommendation.'
+        if (!recommendTargetNames.trim()) return t('errRecommendTargetNames')
       }
       return null
     }
 
-    if (!aidedFinetuneFiles.length) return 'Aided design requires at least one finetune dataset.'
-    if (!aidedInferenceFile) return 'Aided design requires one inference dataset.'
-    if (!aidedTargetColumn.trim()) return 'Target column is required for aided design.'
-    if (aidedUseCustomYaml && !aidedCustomYamlFiles.length) return 'Enable custom YAML only when a YAML file is selected.'
+    if (!aidedFinetuneFiles.length) return t('errAidedFinetuneFiles')
+    if (!aidedInferenceFile) return t('errAidedInferenceFile')
+    if (!aidedTargetColumn.trim()) return t('errAidedTargetColumn')
+    if (aidedUseCustomYaml && !aidedCustomYamlFiles.length) return t('errAidedYaml')
     return null
   }
 
@@ -278,15 +285,32 @@ export function QsarPanel() {
       )
     }
 
-    // Always show dialog, even if taskId is null (button will be disabled)
     setSubmittedTaskId(taskId)
     setSuccessDialogOpen(true)
   }
 
+  const computeNodeTooltip = (
+    <>
+      <p>{t('computeNodeTooltip1')}</p>
+      <p>
+        {t('computeNodeTooltip2')}{' '}
+        <a
+          href="https://bohrium.dp.tech/profiler"
+          target="_blank"
+          rel="noreferrer"
+          className="text-blue-600 underline"
+        >
+          https://bohrium.dp.tech/profiler
+        </a>
+      </p>
+      <p>{t('computeNodeTooltip3')}</p>
+    </>
+  )
+
   return (
     <UniElfPanelShell
-      title="UniELF-QSAR"
-      description="Choose a sub-workflow, configure formulation modeling parameters, and submit everything through the shared Uni-ELF gateway."
+      title={t('title')}
+      description={t('description')}
       projectId={projectId}
       projects={projects}
       projectLoading={isLoading}
@@ -294,7 +318,7 @@ export function QsarPanel() {
       onProjectChange={setProjectId}
       submitLoading={submitLoading}
       onSubmit={handleSubmit}
-      submitLabel={`Run ${activeMeta.label}`}
+      submitLabel={t('run', { label: activeMeta.label })}
       summary={
         <div className="space-y-1">
           <p className="text-sm font-medium text-slate-900">{activeMeta.label}</p>
@@ -305,8 +329,8 @@ export function QsarPanel() {
     >
       <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as QsarSubModel)} className="gap-5">
         <WorkbenchSection
-          title="Choose a sub-workflow"
-          description="All four QSAR sub-models live under the same public module 2.3. The selected tab controls the submitted `input.sub_model`."
+          title={t('chooseSubWorkflow')}
+          description={t('chooseSubWorkflowDesc')}
         >
           <TabsList className="grid h-auto w-full auto-rows-fr grid-cols-1 items-stretch gap-2 rounded-2xl bg-slate-100/80 p-2 sm:grid-cols-2 xl:grid-cols-4">
             {QSAR_SUB_MODELS.map((item) => {
@@ -333,31 +357,31 @@ export function QsarPanel() {
         </WorkbenchSection>
 
         <TabsContent value="finetune">
-          <WorkbenchSection title="Task Configuration" bodyClassName="grid max-w-3xl gap-4">
+          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid max-w-3xl gap-4">
               <div className="space-y-2">
-                <InlineInfoLabel label="Training Dataset" required />
+                <InlineInfoLabel label={t('trainingDataset')} required />
                 <Input
                   type="file"
                   accept=".csv"
                   multiple
                   onChange={(event) => setFinetuneDatasetFiles(fileListToArray(event.target.files))}
                 />
-                <p className="text-xs text-slate-500">Upload one or more CSV files for finetune.</p>
+                <p className="text-xs text-slate-500">{t('uploadCsvHint')}</p>
                 <FileListPreview files={finetuneDatasetFiles} />
               </div>
               <div className="space-y-2">
-                <InlineInfoLabel label="Target Column Name" required />
+                <InlineInfoLabel label={t('targetColumnName')} required />
                 <PanelTextInput
                   value={finetuneTargetColumn}
                   onChange={(event) => setFinetuneTargetColumn(event.target.value)}
-                  placeholder="Enter the target column name"
+                  placeholder={t('enterTargetColumn')}
                 />
               </div>
               <div className="space-y-2">
-                <InlineInfoLabel label="Pretrained Model" required />
+                <InlineInfoLabel label={t('pretrainedModel')} required />
                 <Select value={finetuneModel} onValueChange={setFinetuneModel}>
                   <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                    <SelectValue placeholder="Select a pretrained model" />
+                    <SelectValue placeholder={t('selectPretrainedModel')} />
                   </SelectTrigger>
                   <SelectContent>
                     {PRETRAINED_MODEL_OPTIONS.map((item) => (
@@ -375,17 +399,17 @@ export function QsarPanel() {
                     onCheckedChange={(checked) => setFinetuneIncludeTemperature(Boolean(checked))}
                   />
                   <InlineInfoLabel
-                    label="Enable temperature encoding"
-                    tooltip="Enable temperature encoding. Make sure both your training set and inference dataset contain the same temperature column, and that the temperature values are complete."
+                    label={t('enableTempEncoding')}
+                    tooltip={t('enableTempEncodingTooltip')}
                   />
                 </label>
               </div>
               {finetuneIncludeTemperature ? (
                 <div className="space-y-2">
-                  <InlineInfoLabel label="Temperature Column" required />
+                  <InlineInfoLabel label={t('temperatureColumn')} required />
                   <Select value={finetuneTemperatureColumn} onValueChange={setFinetuneTemperatureColumn}>
                     <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                      <SelectValue placeholder="Select a temperature column" />
+                      <SelectValue placeholder={t('selectTempColumn')} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="temperature[C]">temperature[C]</SelectItem>
@@ -401,43 +425,26 @@ export function QsarPanel() {
                     onCheckedChange={(checked) => setFinetuneUseCustomYaml(Boolean(checked))}
                   />
                   <InlineInfoLabel
-                    label="Use custom YAML overrides"
-                    tooltip="[Developer Feature] Use settings from a custom YAML file when enabled."
+                    label={t('useCustomYaml')}
+                    tooltip={t('useCustomYamlTooltip')}
                   />
                 </label>
               </div>
               {finetuneUseCustomYaml ? (
                 <div className="space-y-2">
-                  <InlineInfoLabel label="Upload Custom Task YAML File" />
+                  <InlineInfoLabel label={t('uploadCustomYaml')} />
                   <Input type="file" accept=".yaml,.yml" multiple onChange={(event) => setFinetuneCustomYamlFiles(fileListToArray(event.target.files))} />
                   <FileListPreview files={finetuneCustomYamlFiles} />
                 </div>
               ) : null}
               <div className="space-y-2">
                 <InlineInfoLabel
-                  label="Compute Node Type"
-                  tooltip={(
-                    <>
-                      <p>The compute node type used to run your task. This Job Machine is the node that executes the compute workload.</p>
-                      <p>
-                        For machine details and pricing, see{' '}
-                        <a
-                          href="https://bohrium.dp.tech/profiler"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-blue-600 underline"
-                        >
-                          https://bohrium.dp.tech/profiler
-                        </a>
-                        .
-                      </p>
-                      <p>Please note that you may also see machine options in Bohrium Options. Those are management nodes for orchestrating the workflow, and a smaller node is usually sufficient there.</p>
-                    </>
-                  )}
+                  label={t('computeNodeType')}
+                  tooltip={computeNodeTooltip}
                 />
                 <Select value={finetuneJobMachine} onValueChange={setFinetuneJobMachine}>
                   <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                    <SelectValue placeholder="Select a compute node type" />
+                    <SelectValue placeholder={t('selectComputeNode')} />
                   </SelectTrigger>
                   <SelectContent>
                     {JOB_MACHINE_OPTIONS.map((item) => (
@@ -452,9 +459,9 @@ export function QsarPanel() {
         </TabsContent>
 
         <TabsContent value="inference">
-          <WorkbenchSection title="Task Configuration" bodyClassName="grid max-w-3xl gap-4">
+          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid max-w-3xl gap-4">
             <div className="space-y-2">
-              <InlineInfoLabel label="Inference Dataset" required />
+              <InlineInfoLabel label={t('inferenceDataset')} required />
               <Input
                 type="file"
                 accept=".csv"
@@ -463,7 +470,7 @@ export function QsarPanel() {
               <FileListPreview files={inferenceDatasetFile ? [inferenceDatasetFile] : []} />
             </div>
             <div className="space-y-2">
-              <InlineInfoLabel label="Model Artifact" required />
+              <InlineInfoLabel label={t('modelArtifact')} required />
               <Input
                 type="file"
                 accept=".unielf"
@@ -478,14 +485,14 @@ export function QsarPanel() {
                   onCheckedChange={(checked) => setInferenceUseCustomYaml(Boolean(checked))}
                 />
                 <InlineInfoLabel
-                  label="Use custom YAML overrides"
-                  tooltip="[Developer Feature] Use settings from a custom YAML file when enabled."
+                  label={t('useCustomYaml')}
+                  tooltip={t('useCustomYamlTooltip')}
                 />
               </label>
             </div>
             {inferenceUseCustomYaml ? (
               <div className="space-y-2">
-                <InlineInfoLabel label="Upload Custom Task YAML File" />
+                <InlineInfoLabel label={t('uploadCustomYaml')} />
                 <Input
                   type="file"
                   accept=".yaml,.yml"
@@ -497,29 +504,12 @@ export function QsarPanel() {
             ) : null}
             <div className="space-y-2">
               <InlineInfoLabel
-                label="Compute Node Type"
-                tooltip={(
-                  <>
-                    <p>The compute node type used to run your task. This Job Machine is the node that executes the compute workload.</p>
-                    <p>
-                      For machine details and pricing, see{' '}
-                      <a
-                        href="https://bohrium.dp.tech/profiler"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-600 underline"
-                      >
-                        https://bohrium.dp.tech/profiler
-                      </a>
-                      .
-                    </p>
-                    <p>Please note that you may also see machine options in Bohrium Options. Those are management nodes for orchestrating the workflow, and a smaller node is usually sufficient there.</p>
-                  </>
-                )}
+                label={t('computeNodeType')}
+                tooltip={computeNodeTooltip}
               />
               <Select value={inferenceJobMachine} onValueChange={setInferenceJobMachine}>
                 <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                  <SelectValue placeholder="Select a compute node type" />
+                  <SelectValue placeholder={t('selectComputeNode')} />
                 </SelectTrigger>
                 <SelectContent>
                   {JOB_MACHINE_OPTIONS.map((item) => (
@@ -534,25 +524,25 @@ export function QsarPanel() {
         </TabsContent>
 
         <TabsContent value="recommend">
-          <WorkbenchSection title="Task Configuration" bodyClassName="grid max-w-3xl gap-4">
+          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid max-w-3xl gap-4">
             <div className="space-y-2">
               <InlineInfoLabel
-                label="Recommendation Mode"
-                tooltip="Choose single-target EI or multi-target MEI recommendation."
+                label={t('recommendMode')}
+                tooltip={t('recommendModeTooltip')}
               />
               <Select value={recommendMode} onValueChange={(value: 'single' | 'multi') => setRecommendMode(value)}>
                 <SelectTrigger className={UNI_ELF_INPUT_CLASS}><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="single">Single target EI</SelectItem>
-                  <SelectItem value="multi">Multi target MEI</SelectItem>
+                  <SelectItem value="single">{t('singleTargetEI')}</SelectItem>
+                  <SelectItem value="multi">{t('multiTargetMEI')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {recommendMode === 'single' ? (
               <div className="space-y-2">
                 <InlineInfoLabel
-                  label="Target Column Name (Optional Auto Detect)"
-                  tooltip="If left empty and the file contains only one *_pred column, that column prefix will be used as the target name automatically."
+                  label={t('targetColumnOptional')}
+                  tooltip={t('targetColumnOptionalTooltip')}
                 />
                 <PanelTextInput
                   value={recommendTargetColumn}
@@ -563,8 +553,8 @@ export function QsarPanel() {
             ) : (
               <div className="space-y-2">
                 <InlineInfoLabel
-                  label="Number of Targets"
-                  tooltip="Optional. Leave empty to infer from the uploaded files or target list. At least 2 targets are required."
+                  label={t('numTargets')}
+                  tooltip={t('numTargetsTooltip')}
                 />
                 <PanelTextInput
                   value={recommendNumTargets}
@@ -579,15 +569,15 @@ export function QsarPanel() {
                   onCheckedChange={(checked) => setRecommendEnableCluster(Boolean(checked))}
                 />
                 <InlineInfoLabel
-                  label="Enable DBSCAN clustering"
-                  tooltip="Disable this to output scoring results only, without clustering or cluster-based selection."
+                  label={t('enableDbscan')}
+                  tooltip={t('enableDbscanTooltip')}
                 />
               </label>
             </div>
             <div className="space-y-2">
               <InlineInfoLabel
-                label="Selected Count Per Cluster"
-                tooltip="Number of formulations selected from each cluster. This only applies when clustering is enabled."
+                label={t('selectedPerCluster')}
+                tooltip={t('selectedPerClusterTooltip')}
               />
               <PanelTextInput
                 value={recommendTopK}
@@ -598,7 +588,7 @@ export function QsarPanel() {
             {recommendMode === 'single' ? (
               <>
                 <div className="space-y-2">
-                  <InlineInfoLabel label="Inference Result CSV" required />
+                  <InlineInfoLabel label={t('inferenceResultCsv')} required />
                   <Input
                     type="file"
                     accept=".csv"
@@ -611,14 +601,14 @@ export function QsarPanel() {
               <>
                 <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
                   <InlineInfoLabel
-                    label="Multi-Target Parameter Configuration"
-                    tooltip="Target names, weights, and flexibility values correspond one-to-one by order, using comma-separated values."
+                    label={t('multiTargetConfig')}
+                    tooltip={t('multiTargetConfigTooltip')}
                   />
                   <div className="space-y-2">
                     <InlineInfoLabel
-                      label="Target Names"
+                      label={t('targetNames')}
                       required
-                      tooltip="Comma-separated, for example: t1,t2,t3"
+                      tooltip={t('targetNamesTooltip')}
                     />
                     <PanelTextInput
                       value={recommendTargetNames}
@@ -628,8 +618,8 @@ export function QsarPanel() {
                   </div>
                   <div className="space-y-2">
                     <InlineInfoLabel
-                      label="Weights"
-                      tooltip="Comma-separated, for example: 1.0,2.0,3.0 in target order. Leave empty to default all values to 1.0."
+                      label={t('weights')}
+                      tooltip={t('weightsTooltip')}
                     />
                     <PanelTextInput
                       value={recommendWeightList}
@@ -639,8 +629,8 @@ export function QsarPanel() {
                   </div>
                   <div className="space-y-2">
                     <InlineInfoLabel
-                      label="Flexibility"
-                      tooltip="Comma-separated, for example: 0.1,0.2,0.3 in target order. Leave empty to default all values to 0.0."
+                      label={t('flexibility')}
+                      tooltip={t('flexibilityTooltip')}
                     />
                     <PanelTextInput
                       value={recommendFlexibilityList}
@@ -651,14 +641,14 @@ export function QsarPanel() {
                 </div>
                 <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
                   <InlineInfoLabel
-                    label="Multi-Target Data Uploads"
-                    tooltip="Upload all target inference and training data at once following the naming convention."
+                    label={t('multiTargetUploads')}
+                    tooltip={t('multiTargetUploadsTooltip')}
                   />
                   <div className="space-y-2">
                     <InlineInfoLabel
-                      label="Inference Result CSVs (Multiple Files)"
+                      label={t('inferenceResultCsvs')}
                       required
-                      tooltip="Upload inference results for all targets together. Filenames must match {target}_inference.csv, for example t1_inference.csv. Custom suffixes are also supported: {target}_inference_*.csv, for example t1_inference_v1.csv."
+                      tooltip={t('inferenceResultCsvsTooltip')}
                     />
                     <Input
                       type="file"
@@ -670,9 +660,9 @@ export function QsarPanel() {
                   </div>
                   <div className="space-y-2">
                     <InlineInfoLabel
-                      label="Training CSVs (Multiple Files)"
+                      label={t('trainingCsvs')}
                       required
-                      tooltip="Upload training datasets for all targets together. Filenames must match {target}_training.csv, for example t1_training.csv. Custom suffixes are also supported: {target}_training_*.csv, for example t1_training_v1.csv."
+                      tooltip={t('trainingCsvsTooltip')}
                     />
                     <Input
                       type="file"
@@ -689,14 +679,14 @@ export function QsarPanel() {
         </TabsContent>
 
         <TabsContent value="unielf-aided-design">
-          <WorkbenchSection title="Task Configuration" bodyClassName="grid max-w-3xl gap-4">
+          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid max-w-3xl gap-4">
             <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
-              <InlineInfoLabel label="Upload Dataset" required />
+              <InlineInfoLabel label={t('uploadDataset')} required />
               <div className="space-y-2">
                 <InlineInfoLabel
-                  label="Finetune Dataset"
+                  label={t('finetuneDataset')}
                   required
-                  tooltip="Dataset used for finetuning. Multiple files are supported."
+                  tooltip={t('finetuneDatasetTooltip')}
                 />
                 <Input
                   type="file"
@@ -708,9 +698,9 @@ export function QsarPanel() {
               </div>
               <div className="space-y-2">
                 <InlineInfoLabel
-                  label="Inference Dataset"
+                  label={t('inferenceDataset')}
                   required
-                  tooltip="Dataset used for inference. Do not upload multiple files. Only a single file is effective."
+                  tooltip={t('inferenceDatasetTooltip')}
                 />
                 <Input
                   type="file"
@@ -721,18 +711,18 @@ export function QsarPanel() {
               </div>
             </div>
             <div className="space-y-2">
-              <InlineInfoLabel label="Target Column Name" required />
+              <InlineInfoLabel label={t('targetColumnName')} required />
               <PanelTextInput
                 value={aidedTargetColumn}
                 onChange={(event) => setAidedTargetColumn(event.target.value)}
-                placeholder="Enter the target column name"
+                placeholder={t('enterTargetColumn')}
               />
             </div>
             <div className="space-y-2">
-              <InlineInfoLabel label="Pretrained Model" required />
+              <InlineInfoLabel label={t('pretrainedModel')} required />
               <Select value={aidedFinetuneModel} onValueChange={setAidedFinetuneModel}>
                 <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                  <SelectValue placeholder="Select a pretrained model" />
+                  <SelectValue placeholder={t('selectPretrainedModel')} />
                 </SelectTrigger>
                 <SelectContent>
                   {PRETRAINED_MODEL_OPTIONS.map((item) => (
@@ -750,8 +740,8 @@ export function QsarPanel() {
                   onCheckedChange={(checked) => setAidedSaveFinetuneModel(Boolean(checked))}
                 />
                 <InlineInfoLabel
-                  label="Save finetuned model file"
-                  tooltip="When enabled, the model artifact produced by finetuning will be saved to the output directory and can be used for subsequent inference tasks."
+                  label={t('saveFinetuneModel')}
+                  tooltip={t('saveFinetuneModelTooltip')}
                 />
               </label>
             </div>
@@ -762,17 +752,17 @@ export function QsarPanel() {
                   onCheckedChange={(checked) => setAidedIncludeTemperature(Boolean(checked))}
                 />
                 <InlineInfoLabel
-                  label="Enable temperature encoding"
-                  tooltip="Enable temperature encoding. Make sure both your training set and inference dataset contain the same temperature column, and that the temperature values are complete."
+                  label={t('enableTempEncoding')}
+                  tooltip={t('enableTempEncodingTooltip')}
                 />
               </label>
             </div>
             {aidedIncludeTemperature ? (
               <div className="space-y-2">
-                <InlineInfoLabel label="Temperature Column" required />
+                <InlineInfoLabel label={t('temperatureColumn')} required />
                 <Select value={aidedTemperatureColumn} onValueChange={setAidedTemperatureColumn}>
                   <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                    <SelectValue placeholder="Select a temperature column" />
+                    <SelectValue placeholder={t('selectTempColumn')} />
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="temperature[C]">temperature[C]</SelectItem>
@@ -788,14 +778,14 @@ export function QsarPanel() {
                   onCheckedChange={(checked) => setAidedUseCustomYaml(Boolean(checked))}
                 />
                 <InlineInfoLabel
-                  label="Use custom YAML overrides"
-                  tooltip="[Developer Feature] Use settings from a custom YAML file when enabled."
+                  label={t('useCustomYaml')}
+                  tooltip={t('useCustomYamlTooltip')}
                 />
               </label>
             </div>
             {aidedUseCustomYaml ? (
               <div className="space-y-2">
-                <InlineInfoLabel label="Upload Custom Task YAML File" />
+                <InlineInfoLabel label={t('uploadCustomYaml')} />
                 <Input
                   type="file"
                   accept=".yaml,.yml"
@@ -807,29 +797,12 @@ export function QsarPanel() {
             ) : null}
             <div className="space-y-2">
               <InlineInfoLabel
-                label="Compute Node Type"
-                tooltip={(
-                  <>
-                    <p>The compute node type used to run your task. This Job Machine is the node that executes the compute workload.</p>
-                    <p>
-                      For machine details and pricing, see{' '}
-                      <a
-                        href="https://bohrium.dp.tech/profiler"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="text-blue-600 underline"
-                      >
-                        https://bohrium.dp.tech/profiler
-                      </a>
-                      .
-                    </p>
-                    <p>Please note that you may also see machine options in Bohrium Options. Those are management nodes for orchestrating the workflow, and a smaller node is usually sufficient there.</p>
-                  </>
-                )}
+                label={t('computeNodeType')}
+                tooltip={computeNodeTooltip}
               />
               <Select value={aidedJobMachine} onValueChange={setAidedJobMachine}>
                 <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                  <SelectValue placeholder="Select a compute node type" />
+                  <SelectValue placeholder={t('selectComputeNode')} />
                 </SelectTrigger>
                 <SelectContent>
                   {JOB_MACHINE_OPTIONS.map((item) => (

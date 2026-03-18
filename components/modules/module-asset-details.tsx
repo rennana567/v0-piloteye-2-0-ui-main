@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { useTranslations } from 'next-intl'
 import {
     User,
     Calendar,
@@ -61,6 +62,7 @@ const LINKED_TASKS = [
 ]
 
 export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string, initialAsset?: DataAsset }) {
+    const t = useTranslations('moduleAssets')
     // In a real app, you'd fetch the asset by ID here.
     // For now, we use the passed initialAsset or a mock.
 
@@ -98,9 +100,9 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
             <Tabs defaultValue="overview" className="w-full">
                 <div className="flex items-center justify-between mb-6">
                     <TabsList className="bg-white/5 border border-white/10">
-                        <TabsTrigger value="overview">Overview</TabsTrigger>
-                        <TabsTrigger value="browser">Data Browser</TabsTrigger>
-                        <TabsTrigger value="tasks">Linked Tasks</TabsTrigger>
+                        <TabsTrigger value="overview">{t('overview')}</TabsTrigger>
+                        <TabsTrigger value="browser">{t('dataBrowser')}</TabsTrigger>
+                        <TabsTrigger value="tasks">{t('linkedTasks')}</TabsTrigger>
                     </TabsList>
                 </div>
 
@@ -112,7 +114,7 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
                                 <div className="p-1.5 rounded-md bg-blue-500/10 text-blue-500">
                                     <UploadCloud className="h-4 w-4" />
                                 </div>
-                                <span className="text-xs font-semibold uppercase tracking-wider">Total Size</span>
+                                <span className="text-xs font-semibold uppercase tracking-wider">{t('totalSize')}</span>
                             </div>
                             <div className="text-2xl font-mono font-bold text-foreground pl-1">{asset.size}</div>
                         </div>
@@ -122,7 +124,7 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
                                 <div className="p-1.5 rounded-md bg-purple-500/10 text-purple-500">
                                     <FileText className="h-4 w-4" />
                                 </div>
-                                <span className="text-xs font-semibold uppercase tracking-wider">File Count</span>
+                                <span className="text-xs font-semibold uppercase tracking-wider">{t('fileCount')}</span>
                             </div>
                             <div className="text-2xl font-mono font-bold text-foreground pl-1">{asset.fileCount}</div>
                         </div>
@@ -132,7 +134,7 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
                                 <div className="p-1.5 rounded-md bg-orange-500/10 text-orange-500">
                                     <User className="h-4 w-4" />
                                 </div>
-                                <span className="text-xs font-semibold uppercase tracking-wider">Owner</span>
+                                <span className="text-xs font-semibold uppercase tracking-wider">{t('owner')}</span>
                             </div>
                             <div className="text-lg font-bold text-foreground pl-1 truncate" title={asset.creator}>{asset.creator}</div>
                         </div>
@@ -142,9 +144,9 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
                                 <div className="p-1.5 rounded-md bg-green-500/10 text-green-500">
                                     <Tag className="h-4 w-4" />
                                 </div>
-                                <span className="text-xs font-semibold uppercase tracking-wider">Access</span>
+                                <span className="text-xs font-semibold uppercase tracking-wider">{t('access')}</span>
                             </div>
-                            <div className="text-lg font-bold text-foreground pl-1">Private</div>
+                            <div className="text-lg font-bold text-foreground pl-1">{t('private')}</div>
                         </div>
                     </div>
 
@@ -155,11 +157,11 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
                             <div className="space-y-4">
                                 <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-foreground/80">
                                     <FileText className="h-4 w-4 text-primary" />
-                                    Description
+                                    {t('description')}
                                 </h3>
                                 <div className="pl-6 border-l-2 border-primary/20">
                                     <p className="text-base leading-relaxed text-muted-foreground/90 whitespace-pre-wrap">
-                                        {asset.description || "No description provided for this data asset."}
+                                        {asset.description || t('noDescription')}
                                     </p>
                                 </div>
                             </div>
@@ -170,7 +172,7 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
                             <div className="space-y-4">
                                 <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-foreground/80">
                                     <Tag className="h-4 w-4 text-primary" />
-                                    Tags
+                                    {t('tags')}
                                 </h3>
                                 <div className="pl-6 flex flex-wrap gap-2">
                                     {asset.tags && asset.tags.map(tag => (
@@ -189,28 +191,28 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
                     <div className="flex items-center justify-between">
                         <h3 className="font-semibold text-lg flex items-center gap-2">
                             <FileText className="h-5 w-5 text-primary" />
-                            {files.length} Files
+                            {t('nFilesTitle', { count: files.length })}
                         </h3>
                         <div className="flex gap-2">
                             <div className="relative w-64">
                                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input className="pl-9 bg-white/5 border-white/10" placeholder="Search files..." />
+                                <Input className="pl-9 bg-white/5 border-white/10" placeholder={t('searchFiles')} />
                             </div>
                             <Button variant="outline" className="gap-2">
-                                <Plus className="h-4 w-4" /> Upload File
+                                <Plus className="h-4 w-4" /> {t('uploadFile')}
                             </Button>
                             <Button variant="default" className="gap-2">
-                                Download All
+                                {t('downloadAll')}
                             </Button>
                         </div>
                     </div>
 
                     <div className="rounded-xl border border-white/10 overflow-hidden bg-white/5">
                         <div className="grid grid-cols-[1fr_150px_150px_100px] gap-4 px-6 py-3 bg-white/5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                            <div>File Name</div>
-                            <div>Size</div>
-                            <div>Type</div>
-                            <div className="text-right">Actions</div>
+                            <div>{t('headerFileName')}</div>
+                            <div>{t('headerSize')}</div>
+                            <div>{t('headerType')}</div>
+                            <div className="text-right">{t('headerActions')}</div>
                         </div>
                         <div className="divide-y divide-white/5">
                             {files.map((file, i) => (
@@ -274,10 +276,10 @@ export function ModuleAssetDetails({ assetId, initialAsset }: { assetId: string,
                                 {/* Status */}
                                 <div className="flex justify-end w-full">
                                     {task.status === 'completed' && (
-                                        <Badge variant="secondary" className="bg-green-500/10 text-green-500 border-green-500/20">Completed</Badge>
+                                        <Badge variant="secondary" className="bg-green-500/10 text-green-500 border-green-500/20">{t('completed')}</Badge>
                                     )}
                                     {task.status === 'running' && (
-                                        <Badge variant="secondary" className="bg-blue-500/10 text-blue-500 border-blue-500/20">Running</Badge>
+                                        <Badge variant="secondary" className="bg-blue-500/10 text-blue-500 border-blue-500/20">{t('running')}</Badge>
                                     )}
                                 </div>
 

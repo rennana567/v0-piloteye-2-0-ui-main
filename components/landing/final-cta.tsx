@@ -1,9 +1,13 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { ArrowRight, Calendar } from 'lucide-react'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
 
 export function FinalCTA() {
+    const t = useTranslations('landingCTA')
     return (
         <section className="py-24">
             <div className="container mx-auto px-6">
@@ -14,17 +18,17 @@ export function FinalCTA() {
 
                         <div className="relative px-8 py-16 text-center md:px-16 md:py-20">
                             <h2 className="mb-4 text-balance text-4xl font-bold tracking-tight text-foreground md:text-5xl">
-                                Ready to Accelerate Your Research?
+                                {t('title')}
                             </h2>
                             <p className="mx-auto mb-10 max-w-2xl text-pretty text-lg text-muted-foreground">
-                                Join the revolution in electrochemical R&D. Experience the future of research today.
+                                {t('description')}
                             </p>
 
                             {/* CTA Button */}
                             <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
                                 <Link href="/dashboard">
                                     <Button size="lg" className="gap-2 shadow-lg shadow-primary/25">
-                                        Start Free Trial
+                                        {t('startFreeTrial')}
                                         <ArrowRight className="h-4 w-4" />
                                     </Button>
                                 </Link>
@@ -32,7 +36,7 @@ export function FinalCTA() {
 
                             {/* Social Proof Footer */}
                             <p className="mt-8 text-sm text-muted-foreground">
-                                Join <span className="font-semibold text-foreground">50+ research teams</span> already using Piloteye 2.0
+                                {t('socialProof', { count: '50+' })}
                             </p>
                         </div>
                     </Card>

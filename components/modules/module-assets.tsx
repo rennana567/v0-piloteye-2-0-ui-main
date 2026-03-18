@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import { useTranslations } from 'next-intl'
 import {
     Plus,
     Search,
@@ -67,6 +68,7 @@ export function ModuleAssets({ onViewAsset }: { onViewAsset: (assetId: string) =
 }
 
 function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
+    const t = useTranslations('moduleAssets')
     const [isUploadOpen, setIsUploadOpen] = useState(false)
     const [mockUploadedFiles, setMockUploadedFiles] = useState([
         { name: 'batch_data_001.csv', size: '12.4 MB' },
@@ -92,9 +94,9 @@ function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
                                 <UploadCloud className="h-7 w-7" />
                             </div>
                             <div className="space-y-1">
-                                <h3 className="text-xl font-bold font-display group-hover:text-primary transition-colors">New Data Asset</h3>
+                                <h3 className="text-xl font-bold font-display group-hover:text-primary transition-colors">{t('newDataAsset')}</h3>
                                 <p className="text-muted-foreground text-sm font-medium opacity-80 group-hover:opacity-100 transition-opacity">
-                                    Upload multi-file datasets (CSV, JSON, Parquet, etc.)
+                                    {t('uploadMultiFile')}
                                 </p>
                             </div>
                         </div>
@@ -109,9 +111,9 @@ function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-[600px] bg-background/95 backdrop-blur-xl border-white/10">
                     <DialogHeader>
-                        <DialogTitle>Upload New Data Asset</DialogTitle>
+                        <DialogTitle>{t('uploadNewDataAsset')}</DialogTitle>
                         <DialogDescription>
-                            Upload multiple files or folder structures. Supports .csv, .json, .parquet, .xls.
+                            {t('uploadDialogDesc')}
                         </DialogDescription>
                     </DialogHeader>
                     <div className="grid gap-4 py-4">
@@ -119,13 +121,13 @@ function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
                             <div className="p-4 rounded-full bg-primary/10 text-primary mb-3 group-hover:scale-110 transition-transform">
                                 <UploadCloud className="h-6 w-6" />
                             </div>
-                            <p className="text-sm font-medium">Click to select files or folders</p>
-                            <p className="text-xs text-muted-foreground mt-1">Drag and drop supported</p>
+                            <p className="text-sm font-medium">{t('clickToSelect')}</p>
+                            <p className="text-xs text-muted-foreground mt-1">{t('dragDropSupported')}</p>
                         </div>
 
                         {/* Uploaded Files Mock List */}
                         <div className="space-y-2">
-                            <Label className="text-xs uppercase tracking-wider text-muted-foreground">Files to upload ({mockUploadedFiles.length})</Label>
+                            <Label className="text-xs uppercase tracking-wider text-muted-foreground">{t('filesToUpload', { count: mockUploadedFiles.length })}</Label>
                             <div className="max-h-[120px] overflow-y-auto space-y-1 pr-1 custom-scrollbar">
                                 {mockUploadedFiles.map((file, i) => (
                                     <div key={i} className="flex items-center justify-between p-2 rounded-lg bg-white/5 border border-white/5 text-sm">
@@ -146,31 +148,31 @@ function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
 
                         <div className="grid grid-cols-2 gap-4">
                             <div className="grid gap-2">
-                                <Label htmlFor="name">Asset Name</Label>
+                                <Label htmlFor="name">{t('assetName')}</Label>
                                 <Input id="name" defaultValue="New Dataset 2024-03-29" />
                             </div>
                             <div className="grid gap-2">
-                                <Label>Data Type Tag</Label>
+                                <Label>{t('dataTypeTag')}</Label>
                                 <Select>
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Select type" />
+                                        <SelectValue placeholder={t('selectType')} />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="eis">EIS Analysis</SelectItem>
-                                        <SelectItem value="cycle">Cycle Life</SelectItem>
-                                        <SelectItem value="design">Material Design</SelectItem>
+                                        <SelectItem value="eis">{t('eisAnalysis')}</SelectItem>
+                                        <SelectItem value="cycle">{t('cycleLife')}</SelectItem>
+                                        <SelectItem value="design">{t('materialDesign')}</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
                         </div>
                         <div className="grid gap-2">
-                            <Label htmlFor="desc">Description</Label>
-                            <Textarea id="desc" placeholder="Brief description of the asset contents..." />
+                            <Label htmlFor="desc">{t('description')}</Label>
+                            <Textarea id="desc" placeholder={t('descPlaceholder')} />
                         </div>
                     </div>
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => setIsUploadOpen(false)}>Cancel</Button>
-                        <Button onClick={() => setIsUploadOpen(false)}>Upload {mockUploadedFiles.length} Files</Button>
+                        <Button variant="outline" onClick={() => setIsUploadOpen(false)}>{t('cancel')}</Button>
+                        <Button onClick={() => setIsUploadOpen(false)}>{t('uploadNFiles', { count: mockUploadedFiles.length })}</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -178,16 +180,16 @@ function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
             {/* 2. Header Actions & Filter */}
             <div className="flex flex-col md:flex-row gap-4 justify-between items-end md:items-center border-b border-border/40 pb-6">
                 <div>
-                    <h2 className="text-xl font-bold font-display">All Assets</h2>
+                    <h2 className="text-xl font-bold font-display">{t('allAssets')}</h2>
                     <p className="text-muted-foreground text-sm mt-1">
-                        Total <span className="text-foreground font-mono">{MOCK_ASSETS.length}</span> assets available
+                        {t('totalAssets', { count: MOCK_ASSETS.length })}
                     </p>
                 </div>
 
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <div className="relative flex-1 md:w-64">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Search assets..." className="pl-10 bg-white/5 border-white/10 focus:bg-white/10 transition-colors" />
+                        <Input placeholder={t('searchAssets')} className="pl-10 bg-white/5 border-white/10 focus:bg-white/10 transition-colors" />
                     </div>
                     <Button variant="outline" size="icon" className="border-dashed shrink-0">
                         <Filter className="h-4 w-4" />
@@ -200,10 +202,10 @@ function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
                 {/* Header Row */}
                 <div className="grid grid-cols-[60px_1.5fr_1fr_180px_100px] gap-6 px-4 py-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
                     <div></div>
-                    <div>Asset Name</div>
-                    <div>Tags</div>
-                    <div>Created Info</div>
-                    <div className="text-right">Actions</div>
+                    <div>{t('headerAssetName')}</div>
+                    <div>{t('headerTags')}</div>
+                    <div>{t('headerCreatedInfo')}</div>
+                    <div className="text-right">{t('headerActions')}</div>
                 </div>
 
                 <motion.div
@@ -246,7 +248,7 @@ function AssetListView({ onView }: { onView: (asset: DataAsset) => void }) {
                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                     <span className="font-mono text-xs bg-white/5 px-1.5 py-0.5 rounded">{asset.size}</span>
                                     <span className="text-border">•</span>
-                                    <span>{asset.fileCount} files</span>
+                                    <span>{t('nFiles', { count: asset.fileCount })}</span>
                                 </div>
                             </div>
 

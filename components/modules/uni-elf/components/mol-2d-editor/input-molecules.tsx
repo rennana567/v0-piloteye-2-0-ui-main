@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 import { ChevronDown, Edit3, Pencil, Search, Trash2, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -92,6 +93,8 @@ export function InputMolecules({
   /* ---- 2D editor dialog ---- */
   const [mol2dDialogOpen, setMol2dDialogOpen] = useState(false)
 
+  const t = useTranslations('panelShared')
+
   /* ================================================================ */
   /*  Handlers                                                        */
   /* ================================================================ */
@@ -108,7 +111,7 @@ export function InputMolecules({
       const header = lines[0].split(',').map((h) => h.trim())
       const smilesIdx = header.findIndex((h) => h.toUpperCase() === 'SMILES')
       if (smilesIdx === -1) {
-        alert('The uploaded CSV file must contain a SMILES column.')
+        alert(t('csvSmilesColumn'))
         return
       }
       const smilesList = lines
@@ -159,13 +162,13 @@ export function InputMolecules({
 
   return (
     <>
-      <WorkbenchSection title="Input Molecules">
+      <WorkbenchSection title={t('inputMolecules')}>
         {ligands.length === 0 ? (
           /* ---------- Empty State ---------- */
           <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/60 py-16">
-            <p className="mb-2 text-base font-medium text-slate-700">Please add molecules first</p>
+            <p className="mb-2 text-base font-medium text-slate-700">{t('addMoleculesFirst')}</p>
             <p className="mb-8 text-sm text-slate-500">
-              The uploaded CSV file must contain a SMILES column.
+              {t('csvSmilesColumn')}
             </p>
             <div className="flex flex-wrap justify-center gap-3">
               <Button
@@ -174,7 +177,7 @@ export function InputMolecules({
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload className="mr-2 h-4 w-4" />
-                Upload File
+                {t('uploadFile')}
               </Button>
               <Button
                 variant="default"
@@ -182,7 +185,7 @@ export function InputMolecules({
                 onClick={() => setSmilesDialogOpen(true)}
               >
                 <Edit3 className="mr-2 h-4 w-4" />
-                Input SMILES
+                {t('inputSmiles')}
               </Button>
               <Button
                 variant="default"
@@ -190,15 +193,15 @@ export function InputMolecules({
                 onClick={() => setMol2dDialogOpen(true)}
               >
                 <Pencil className="mr-2 h-4 w-4" />
-                Draw 2D Structure
+                {t('draw2dStructure')}
               </Button>
               <Button
                 variant="default"
                 className="rounded-full"
-                onClick={() => alert('Database selector is not available in this preview.')}
+                onClick={() => alert(t('dbNotAvailable'))}
               >
                 <Search className="mr-2 h-4 w-4" />
-                Select from Database
+                {t('selectFromDatabase')}
               </Button>
             </div>
           </div>
@@ -208,8 +211,8 @@ export function InputMolecules({
             {/* Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-sm text-slate-600">
-                Molecule List
-                <span className="ml-2 text-slate-400">({selectedKeys.length} selected)</span>
+                {t('moleculeList')}
+                <span className="ml-2 text-slate-400">({selectedKeys.length} {t('selected')})</span>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Button
@@ -220,33 +223,33 @@ export function InputMolecules({
                   onClick={handleDeleteSelected}
                 >
                   <Trash2 className="mr-1.5 h-3.5 w-3.5" />
-                  Delete
+                  {t('delete')}
                 </Button>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button variant="default" size="sm" className="rounded-full">
-                      Add Molecule
+                      {t('addMolecule')}
                       <ChevronDown className="ml-1.5 h-3.5 w-3.5" />
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="w-52">
                     <DropdownMenuItem onClick={() => fileInputRef.current?.click()}>
                       <Upload className="mr-2 h-4 w-4" />
-                      Upload File
+                      {t('uploadFile')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setSmilesDialogOpen(true)}>
                       <Edit3 className="mr-2 h-4 w-4" />
-                      Input SMILES
+                      {t('inputSmiles')}
                     </DropdownMenuItem>
                     <DropdownMenuItem onClick={() => setMol2dDialogOpen(true)}>
                       <Pencil className="mr-2 h-4 w-4" />
-                      Draw 2D Structure
+                      {t('draw2dStructure')}
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => alert('Database selector is not available in this preview.')}
+                      onClick={() => alert(t('dbNotAvailable'))}
                     >
                       <Search className="mr-2 h-4 w-4" />
-                      Select from Database
+                      {t('selectFromDatabase')}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -265,8 +268,8 @@ export function InputMolecules({
                       />
                     </TableHead>
                     <TableHead>SMILES</TableHead>
-                    <TableHead className="w-24">Name</TableHead>
-                    <TableHead className="w-20 text-center">Action</TableHead>
+                    <TableHead className="w-24">{t('name')}</TableHead>
+                    <TableHead className="w-20 text-center">{t('action')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -323,25 +326,25 @@ export function InputMolecules({
       <Dialog open={smilesDialogOpen} onOpenChange={setSmilesDialogOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Input SMILES</DialogTitle>
+            <DialogTitle>{t('inputSmilesTitle')}</DialogTitle>
             <DialogDescription>
-              Enter SMILES strings separated by commas or newlines.
+              {t('inputSmilesDesc')}
             </DialogDescription>
           </DialogHeader>
           <Textarea
             className="min-h-[120px]"
-            placeholder="e.g. CC,CCO,C1CCCCC1"
+            placeholder={t('smilesPlaceholder')}
             value={smilesInput}
             onChange={(e) => setSmilesInput(e.target.value)}
           />
           <DialogFooter>
             <DialogClose asChild>
               <Button variant="ghost" className="rounded-full">
-                Cancel
+                {t('cancel')}
               </Button>
             </DialogClose>
             <Button className="rounded-full" onClick={handleConfirmSMILES}>
-              Confirm Import
+              {t('confirmImport')}
             </Button>
           </DialogFooter>
         </DialogContent>

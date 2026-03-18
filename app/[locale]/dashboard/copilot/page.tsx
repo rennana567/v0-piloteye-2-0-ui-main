@@ -1,7 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { usePathname, useRouter } from '@/i18n/navigation'
 
 import { ChatInput } from './_components/chat-input'
 import { ChatThread } from './_components/chat-thread'
@@ -12,6 +14,7 @@ import { useCopilot } from '@/hooks/use-copilot'
 import { takePendingPrompt } from '@/lib/copilot/storage'
 
 export default function OverviewPage() {
+  const t = useTranslations('copilot')
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -103,9 +106,9 @@ export default function OverviewPage() {
   const hasMessages = messages.length > 0
 
   const contextHint = useMemo(() => {
-    const conversationLabel = activeConversation ? activeConversation.title : 'New Conversation'
-    return `Current page: Dashboard / AI Copilot | Conversation: ${conversationLabel}`
-  }, [activeConversation])
+    const conversationLabel = activeConversation ? activeConversation.title : t('newConversation')
+    return t('contextHint', { conversation: conversationLabel })
+  }, [activeConversation, t])
 
   const handleSend = async () => {
     const text = input.trim()
@@ -125,7 +128,7 @@ export default function OverviewPage() {
   }
 
   if (isBootstrapping) {
-    return <div className="min-h-[60vh] flex items-center justify-center text-muted-foreground">Loading copilot...</div>
+    return <div className="min-h-[60vh] flex items-center justify-center text-muted-foreground">{t('loadingCopilot')}</div>
   }
 
   return (

@@ -1,6 +1,8 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { useRouter } from '@/i18n/navigation'
+import { useSearchParams } from 'next/navigation'
 import { CheckCircle2 } from 'lucide-react'
 
 import {
@@ -26,6 +28,7 @@ export function TaskSuccessDialog({ open, onOpenChange, taskId, moduleId = 'uni-
   const searchParams = useSearchParams()
   const tab = searchParams.get('tab') || 'group-1'
   const view = searchParams.get('view') || 'monitor'
+  const t = useTranslations('panelShared')
 
   const handleViewDetails = () => {
     if (!taskId) return
@@ -51,10 +54,10 @@ export function TaskSuccessDialog({ open, onOpenChange, taskId, moduleId = 'uni-
             </div>
             <div className="flex-1 space-y-3">
               <AlertDialogTitle className="text-[20px] font-semibold leading-8 text-slate-950">
-                任务提交成功
+                {t('taskSubmitSuccess')}
               </AlertDialogTitle>
               <AlertDialogDescription className="max-w-[440px] text-[15px] leading-8 text-slate-600">
-                请耐心等待任务运行完成。您可前往任务列表查看状态详情，或返回工作区继续提交任务。
+                {t('taskSubmitSuccessDesc')}
               </AlertDialogDescription>
             </div>
           </div>
@@ -64,14 +67,14 @@ export function TaskSuccessDialog({ open, onOpenChange, taskId, moduleId = 'uni-
             onClick={handleReturn}
             className="h-12 rounded-full border-transparent bg-transparent px-5 text-[15px] font-medium text-slate-800 shadow-none hover:bg-slate-100"
           >
-            返回工作区
+            {t('returnToWorkspace')}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleViewDetails}
             disabled={!taskId}
             className="h-12 rounded-full bg-blue-600 px-6 text-[15px] font-medium text-white hover:bg-blue-700"
           >
-            查看详情
+            {t('viewDetails')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

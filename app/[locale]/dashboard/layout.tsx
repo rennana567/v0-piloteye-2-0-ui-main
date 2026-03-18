@@ -2,8 +2,10 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from 'react'
 import { TranslationOutlined } from '@ant-design/icons'
-import Link from 'next/link'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations, useLocale } from 'next-intl'
+import { Link } from '@/i18n/navigation'
+import { usePathname, useRouter } from '@/i18n/navigation'
+import { useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
@@ -18,6 +20,7 @@ import {
   Sparkles,
   Database,
   Atom,
+  FlaskConical,
   LogOut,
   Menu,
   X,
@@ -40,8 +43,9 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
+  const t = useTranslations()
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center">Loading interface...</div>}>
+    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center">{t('common.loadingInterface')}</div>}>
       <DashboardContent>{children}</DashboardContent>
     </Suspense>
   )
@@ -64,6 +68,8 @@ function DashboardContent({
 }: {
   children: React.ReactNode
 }) {
+  const t = useTranslations()
+  const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -115,12 +121,13 @@ function DashboardContent({
   }, [])
 
   const navigation = useMemo(() => [
-    { name: 'AI Copilot', href: '/dashboard', icon: Sparkles },
-    { name: 'Module', href: '/dashboard/module', icon: LayoutGrid },
-    { name: 'App Gallery', href: '/dashboard/app-gallery', icon: AppWindow },
-    { name: 'Task List', href: '/dashboard/tasks', icon: ListTodo },
-    { name: 'Database', href: '/dashboard/database', icon: Database },
-  ], [])
+    { name: t('nav.aiCopilot'), href: '/dashboard', icon: Sparkles },
+    { name: t('nav.module'), href: '/dashboard/module', icon: LayoutGrid },
+    { name: t('nav.appGallery'), href: '/dashboard/app-gallery', icon: AppWindow },
+    { name: t('nav.uniLab'), href: '/dashboard/uni-lab', icon: FlaskConical },
+    { name: t('nav.taskList'), href: '/dashboard/tasks', icon: ListTodo },
+    { name: t('nav.database'), href: '/dashboard/database', icon: Database },
+  ], [t])
 
   const handleSignOut = async () => {
     try {
@@ -181,7 +188,7 @@ function DashboardContent({
   }
 
   if (authLoading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Checking authentication...</div>
+    return <div className="min-h-screen bg-background flex items-center justify-center">{t('common.checkingAuth')}</div>
   }
 
   const isTaskDetailsPage = pathname.startsWith('/dashboard/tasks/')
@@ -205,10 +212,17 @@ function DashboardContent({
           <div className="ml-auto flex items-center gap-5">
             <button
               type="button"
-              aria-label="Switch language"
-              className="inline-flex h-8 w-8 items-center justify-center text-muted-foreground transition-colors duration-200 hover:text-primary"
+              aria-label={t('dashboard.switchLanguage')}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-muted-foreground transition-colors duration-200 hover:text-primary hover:bg-accent"
+              onClick={() => {
+                const targetLocale = locale === 'zh' ? 'en' : 'zh'
+                const search = searchParams.toString()
+                const url = search ? `${pathname}?${search}` : pathname
+                router.replace(url, { locale: targetLocale })
+              }}
             >
-              <TranslationOutlined className="text-[25px]" />
+              <TranslationOutlined className="text-[20px]" />
+              <span className="text-xs font-medium">{locale === 'zh' ? 'EN' : '中文'}</span>
             </button>
             {isMounted ? (
               <DropdownMenu>
@@ -228,7 +242,7 @@ function DashboardContent({
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-sm leading-none tracking-tight">
-                            {currentUser?.username || 'User'}
+                            {currentUser?.username || t('common.user')}
                           </span>
                           <Badge variant="secondary" className="h-4 border-blue-200/20 bg-linear-to-r from-blue-600/10 to-indigo-600/10 px-1.5 py-0 text-[9px] font-bold uppercase tracking-wider text-blue-600 shadow-[0_0_10px_-4px_rgba(37,99,235,0.3)]">
                             PRO MAX
@@ -244,14 +258,14 @@ function DashboardContent({
                   <div className="p-3 space-y-3">
                     <div className="grid grid-cols-2 gap-2">
                       <div className="flex flex-col space-y-1 p-2 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors border border-border/20 group">
-                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold">Organization</span>
+                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold">{t('dashboard.organization')}</span>
                         <div className="flex items-center gap-1.5 text-foreground/90">
                           <Building className="w-3.5 h-3.5 text-primary/60 group-hover:text-primary transition-colors" />
                           <span className="text-xs font-medium">DP Team</span>
                         </div>
                       </div>
                       <div className="flex flex-col space-y-1 p-2 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors border border-border/20 group">
-                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold">Valid Until</span>
+                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold">{t('dashboard.validUntil')}</span>
                         <div className="flex items-center gap-1.5 text-foreground/90">
                           <Calendar className="w-3.5 h-3.5 text-primary/60 group-hover:text-primary transition-colors" />
                           <span className="text-xs font-medium">2026/01/01</span>
@@ -261,7 +275,7 @@ function DashboardContent({
 
                     <div className="space-y-2 p-1">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-muted-foreground font-medium">Usage Credits</span>
+                        <span className="text-muted-foreground font-medium">{t('dashboard.usageCredits')}</span>
                         <div className="font-mono font-medium text-foreground">$100 <span className="text-muted-foreground/50">/ 1000</span></div>
                       </div>
                       <Progress value={10} className="h-1.5 bg-muted/80" />
@@ -275,7 +289,7 @@ function DashboardContent({
                       onClick={() => void handleSignOut()}
                     >
                       <LogOut className="mr-2 h-3.5 w-3.5 group-hover:rotate-12 transition-transform" />
-                      Sign out
+                      {t('common.signOut')}
                     </Button>
                   </div>
                 </DropdownMenuContent>
@@ -309,7 +323,7 @@ function DashboardContent({
                       }`}
                     onClick={() => {
                       setSidebarOpen(false)
-                      if (item.name === 'Task List' && typeof window !== 'undefined') {
+                      if (item.href === '/dashboard/tasks' && typeof window !== 'undefined') {
                         sessionStorage.removeItem('tasks_waterfall_animated')
                       }
                     }}
@@ -329,7 +343,7 @@ function DashboardContent({
               <div className="mb-3 mt-2 space-y-3 shrink-0">
                 <div className="flex items-center justify-between">
                   <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                    Sessions
+                    {t('dashboard.sessions')}
                   </h3>
                 </div>
 
@@ -339,14 +353,14 @@ function DashboardContent({
                   onClick={() => setSidebarOpen(false)}
                 >
                   <MessageSquarePlus className="h-4 w-4" />
-                  New chat
+                  {t('dashboard.newChat')}
                 </Link>
               </div>
               <ScrollArea type="hover" scrollHideDelay={100} className="sessions-scroll min-h-0 flex-1 pr-1 pb-2">
                 <div className="space-y-1">
                   {recents.length === 0 ? (
                     <p className="rounded-lg border border-dashed border-border/70 px-3 py-4 text-xs text-muted-foreground">
-                      No sessions yet.
+                      {t('dashboard.noSessionsYet')}
                     </p>
                   ) : recents.map((item) => (
                     <SessionListItem

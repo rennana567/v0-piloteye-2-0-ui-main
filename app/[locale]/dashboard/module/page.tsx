@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import {
     Atom,
     Zap,
@@ -15,40 +16,42 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 
-const APPS = [
-    {
-        id: 'uni-elf',
-        name: 'Uni-ELF',
-        label: 'Universal Electrolyte Framework',
-        description: 'Precision electrolyte design engine. Predict ionic conductivity, stability windows, and solvation structures with state-of-the-art GNNs.',
-        icon: Atom,
-        href: '/apps/uni-elf',
-        image: '/uni_elf_card_bg.png',
-        color: 'text-blue-600',
-    },
-    {
-        id: 'eta',
-        name: 'ETA',
-        label: 'Electrochemical Test Analysis',
-        description: 'Automated interpretation of CV, EIS, and cycle life data. Turn raw electrochemical curves into actionable degradation insights instantly.',
-        icon: Zap,
-        href: '/apps/eta',
-        image: '/eta_card_bg.png',
-        color: 'text-amber-600',
-    },
-    {
-        id: 'uni-aims',
-        name: 'Uni-AIMS',
-        label: 'AI Molecular Screening',
-        description: 'High-throughput virtual screening for novel additives and solvents. Explore millions of candidates in seconds using generative AI.',
-        icon: Network,
-        href: '/apps/uni-aims',
-        image: '/uni_aims_card_bg.png',
-        color: 'text-purple-600',
-    },
-]
-
 export default function ModulePage() {
+    const t = useTranslations('modulePage')
+
+    const APPS = [
+        {
+            id: 'uni-elf',
+            name: 'Uni-ELF',
+            label: t('uniElfLabel'),
+            description: t('uniElfDescription'),
+            icon: Atom,
+            href: '/apps/uni-elf',
+            image: '/uni_elf_card_bg.png',
+            color: 'text-blue-600',
+        },
+        {
+            id: 'eta',
+            name: 'ETA',
+            label: t('etaLabel'),
+            description: t('etaDescription'),
+            icon: Zap,
+            href: '/apps/eta',
+            image: '/eta_card_bg.png',
+            color: 'text-amber-600',
+        },
+        {
+            id: 'uni-aims',
+            name: 'Uni-AIMS',
+            label: t('uniAimsLabel'),
+            description: t('uniAimsDescription'),
+            icon: Network,
+            href: '/apps/uni-aims',
+            image: '/uni_aims_card_bg.png',
+            color: 'text-purple-600',
+        },
+    ]
+
     return (
         <div className="max-w-7xl mx-auto space-y-12 animate-in fade-in duration-500">
 
@@ -57,15 +60,15 @@ export default function ModulePage() {
                 <div className="space-y-2">
                     <h1 className="text-4xl font-bold tracking-tight text-foreground flex items-center gap-3">
                         <Layers className="h-8 w-8 text-foreground/50" />
-                        Module Library
+                        {t('title')}
                     </h1>
                     <p className="text-lg text-muted-foreground max-w-2xl">
-                        Access specialized analysis and simulation modules. Select a tool below to configure a new task workspace.
+                        {t('description')}
                     </p>
                 </div>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground bg-muted/30 px-4 py-2 rounded-full border border-border/50">
                     <Sparkles className="h-4 w-4 text-primary" />
-                    <span>AI Copilot is available in all modules</span>
+                    <span>{t('aiAvailableHint')}</span>
                 </div>
             </div>
 
@@ -133,7 +136,7 @@ export default function ModulePage() {
                                     </p>
 
                                     <div className={`pt-4 flex items-center gap-2 ${app.color} opacity-80 group-hover:opacity-100 transition-opacity text-sm font-bold`}>
-                                        <span>Launch Module</span>
+                                        <span>{t('launchModule')}</span>
                                         <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
                                     </div>
                                 </div>

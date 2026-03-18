@@ -1,7 +1,8 @@
 'use client'
 
 import React, { useEffect, useMemo, useState } from 'react'
-import Link from 'next/link'
+import { useTranslations } from 'next-intl'
+import { Link } from '@/i18n/navigation'
 import {
     Table,
     TableBody,
@@ -60,6 +61,7 @@ import {
     Trash2,
     Square
 } from "lucide-react"
+import { useLocale } from 'next-intl'
 import { useUnifiedTasksCache } from '@/lib/tasks/use-unified-tasks-cache'
 import { formatTaskDateTime } from '@/lib/tasks/time-format'
 import { useSWRConfig } from 'swr'
@@ -81,6 +83,9 @@ interface Task {
 }
 
 export default function TasksPage() {
+    const t = useTranslations('tasks')
+    const tc = useTranslations('common')
+    const locale = useLocale()
     const { mutate } = useSWRConfig()
     const [refreshing, setRefreshing] = useState(false)
     const { tasks: unifiedTasks, refresh } = useUnifiedTasksCache('all')
@@ -189,16 +194,24 @@ export default function TasksPage() {
     }
 
     // Helper to get status color/icon
+    const statusLabelMap: Record<TaskStatus, string> = {
+        Running: t('statusRunning'),
+        Completed: t('statusCompleted'),
+        Failed: t('statusFailed'),
+        Waiting: t('statusWaiting'),
+    }
+
     const getStatusBadge = (status: TaskStatus) => {
+        const label = statusLabelMap[status]
         switch (status) {
             case 'Running':
-                return <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 border-blue-200"><PlayCircle className="w-3 h-3 mr-1 animate-pulse" /> Running</Badge>
+                return <Badge variant="secondary" className="bg-blue-500/10 text-blue-600 hover:bg-blue-500/20 border-blue-200"><PlayCircle className="w-3 h-3 mr-1 animate-pulse" /> {label}</Badge>
             case 'Completed':
-                return <Badge variant="secondary" className="bg-green-500/10 text-green-600 hover:bg-green-500/20 border-green-200"><CheckCircle2 className="w-3 h-3 mr-1" /> Completed</Badge>
+                return <Badge variant="secondary" className="bg-green-500/10 text-green-600 hover:bg-green-500/20 border-green-200"><CheckCircle2 className="w-3 h-3 mr-1" /> {label}</Badge>
             case 'Failed':
-                return <Badge variant="secondary" className="bg-red-500/10 text-red-600 hover:bg-red-500/20 border-red-200"><XCircle className="w-3 h-3 mr-1" /> Failed</Badge>
+                return <Badge variant="secondary" className="bg-red-500/10 text-red-600 hover:bg-red-500/20 border-red-200"><XCircle className="w-3 h-3 mr-1" /> {label}</Badge>
             case 'Waiting':
-                return <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border-amber-200"><Clock className="w-3 h-3 mr-1" /> Waiting</Badge>
+                return <Badge variant="secondary" className="bg-amber-500/10 text-amber-600 hover:bg-amber-500/20 border-amber-200"><Clock className="w-3 h-3 mr-1" /> {label}</Badge>
         }
     }
 
@@ -216,8 +229,8 @@ export default function TasksPage() {
 
             {/* Page Header */}
             <div className="flex flex-col gap-2">
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">Task Management</h1>
-                <p className="text-muted-foreground">Monitor and manage execution status across all Piloteye modules.</p>
+                <h1 className="text-3xl font-bold tracking-tight text-foreground">{t('title')}</h1>
+                <p className="text-muted-foreground">{t('description')}</p>
             </div>
 
             {/* Stats Cards */}
@@ -227,17 +240,17 @@ export default function TasksPage() {
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-blue-500/10 blur-2xl transition-all group-hover:bg-blue-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-widest text-blue-600/80 mb-1">Processing</p>
+                            <p className="text-xs font-bold uppercase tracking-widest text-blue-600/80 mb-1">{t('processing')}</p>
                             <div className="flex items-baseline gap-2">
                                 <h3 className="text-4xl font-extrabold text-blue-700 dark:text-blue-400">{stats.running}</h3>
-                                <span className="text-sm font-medium text-blue-600/60">tasks</span>
+                                <span className="text-sm font-medium text-blue-600/60">{t('tasks')}</span>
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
                                 <span className="relative flex h-2 w-2">
                                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
                                     <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
                                 </span>
-                                Active execution
+                                {t('activeExecution')}
                             </p>
                         </div>
                         <div className="rounded-xl bg-blue-500/10 p-2.5 text-blue-600 ring-1 ring-inset ring-blue-500/20">
@@ -251,14 +264,14 @@ export default function TasksPage() {
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-green-500/10 blur-2xl transition-all group-hover:bg-green-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-widest text-green-600/80 mb-1">Finished</p>
+                            <p className="text-xs font-bold uppercase tracking-widest text-green-600/80 mb-1">{t('finished')}</p>
                             <div className="flex items-baseline gap-2">
                                 <h3 className="text-4xl font-extrabold text-green-700 dark:text-green-400">{stats.completed}</h3>
-                                <span className="text-sm font-medium text-green-600/60">tasks</span>
+                                <span className="text-sm font-medium text-green-600/60">{t('tasks')}</span>
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
                                 <CheckCircle2 className="h-3.5 w-3.5 text-green-500" />
-                                Completed today
+                                {t('completedToday')}
                             </p>
                         </div>
                         <div className="rounded-xl bg-green-500/10 p-2.5 text-green-600 ring-1 ring-inset ring-green-500/20">
@@ -272,14 +285,14 @@ export default function TasksPage() {
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-amber-500/10 blur-2xl transition-all group-hover:bg-amber-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-widest text-amber-600/80 mb-1">Queued</p>
+                            <p className="text-xs font-bold uppercase tracking-widest text-amber-600/80 mb-1">{t('queued')}</p>
                             <div className="flex items-baseline gap-2">
                                 <h3 className="text-4xl font-extrabold text-amber-700 dark:text-amber-400">{stats.waiting}</h3>
-                                <span className="text-sm font-medium text-amber-600/60">tasks</span>
+                                <span className="text-sm font-medium text-amber-600/60">{t('tasks')}</span>
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
                                 <Clock className="h-3.5 w-3.5 text-amber-500" />
-                                Awaiting resources
+                                {t('awaitingResources')}
                             </p>
                         </div>
                         <div className="rounded-xl bg-amber-500/10 p-2.5 text-amber-600 ring-1 ring-inset ring-amber-500/20">
@@ -293,14 +306,14 @@ export default function TasksPage() {
                     <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-red-500/10 blur-2xl transition-all group-hover:bg-red-500/20" />
                     <div className="flex items-start justify-between">
                         <div>
-                            <p className="text-xs font-bold uppercase tracking-widest text-red-600/80 mb-1">Issues</p>
+                            <p className="text-xs font-bold uppercase tracking-widest text-red-600/80 mb-1">{t('issues')}</p>
                             <div className="flex items-baseline gap-2">
                                 <h3 className="text-4xl font-extrabold text-red-700 dark:text-red-400">{stats.failed}</h3>
-                                <span className="text-sm font-medium text-red-600/60">tasks</span>
+                                <span className="text-sm font-medium text-red-600/60">{t('tasks')}</span>
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground flex items-center gap-1.5">
                                 <XCircle className="h-3.5 w-3.5 text-red-500" />
-                                Requires attention
+                                {t('requiresAttention')}
                             </p>
                         </div>
                         <div className="rounded-xl bg-red-500/10 p-2.5 text-red-600 ring-1 ring-inset ring-red-500/20">
@@ -315,9 +328,9 @@ export default function TasksPage() {
                 <CardHeader className="pb-3">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="space-y-1">
-                            <CardTitle>All Tasks</CardTitle>
+                            <CardTitle>{t('allTasks')}</CardTitle>
                             <div className="text-sm text-muted-foreground">
-                                {`Showing ${startIndex + 1}-${Math.min(startIndex + itemsPerPage, sortedTasks.length)} of ${sortedTasks.length} tasks`}
+                                {t('showingTasks', { start: startIndex + 1, end: Math.min(startIndex + itemsPerPage, sortedTasks.length), total: sortedTasks.length })}
                             </div>
                         </div>
                         <div className="flex items-center gap-2">
@@ -332,12 +345,12 @@ export default function TasksPage() {
                                 disabled={refreshing}
                             >
                                 <RefreshCw className={`h-4 w-4 mr-1 ${refreshing ? 'animate-spin' : ''}`} />
-                                Refresh
+                                {tc('refresh')}
                             </Button>
                             <div className="relative">
                                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
-                                    placeholder="Search tasks..."
+                                    placeholder={t('searchTasks')}
                                     className="pl-9 w-[250px]"
                                     value={searchTerm}
                                     onChange={(e) => {
@@ -352,7 +365,7 @@ export default function TasksPage() {
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="outline" size="sm" className={`h-9 border-dashed ${statusFilters.length > 0 ? "bg-accent" : ""}`}>
                                         <Clock className="mr-2 h-4 w-4" />
-                                        Status
+                                        {t('status')}
                                         {statusFilters.length > 0 && (
                                             <>
                                                 <div className="mx-2 h-4 w-[1px] bg-accent-foreground/20" />
@@ -362,12 +375,12 @@ export default function TasksPage() {
                                                 <div className="hidden space-x-1 lg:flex">
                                                     {statusFilters.length > 2 ? (
                                                         <Badge variant="secondary" className="rounded-sm px-1 font-normal">
-                                                            {statusFilters.length} selected
+                                                            {statusFilters.length} {tc('selected')}
                                                         </Badge>
                                                     ) : (
                                                         statusFilters.map((status) => (
                                                             <Badge variant="secondary" key={status} className="rounded-sm px-1 font-normal">
-                                                                {status}
+                                                                {statusLabelMap[status]}
                                                             </Badge>
                                                         ))
                                                     )}
@@ -377,11 +390,9 @@ export default function TasksPage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-[200px]">
-                                    <DropdownMenuLabel>Filter by Status</DropdownMenuLabel>
+                                    <DropdownMenuLabel>{t('filterByStatus')}</DropdownMenuLabel>
                                     <DropdownMenuSeparator />
-                                    {['Running', 'Completed', 'Failed', 'Waiting'].map((status) => {
-                                        const s = status as TaskStatus
-                                        return (
+                                    {(['Running', 'Completed', 'Failed', 'Waiting'] as TaskStatus[]).map((s) => (
                                             <DropdownMenuCheckboxItem
                                                 key={s}
                                                 checked={statusFilters.includes(s)}
@@ -394,10 +405,9 @@ export default function TasksPage() {
                                                     setCurrentPage(1)
                                                 }}
                                             >
-                                                {s}
+                                                {statusLabelMap[s]}
                                             </DropdownMenuCheckboxItem>
-                                        )
-                                    })}
+                                    ))}
                                     {statusFilters.length > 0 && (
                                         <>
                                             <DropdownMenuSeparator />
@@ -405,7 +415,7 @@ export default function TasksPage() {
                                                 onClick={() => setStatusFilters([])}
                                                 className="justify-center text-center"
                                             >
-                                                Clear filters
+                                                {tc('clearFilters')}
                                             </DropdownMenuItem>
                                         </>
                                     )}
@@ -417,7 +427,7 @@ export default function TasksPage() {
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="outline" size="sm" className={`h-9 border-dashed ${moduleFilters.length > 0 ? "bg-accent" : ""}`}>
                                         <Atom className="mr-2 h-4 w-4" />
-                                        Module
+                                        {t('module')}
                                         {moduleFilters.length > 0 && (
                                             <>
                                                 <div className="mx-2 h-4 w-[1px] bg-accent-foreground/20" />
@@ -427,7 +437,7 @@ export default function TasksPage() {
                                                 <div className="hidden space-x-1 lg:flex">
                                                     {moduleFilters.length > 2 ? (
                                                         <Badge variant="secondary" className="rounded-sm px-1 font-normal">
-                                                            {moduleFilters.length} selected
+                                                            {moduleFilters.length} {tc('selected')}
                                                         </Badge>
                                                     ) : (
                                                         moduleFilters.map((module) => (
@@ -442,7 +452,7 @@ export default function TasksPage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-[200px]">
-                                    <DropdownMenuLabel>Filter by Module</DropdownMenuLabel>
+                                    <DropdownMenuLabel>{t('filterByModule')}</DropdownMenuLabel>
                                     <DropdownMenuSeparator />
                                     {['Uni-ELF', 'ETA', 'Uni-AIMS'].map((module) => {
                                         const m = module as ModuleType
@@ -470,7 +480,7 @@ export default function TasksPage() {
                                                 onClick={() => setModuleFilters([])}
                                                 className="justify-center text-center"
                                             >
-                                                Clear filters
+                                                {tc('clearFilters')}
                                             </DropdownMenuItem>
                                         </>
                                     )}
@@ -482,7 +492,7 @@ export default function TasksPage() {
                                 <DropdownMenuTrigger asChild>
                                     <Button variant="outline" size="sm" className={`h-9 border-dashed ${creatorFilters.length > 0 ? "bg-accent" : ""}`}>
                                         <Network className="mr-2 h-4 w-4" />
-                                        Creator
+                                        {t('creator')}
                                         {creatorFilters.length > 0 && (
                                             <>
                                                 <div className="mx-2 h-4 w-[1px] bg-accent-foreground/20" />
@@ -491,7 +501,7 @@ export default function TasksPage() {
                                                 </Badge>
                                                 <div className="hidden space-x-1 lg:flex">
                                                     <Badge variant="secondary" className="rounded-sm px-1 font-normal">
-                                                        {creatorFilters.length} selected
+                                                        {creatorFilters.length} {tc('selected')}
                                                     </Badge>
                                                 </div>
                                             </>
@@ -499,7 +509,7 @@ export default function TasksPage() {
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="w-[200px]">
-                                    <DropdownMenuLabel>Filter by Creator</DropdownMenuLabel>
+                                    <DropdownMenuLabel>{t('filterByCreator')}</DropdownMenuLabel>
                                     <DropdownMenuSeparator />
                                     {['Agent', 'User'].map((creator) => (
                                         <DropdownMenuCheckboxItem
@@ -524,7 +534,7 @@ export default function TasksPage() {
                                                 onClick={() => setCreatorFilters([])}
                                                 className="justify-center text-center"
                                             >
-                                                Clear filters
+                                                {tc('clearFilters')}
                                             </DropdownMenuItem>
                                         </>
                                     )}
@@ -542,7 +552,7 @@ export default function TasksPage() {
                                     }}
                                     className="h-8 px-2 lg:px-3"
                                 >
-                                    Reset
+                                    {tc('reset')}
                                     <XCircle className="ml-2 h-4 w-4" />
                                 </Button>
                             )}
@@ -556,24 +566,24 @@ export default function TasksPage() {
                             <TableRow>
                                 <TableHead className="w-[400px]">
                                     <div className="flex items-center gap-1 cursor-pointer hover:text-foreground transition-colors group">
-                                        Task Name
+                                        {t('taskName')}
                                         <ArrowUpDown className="h-3 w-3 opacity-50 group-hover:opacity-100" />
                                     </div>
                                 </TableHead>
-                                <TableHead>Module</TableHead>
-                                <TableHead>Status</TableHead>
+                                <TableHead>{t('module')}</TableHead>
+                                <TableHead>{t('status')}</TableHead>
                                 <TableHead className="cursor-pointer hover:text-foreground">
-                                    Created (Newest First)
+                                    {t('createdNewestFirst')}
                                 </TableHead>
-                                <TableHead>Creator</TableHead>
-                                <TableHead className="text-right w-[80px]">Actions</TableHead>
+                                <TableHead>{t('creator')}</TableHead>
+                                <TableHead className="text-right w-[80px]">{t('actions')}</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {paginatedTasks.length === 0 ? (
                                 <TableRow>
                                     <TableCell colSpan={6} className="h-24 text-center">
-                                        No tasks found matching your criteria.
+                                        {t('noTasksFound')}
                                     </TableCell>
                                 </TableRow>
                             ) : (
@@ -650,7 +660,7 @@ export default function TasksPage() {
                                             {getStatusBadge(task.status)}
                                         </TableCell>
                                         <TableCell className="text-muted-foreground">
-                                            {formatTaskDateTime(task.createdAt)}
+                                            {formatTaskDateTime(task.createdAt, locale)}
                                         </TableCell>
                                         <TableCell>
                                             <div className="flex items-center gap-2">
@@ -664,19 +674,19 @@ export default function TasksPage() {
                                             <DropdownMenu>
                                                 <DropdownMenuTrigger asChild>
                                                     <Button variant="ghost" className="h-8 w-8 p-0">
-                                                        <span className="sr-only">Open menu</span>
+                                                        <span className="sr-only">{tc('openMenu')}</span>
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </Button>
                                                 </DropdownMenuTrigger>
                                                 <DropdownMenuContent align="end">
                                                     <DropdownMenuItem disabled={task.status !== 'Running'} className="gap-2 cursor-pointer">
                                                         <Square className="h-4 w-4" />
-                                                        <span>Stop Task</span>
+                                                        <span>{t('stopTask')}</span>
                                                     </DropdownMenuItem>
                                                     <DropdownMenuSeparator />
                                                     <DropdownMenuItem className="text-red-600 focus:bg-red-50 focus:text-red-700 gap-2 cursor-pointer">
                                                         <Trash2 className="h-4 w-4 text-red-500" />
-                                                        <span>Delete Task</span>
+                                                        <span>{t('deleteTask')}</span>
                                                     </DropdownMenuItem>
                                                 </DropdownMenuContent>
                                             </DropdownMenu>

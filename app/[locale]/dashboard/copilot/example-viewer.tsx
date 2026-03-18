@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import { ExampleScenario, Step } from './copilot-data'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Bot, User, Terminal, Loader2, CheckCircle2 } from 'lucide-react'
@@ -15,6 +16,8 @@ interface ExampleViewerProps {
 }
 
 export function ExampleViewer({ scenario, onBack }: ExampleViewerProps) {
+    const t = useTranslations('common')
+    const tc = useTranslations('copilot')
     const [displayedSteps, setDisplayedSteps] = useState<Step[]>([])
     const [currentStepIndex, setCurrentStepIndex] = useState(0)
     const scrollRef = useRef<HTMLDivElement>(null)
@@ -101,7 +104,7 @@ export function ExampleViewer({ scenario, onBack }: ExampleViewerProps) {
                             className="flex items-center gap-2 text-xs text-muted-foreground ml-14"
                         >
                             <Loader2 className="w-3 h-3 animate-spin" />
-                            Processing...
+                            {t('processing')}
                         </motion.div>
                     )}
 
@@ -112,7 +115,7 @@ export function ExampleViewer({ scenario, onBack }: ExampleViewerProps) {
             {/* Input Placeholder */}
             <div className="p-4 border-t border-border/50 bg-background/50 backdrop-blur-md">
                 <div className="max-w-4xl mx-auto h-12 rounded-xl border border-border/50 bg-muted/20 flex items-center px-4 text-muted-foreground text-sm italic">
-                    Interaction is simulated for this example.
+                    {tc('interactionSimulated')}
                 </div>
             </div>
         </div>
@@ -120,6 +123,7 @@ export function ExampleViewer({ scenario, onBack }: ExampleViewerProps) {
 }
 
 function ToolCallBlock({ tool }: { tool: { name: string, status: string, args?: string, result?: string } }) {
+    const t = useTranslations('common')
     const isCompleted = tool.status === 'completed'
 
     return (
@@ -135,12 +139,12 @@ function ToolCallBlock({ tool }: { tool: { name: string, status: string, args?: 
                 {isCompleted ? (
                     <span className="flex items-center gap-1 ml-auto">
                         <CheckCircle2 className="w-3 h-3" />
-                        Completed
+                        {t('completed')}
                     </span>
                 ) : (
                     <span className="flex items-center gap-1 ml-auto">
                         <Loader2 className="w-3 h-3 animate-spin" />
-                        Running
+                        {t('running')}
                     </span>
                 )}
             </div>

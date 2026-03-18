@@ -1,4 +1,8 @@
-import Link from 'next/link'
+'use client'
+
+import { useTranslations, useLocale } from 'next-intl'
+import { Link, useRouter, usePathname } from '@/i18n/navigation'
+import { TranslationOutlined } from '@ant-design/icons'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { FluidBackground } from '@/components/visuals/fluid-background'
@@ -15,6 +19,11 @@ import {
 } from 'lucide-react'
 
 export default function LandingPage() {
+  const t = useTranslations('landing')
+  const locale = useLocale()
+  const router = useRouter()
+  const pathname = usePathname()
+
   return (
     <div className="min-h-screen bg-background">
       {/* Navigation */}
@@ -26,17 +35,28 @@ export default function LandingPage() {
           </div>
           <div className="hidden items-center gap-8 md:flex">
             <Link href="#features" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              Features
+              {t('features')}
             </Link>
             <Link href="#ai-copilot" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              AI Copilot
+              {t('aiCopilot')}
             </Link>
             <Link href="#modules" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              Modules
+              {t('modules')}
             </Link>
             <Link href="#pricing" className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground">
-              Pricing
+              {t('pricing')}
             </Link>
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1.5 text-muted-foreground transition-colors duration-200 hover:text-primary hover:bg-accent"
+              onClick={() => {
+                const targetLocale = locale === 'zh' ? 'en' : 'zh'
+                router.replace(pathname, { locale: targetLocale })
+              }}
+            >
+              <TranslationOutlined className="text-[18px]" />
+              <span className="text-xs font-medium">{locale === 'zh' ? 'EN' : '中文'}</span>
+            </button>
           </div>
         </div>
       </nav>
@@ -49,13 +69,13 @@ export default function LandingPage() {
           <div className="mx-auto max-w-3xl text-center">
             <Badge variant="secondary" className="mb-6">
               <Sparkles className="mr-1 h-3 w-3" />
-              Next-Generation Platform
+              {t('nextGenPlatform')}
             </Badge>
             <h1 className="mb-6 text-balance text-5xl font-bold tracking-tight text-foreground md:text-6xl lg:text-7xl">
-              Create Infinite Possibilities
+              {t('heroTitle')}
             </h1>
             <p className="mb-8 text-pretty text-lg text-muted-foreground md:text-xl">
-              Next-generation electrochemical R&D collaboration platform powered by AI. Accelerate research, streamline workflows, and unlock discoveries.
+              {t('heroDescription')}
             </p>
             <div className="mt-8 flex w-full max-w-xs flex-col items-center justify-center gap-6 sm:max-w-none sm:flex-row">
               {/* Primary Button: Neon Glow */}
@@ -66,7 +86,7 @@ export default function LandingPage() {
                     size="lg"
                     className="w-full h-14 gap-2 rounded-xl border border-white/10 bg-gradient-to-r from-primary to-blue-600 text-base font-semibold text-white shadow-2xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-primary/50 active:scale-95 md:h-[60px] md:text-lg"
                   >
-                    Quick Start
+                    {t('quickStart')}
                     <ArrowRight className="h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" />
                   </Button>
                 </Link>
@@ -82,7 +102,7 @@ export default function LandingPage() {
                     className="relative w-full h-14 rounded-xl border border-border/50 bg-background/60 text-base font-medium backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-transparent hover:bg-background/80 active:scale-95 md:h-[60px] md:text-lg"
                   >
                     <span className="bg-gradient-to-r from-foreground to-foreground/80 bg-clip-text text-transparent transition-all duration-300 group-hover:from-primary group-hover:to-indigo-500">
-                      View Document
+                      {t('viewDocument')}
                     </span>
                   </Button>
                 </Link>
@@ -91,15 +111,15 @@ export default function LandingPage() {
             <div className="mt-12 flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-primary" />
-                <span>AI Research Copilot</span>
+                <span>{t('aiResearchCopilot')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-primary" />
-                <span>Collaborative Workflows</span>
+                <span>{t('collaborativeWorkflows')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-primary" />
-                <span>Real-Time Results</span>
+                <span>{t('realTimeResults')}</span>
               </div>
             </div>
           </div>
@@ -133,37 +153,37 @@ export default function LandingPage() {
                 <span className="font-bold text-foreground">Piloteye 2.0</span>
               </div>
               <p className="text-sm text-muted-foreground">
-                AI-powered electrochemical R&D collaboration platform
+                {t('footerDescription')}
               </p>
             </div>
             <div>
-              <h4 className="mb-4 font-semibold text-foreground">Product</h4>
+              <h4 className="mb-4 font-semibold text-foreground">{t('product')}</h4>
               <ul className="space-y-2 text-sm">
-                <li><Link href="#features" className="text-muted-foreground hover:text-foreground">Features</Link></li>
-                <li><Link href="#ai-copilot" className="text-muted-foreground hover:text-foreground">AI Copilot</Link></li>
-                <li><Link href="#modules" className="text-muted-foreground hover:text-foreground">Modules</Link></li>
-                <li><Link href="#pricing" className="text-muted-foreground hover:text-foreground">Pricing</Link></li>
+                <li><Link href="#features" className="text-muted-foreground hover:text-foreground">{t('features')}</Link></li>
+                <li><Link href="#ai-copilot" className="text-muted-foreground hover:text-foreground">{t('aiCopilot')}</Link></li>
+                <li><Link href="#modules" className="text-muted-foreground hover:text-foreground">{t('modules')}</Link></li>
+                <li><Link href="#pricing" className="text-muted-foreground hover:text-foreground">{t('pricing')}</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="mb-4 font-semibold text-foreground">Resources</h4>
+              <h4 className="mb-4 font-semibold text-foreground">{t('resources')}</h4>
               <ul className="space-y-2 text-sm">
-                <li><Link href="#" className="text-muted-foreground hover:text-foreground">Documentation</Link></li>
-                <li><Link href="#" className="text-muted-foreground hover:text-foreground">API Reference</Link></li>
-                <li><Link href="#" className="text-muted-foreground hover:text-foreground">Tutorials</Link></li>
+                <li><Link href="#" className="text-muted-foreground hover:text-foreground">{t('documentation')}</Link></li>
+                <li><Link href="#" className="text-muted-foreground hover:text-foreground">{t('apiReference')}</Link></li>
+                <li><Link href="#" className="text-muted-foreground hover:text-foreground">{t('tutorials')}</Link></li>
               </ul>
             </div>
             <div>
-              <h4 className="mb-4 font-semibold text-foreground">Company</h4>
+              <h4 className="mb-4 font-semibold text-foreground">{t('company')}</h4>
               <ul className="space-y-2 text-sm">
-                <li><Link href="#" className="text-muted-foreground hover:text-foreground">About</Link></li>
-                <li><Link href="#" className="text-muted-foreground hover:text-foreground">Contact</Link></li>
-                <li><Link href="#" className="text-muted-foreground hover:text-foreground">Careers</Link></li>
+                <li><Link href="#" className="text-muted-foreground hover:text-foreground">{t('about')}</Link></li>
+                <li><Link href="#" className="text-muted-foreground hover:text-foreground">{t('contact')}</Link></li>
+                <li><Link href="#" className="text-muted-foreground hover:text-foreground">{t('careers')}</Link></li>
               </ul>
             </div>
           </div>
           <div className="mt-8 border-t border-border pt-8 text-center text-sm text-muted-foreground">
-            © 2026 Piloteye 2.0. All rights reserved.
+            {t('copyright')}
           </div>
         </div>
       </footer>

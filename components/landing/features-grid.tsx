@@ -1,3 +1,6 @@
+'use client'
+
+import { useTranslations } from 'next-intl'
 import { Card } from '@/components/ui/card'
 import {
     FlaskConical,
@@ -18,70 +21,70 @@ interface Feature {
     category: 'primary' | 'platform'
 }
 
-const features: Feature[] = [
-    // Primary Research Features
-    {
-        icon: FlaskConical,
-        title: 'Property Prediction',
-        description: 'Advanced ML models predict molecular properties and reaction outcomes with high accuracy',
-        category: 'primary'
-    },
-    {
-        icon: BarChart3,
-        title: 'Auto Analysis',
-        description: 'Powerful visualization and statistical tools for electrochemical data interpretation',
-        category: 'primary'
-    },
-    {
-        icon: Network,
-        title: 'Molecular Design',
-        description: 'AI-driven molecular design and optimization for novel compound discovery',
-        category: 'primary'
-    },
-    {
-        icon: Zap,
-        title: 'DoE Optimization',
-        description: 'Design of experiments framework for systematic research planning',
-        category: 'primary'
-    },
-    // Platform Features
-    {
-        icon: ListTodo,
-        title: 'Task Management',
-        description: 'Unified task tracking across all modules with real-time status updates',
-        category: 'platform'
-    },
-    {
-        icon: Database,
-        title: 'Database Management',
-        description: 'Organize research data with intelligent tagging and search capabilities',
-        category: 'platform'
-    },
-    {
-        icon: Boxes,
-        title: 'App Gallery',
-        description: 'Centralized access to all specialized research modules and tools',
-        category: 'platform'
-    },
-    {
-        icon: Cpu,
-        title: 'Team Collaboration',
-        description: 'Share findings, collaborate on projects, and accelerate discovery together',
-        category: 'platform'
-    }
-]
-
 export function FeaturesGrid() {
+    const t = useTranslations('landingFeatures')
+    const features: Feature[] = [
+        // Primary Research Features
+        {
+            icon: FlaskConical,
+            title: t('propertyPrediction'),
+            description: t('propertyPredictionDesc'),
+            category: 'primary'
+        },
+        {
+            icon: BarChart3,
+            title: t('autoAnalysis'),
+            description: t('autoAnalysisDesc'),
+            category: 'primary'
+        },
+        {
+            icon: Network,
+            title: t('molecularDesign'),
+            description: t('molecularDesignDesc'),
+            category: 'primary'
+        },
+        {
+            icon: Zap,
+            title: t('doeOptimization'),
+            description: t('doeOptimizationDesc'),
+            category: 'primary'
+        },
+        // Platform Features
+        {
+            icon: ListTodo,
+            title: t('taskManagement'),
+            description: t('taskManagementDesc'),
+            category: 'platform'
+        },
+        {
+            icon: Database,
+            title: t('databaseManagement'),
+            description: t('databaseManagementDesc'),
+            category: 'platform'
+        },
+        {
+            icon: Boxes,
+            title: t('appGalleryFeature'),
+            description: t('appGalleryFeatureDesc'),
+            category: 'platform'
+        },
+        {
+            icon: Cpu,
+            title: t('teamCollaboration'),
+            description: t('teamCollaborationDesc'),
+            category: 'platform'
+        }
+    ]
     return (
         <section id="features" className="py-24 bg-background">
             <div className="container mx-auto px-6">
                 {/* Section Header */}
                 <div className="mb-16 text-center">
                     <h2 className="mb-4 text-balance text-4xl font-bold tracking-tight text-foreground md:text-5xl">
-                        Complete Research Platform
+                        {t('title')}
                     </h2>
                     <p className="mx-auto max-w-3xl text-pretty text-lg text-muted-foreground">
-                        Everything you need to accelerate discovery, in one place
+                        {t('description')}
                     </p>
                 </div>
 

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslations } from 'next-intl'
 
 import {
   AlertDialog,
@@ -67,25 +68,11 @@ interface ValidationResult {
   nPointsValue: number | null
 }
 
-const METHOD_LABEL: Record<DesignMethod, string> = {
-  extreme_vertices: 'Extreme Vertices',
-  simplex_centroid: 'Simplex Centroid',
-  simplex_lattice: 'Simplex Lattice',
-  sobol_maximin: 'Sobol Maximin',
-}
-
 const METHOD_SUPPORT: Record<DesignMethod, { bounds: boolean; equality: boolean; inequality: boolean }> = {
   extreme_vertices: { bounds: true, equality: true, inequality: true },
   simplex_centroid: { bounds: false, equality: false, inequality: false },
   simplex_lattice: { bounds: true, equality: false, inequality: false },
   sobol_maximin: { bounds: true, equality: true, inequality: true },
-}
-
-const METHOD_HINT: Record<DesignMethod, string> = {
-  extreme_vertices: 'Supports bounds/equality/inequality constraints. Optional: degree, center_points, axial_points.',
-  simplex_centroid: 'Does not support constraints. Component ratios only.',
-  simplex_lattice: 'Only supports bounds constraints. Optional: degree.',
-  sobol_maximin: 'Supports all constraints. Optional: n_points.',
 }
 
 const DOE_MODULE_ID = '1.2'
@@ -141,6 +128,21 @@ function extractSubmittedTaskId(result: Record<string, unknown>): number | null 
 
 export function DoePanel() {
   const [submitLoading, setSubmitLoading] = useState(false)
+  const t = useTranslations('panelDoe')
+
+  const METHOD_LABEL: Record<DesignMethod, string> = {
+    extreme_vertices: t('extremeVertices'),
+    simplex_centroid: t('simplexCentroid'),
+    simplex_lattice: t('simplexLattice'),
+    sobol_maximin: t('sobolMaximin'),
+  }
+
+  const METHOD_HINT: Record<DesignMethod, string> = {
+    extreme_vertices: t('hintExtremeVertices'),
+    simplex_centroid: t('hintSimplexCentroid'),
+    simplex_lattice: t('hintSimplexLattice'),
+    sobol_maximin: t('hintSobolMaximin'),
+  }
 
   const [projectsLoading, setProjectsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -151,7 +153,7 @@ export function DoePanel() {
   const [validationDialogErrors, setValidationDialogErrors] = useState<string[]>([])
 
   const [warningDialogOpen, setWarningDialogOpen] = useState(false)
-  const [warningTitle, setWarningTitle] = useState('Task Notice')
+  const [warningTitle, setWarningTitle] = useState('')
   const [warningDescription, setWarningDescription] = useState('')
   const [warningTriggerText, setWarningTriggerText] = useState('')
   const [pendingSubmitPayload, setPendingSubmitPayload] = useState<SubmitPayloadContext | null>(null)
@@ -175,7 +177,7 @@ export function DoePanel() {
   const componentValueRefs = useRef<Record<string, HTMLInputElement | null>>({})
   const componentInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
 
-  const methodHint = useMemo(() => METHOD_HINT[designMethod], [designMethod])
+  const methodHint = useMemo(() => METHOD_HINT[designMethod], [designMethod, METHOD_HINT])
   const { refresh: refreshTasksCache } = useUnifiedTasksCache('all')
   const constraintTableMinWidth = 144 + 96 + 96 + (components.length * 96) + 88
 
@@ -329,49 +331,49 @@ export function DoePanel() {
     }
 
     if (components.length < 2) {
-      nextErrors[errorKey('components')] = 'At least 2 components are required'
-      pushSummary('At least 2 components are required')
+      nextErrors[errorKey('components')] = t('errMinComponents')
+      pushSummary(t('errMinComponents'))
     }
 
     components.forEach((item) => {
       if (!item.label.trim()) {
-        nextErrors[errorKey('component', item.id, 'label')] = 'Label is required'
-        pushSummary('Component label is required')
+        nextErrors[errorKey('component', item.id, 'label')] = t('errLabelRequired')
+        pushSummary(t('errComponentLabelRequired'))
       }
       if (!item.value.trim()) {
-        nextErrors[errorKey('component', item.id, 'value')] = 'Molecule value is required'
-        pushSummary('Component molecule value is required')
+        nextErrors[errorKey('component', item.id, 'value')] = t('errMoleculeRequired')
+        pushSummary(t('errComponentMoleculeRequired'))
       }
     })
 
     if (designMethod === 'simplex_centroid' && constraints.length > 0) {
-      nextErrors[errorKey('constraints')] = 'simplex_centroid does not support constraints'
-      pushSummary('simplex_centroid does not support constraints')
+      nextErrors[errorKey('constraints')] = t('errSimplexNoConstraints')
+      pushSummary(t('errSimplexNoConstraints'))
     }
 
     for (const constraint of constraints) {
       const nonZeroCount = constraint.componentValues.filter((item) => item !== 0).length
       if (constraint.type === 'bounds' && nonZeroCount !== 1) {
-        nextErrors[errorKey('constraint', constraint.id, 'coeff')] = 'Bounds constraint must have exactly one non-zero coefficient'
-        pushSummary('Bounds constraint must have exactly one non-zero coefficient')
+        nextErrors[errorKey('constraint', constraint.id, 'coeff')] = t('errBoundsOneCoeff')
+        pushSummary(t('errBoundsOneCoeff'))
       }
       if ((constraint.type === 'equality' || constraint.type === 'inequality') && nonZeroCount < 2) {
-        nextErrors[errorKey('constraint', constraint.id, 'coeff')] = 'Equality/Inequality requires at least two non-zero coefficients'
-        pushSummary('Equality/Inequality requires at least two non-zero coefficients')
+        nextErrors[errorKey('constraint', constraint.id, 'coeff')] = t('errEqIneqTwoCoeff')
+        pushSummary(t('errEqIneqTwoCoeff'))
       }
       if (constraint.lowerBound > constraint.upperBound) {
-        nextErrors[errorKey('constraint', constraint.id, 'lower')] = 'Lower bound cannot be greater than upper bound'
-        nextErrors[errorKey('constraint', constraint.id, 'upper')] = 'Upper bound must be >= lower bound'
-        pushSummary('Constraint lower bound cannot be greater than upper bound')
+        nextErrors[errorKey('constraint', constraint.id, 'lower')] = t('errLowerGtUpper')
+        nextErrors[errorKey('constraint', constraint.id, 'upper')] = t('errUpperGeLower')
+        pushSummary(t('errLowerGtUpper'))
       }
       if (constraint.type === 'inequality' && constraint.lowerBound === 0 && constraint.upperBound === 0) {
-        nextErrors[errorKey('constraint', constraint.id, 'lower')] = 'Inequality lower and upper bounds cannot both be 0'
-        nextErrors[errorKey('constraint', constraint.id, 'upper')] = 'Inequality lower and upper bounds cannot both be 0'
-        pushSummary('Inequality lower and upper bounds cannot both be 0')
+        nextErrors[errorKey('constraint', constraint.id, 'lower')] = t('errConstraintBoundsZero')
+        nextErrors[errorKey('constraint', constraint.id, 'upper')] = t('errConstraintBoundsZero')
+        pushSummary(t('errConstraintBoundsZero'))
       }
       if (designMethod === 'simplex_lattice' && constraint.type !== 'bounds') {
-        nextErrors[errorKey('constraint', constraint.id, 'type')] = 'simplex_lattice only supports bounds constraints'
-        pushSummary('simplex_lattice only supports bounds constraints')
+        nextErrors[errorKey('constraint', constraint.id, 'type')] = t('errLatticeBoundsOnly')
+        pushSummary(t('errLatticeBoundsOnly'))
       }
     }
 
@@ -380,24 +382,24 @@ export function DoePanel() {
 
     if (designMethod === 'extreme_vertices' || designMethod === 'simplex_lattice') {
       if (!degreeInput.trim() || !Number.isFinite(parsedDegree)) {
-        nextErrors[errorKey('algo', 'degree')] = 'degree is required'
-        pushSummary('degree is required')
+        nextErrors[errorKey('algo', 'degree')] = t('errDegreeRequired')
+        pushSummary(t('errDegreeRequired'))
       } else if (!Number.isInteger(parsedDegree) || parsedDegree <= 0) {
-        nextErrors[errorKey('algo', 'degree')] = 'degree must be a positive integer and not 0'
-        pushSummary('degree must be a positive integer and not 0')
+        nextErrors[errorKey('algo', 'degree')] = t('errDegreePositiveInt')
+        pushSummary(t('errDegreePositiveInt'))
       } else if (parsedDegree > components.length) {
-        nextErrors[errorKey('algo', 'degree')] = `degree must be <= component count (${components.length})`
-        pushSummary(`degree must be <= component count (${components.length})`)
+        nextErrors[errorKey('algo', 'degree')] = t('errDegreeMax', { count: components.length })
+        pushSummary(t('errDegreeMax', { count: components.length }))
       }
     }
 
     if (designMethod === 'sobol_maximin') {
       if (!nPointsInput.trim() || !Number.isFinite(parsedNPoints)) {
-        nextErrors[errorKey('algo', 'n_points')] = 'n_points is required'
-        pushSummary('n_points is required')
+        nextErrors[errorKey('algo', 'n_points')] = t('errNPointsRequired')
+        pushSummary(t('errNPointsRequired'))
       } else if (!Number.isInteger(parsedNPoints) || parsedNPoints <= 0) {
-        nextErrors[errorKey('algo', 'n_points')] = 'n_points must be a positive integer and not 0'
-        pushSummary('n_points must be a positive integer and not 0')
+        nextErrors[errorKey('algo', 'n_points')] = t('errNPointsPositiveInt')
+        pushSummary(t('errNPointsPositiveInt'))
       }
     }
 
@@ -457,7 +459,7 @@ export function DoePanel() {
       setSubmittedTaskId(extractSubmittedTaskId(result))
       setSuccessDialogOpen(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Submit failed')
+      setError(err instanceof Error ? err.message : t('submitFailed'))
     } finally {
       setSubmitLoading(false)
     }
@@ -469,7 +471,7 @@ export function DoePanel() {
     setFieldErrors(validation.fieldErrors)
 
     if (!validation.ok) {
-      setValidationDialogErrors(validation.summaryErrors.length > 0 ? validation.summaryErrors : ['Invalid form input'])
+      setValidationDialogErrors(validation.summaryErrors.length > 0 ? validation.summaryErrors : [t('errInvalidForm')])
       setValidationDialogOpen(true)
       return
     }
@@ -484,12 +486,12 @@ export function DoePanel() {
     if (shouldWarnExtremeVertices || shouldWarnSobolMaximin) {
       setPendingSubmitPayload(payloadContext)
       if (shouldWarnExtremeVertices) {
-        setWarningTitle('Task Runtime Notice')
-        setWarningDescription('Current component count and degree are high. Estimated runtime is 10-30 minutes. Continue submitting?')
+        setWarningTitle(t('taskRuntimeNotice'))
+        setWarningDescription(t('warnExtremeVertices'))
         setWarningTriggerText(`components=${components.length}, degree=${validation.degreeValue ?? '-'}`)
       } else {
-        setWarningTitle('Task Runtime Notice')
-        setWarningDescription('Current n_points is high. Estimated runtime is 10-30 minutes. Continue submitting?')
+        setWarningTitle(t('taskRuntimeNotice'))
+        setWarningDescription(t('warnSobolMaximin'))
         setWarningTriggerText(`n_points=${validation.nPointsValue ?? '-'}`)
       }
       setWarningDialogOpen(true)
@@ -505,8 +507,8 @@ export function DoePanel() {
     <>
       <div className="space-y-6">
         <div className="space-y-1 pt-2 px-1">
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">DoE Module</h1>
-          <p className="text-lg leading-relaxed text-slate-600">Design experiments quickly.</p>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">{t('title')}</h1>
+          <p className="text-lg leading-relaxed text-slate-600">{t('description')}</p>
         </div>
 
         {error ? <WorkbenchNotice tone="danger" className="px-3.5 py-2.5 text-sm">{error}</WorkbenchNotice> : null}
@@ -524,10 +526,10 @@ export function DoePanel() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-slate-200">
-                    <SelectItem value="extreme_vertices">Extreme Vertices</SelectItem>
-                    <SelectItem value="simplex_centroid">Simplex Centroid</SelectItem>
-                    <SelectItem value="simplex_lattice">Simplex Lattice</SelectItem>
-                    <SelectItem value="sobol_maximin">Sobol Maximin</SelectItem>
+                    <SelectItem value="extreme_vertices">{t('extremeVertices')}</SelectItem>
+                    <SelectItem value="simplex_centroid">{t('simplexCentroid')}</SelectItem>
+                    <SelectItem value="simplex_lattice">{t('simplexLattice')}</SelectItem>
+                    <SelectItem value="sobol_maximin">{t('sobolMaximin')}</SelectItem>
                   </SelectContent>
                 </Select>
               </label>
@@ -539,7 +541,7 @@ export function DoePanel() {
           </div>
 
           <WorkbenchSection
-            title="Component Info"
+            title={t('componentInfo')}
             actions={(
               <Button
                 size="sm"
@@ -548,7 +550,7 @@ export function DoePanel() {
                 onClick={addComponent}
                 disabled={components.length >= 18}
               >
-                Add Component
+                {t('addComponent')}
               </Button>
             )}
             bodyClassName="space-y-2.5"
@@ -567,7 +569,7 @@ export function DoePanel() {
                         componentValueRefs.current[component.id]?.focus()
                       }}
                       className={cn(inputBaseClass, getFieldError(errorKey('component', component.id, 'label')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
-                      placeholder="Label"
+                      placeholder={t('labelPlaceholder')}
                     />
                     {getFieldError(errorKey('component', component.id, 'label')) ? (
                       <p className="text-[11px] font-medium text-red-600">{getFieldError(errorKey('component', component.id, 'label'))}</p>
@@ -586,7 +588,7 @@ export function DoePanel() {
                         if (nextComponent) componentValueRefs.current[nextComponent.id]?.focus()
                       }}
                       className={cn(inputBaseClass, getFieldError(errorKey('component', component.id, 'value')) ? 'border-red-300 focus-visible:ring-red-300' : '')}
-                      placeholder="Molecule value"
+                      placeholder={t('moleculePlaceholder')}
                     />
                     {getFieldError(errorKey('component', component.id, 'value')) ? (
                       <p className="text-[11px] font-medium text-red-600">{getFieldError(errorKey('component', component.id, 'value'))}</p>
@@ -598,7 +600,7 @@ export function DoePanel() {
                     onClick={() => removeComponent(component.id)}
                     disabled={components.length <= 2}
                     className="h-9 w-9 self-center rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600"
-                    aria-label={`Remove component ${component.label || component.id}`}
+                    aria-label={t('removeComponent', { label: component.label || component.id })}
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -607,7 +609,7 @@ export function DoePanel() {
           </WorkbenchSection>
 
           <WorkbenchSection
-            title="Constraints"
+            title={t('constraints')}
             actions={(
               <Button
                 size="sm"
@@ -616,12 +618,12 @@ export function DoePanel() {
                 onClick={addConstraint}
                 disabled={designMethod === 'simplex_centroid'}
               >
-                Add Constraint
+                {t('addConstraint')}
               </Button>
             )}
           >
             {constraints.length === 0 ? (
-              <p className="text-xs text-muted-foreground">No constraints configured.</p>
+              <p className="text-xs text-muted-foreground">{t('noConstraints')}</p>
             ) : (
               <WorkbenchTableFrame>
                 <table
@@ -639,13 +641,13 @@ export function DoePanel() {
                   </colgroup>
                   <thead>
                     <tr className="border-b border-slate-200/80 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wide text-slate-600">
-                      <th className="w-[144px] min-w-[144px] bg-slate-50/90 p-2.5 text-center">Type</th>
-                      <th className="w-[96px] min-w-[96px] bg-slate-50/90 p-2.5 text-center">Lower</th>
-                      <th className="w-[96px] min-w-[96px] bg-slate-50/90 p-2.5 text-center">Upper</th>
+                      <th className="w-[144px] min-w-[144px] bg-slate-50/90 p-2.5 text-center">{t('colType')}</th>
+                      <th className="w-[96px] min-w-[96px] bg-slate-50/90 p-2.5 text-center">{t('colLower')}</th>
+                      <th className="w-[96px] min-w-[96px] bg-slate-50/90 p-2.5 text-center">{t('colUpper')}</th>
                       {components.map((component) => (
                         <th key={component.id} className="w-[96px] min-w-[96px] p-2.5 text-center">{component.label || '-'}</th>
                       ))}
-                      <th className="w-[88px] min-w-[88px] bg-slate-50/90 p-2.5 text-center">Action</th>
+                      <th className="w-[88px] min-w-[88px] bg-slate-50/90 p-2.5 text-center">{t('colAction')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -731,7 +733,7 @@ export function DoePanel() {
                               variant="ghost"
                               className="h-8 w-8 rounded-lg text-red-500 hover:bg-red-50 hover:text-red-600"
                               onClick={() => setConstraints((prev) => prev.filter((item) => item.id !== constraint.id))}
-                              aria-label="Delete constraint"
+                              aria-label={t('deleteConstraint')}
                             >
                               <Trash2 className="h-4 w-4" />
                             </Button>
@@ -745,7 +747,7 @@ export function DoePanel() {
             )}
           </WorkbenchSection>
 
-          <WorkbenchSection title="Algorithm Params">
+          <WorkbenchSection title={t('algorithmParams')}>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {(designMethod === 'extreme_vertices' || designMethod === 'simplex_lattice') ? (
                 <label className="block space-y-1.5 rounded-xl border border-slate-200/80 bg-slate-50/50 p-3 text-sm">
@@ -761,7 +763,7 @@ export function DoePanel() {
                   {getFieldError(errorKey('algo', 'degree')) ? (
                     <p className="text-[11px] font-medium text-red-600">{getFieldError(errorKey('algo', 'degree'))}</p>
                   ) : (
-                    <p className="text-[11px] text-muted-foreground">Must be an integer between 1 and {components.length}.</p>
+                    <p className="text-[11px] text-muted-foreground">{t('degreeHint', { count: components.length })}</p>
                   )}
                 </label>
               ) : null}
@@ -780,14 +782,14 @@ export function DoePanel() {
                   {getFieldError(errorKey('algo', 'n_points')) ? (
                     <p className="text-[11px] font-medium text-red-600">{getFieldError(errorKey('algo', 'n_points'))}</p>
                   ) : (
-                    <p className="text-[11px] text-muted-foreground">Must be a positive integer and not 0.</p>
+                    <p className="text-[11px] text-muted-foreground">{t('nPointsHint')}</p>
                   )}
                 </label>
               ) : null}
             </div>
 
             {designMethod === 'extreme_vertices' ? (
-              <WorkbenchOptionGroup title="extra options" className="mt-4">
+              <WorkbenchOptionGroup title={t('extraOptions')} className="mt-4">
                 <div className="flex flex-wrap items-center gap-6 text-sm">
                   <label className="flex items-center gap-2 text-slate-700">
                     <input className="h-4 w-4 rounded border-slate-300" type="checkbox" checked={centerPoints} onChange={(e) => setCenterPoints(e.target.checked)} />
@@ -812,12 +814,12 @@ export function DoePanel() {
                   disabled={projectsLoading || projects.length === 0}
                 >
                   <SelectTrigger className="mt-2 h-11 w-full rounded-lg border-slate-300/90 bg-white px-3 text-sm shadow-none">
-                    <SelectValue placeholder={projectsLoading ? 'Loading projects...' : 'No projects'} />
+                    <SelectValue placeholder={projectsLoading ? t('loadingProjects') : t('noProjects')} />
                   </SelectTrigger>
                   <SelectContent className="rounded-xl border-slate-200">
                     {projects.length === 0 ? (
                       <SelectItem value={String(projectId)} disabled>
-                        {projectsLoading ? 'Loading projects...' : 'No projects'}
+                        {projectsLoading ? t('loadingProjects') : t('noProjects')}
                       </SelectItem>
                     ) : (
                       projects.map((item) => (
@@ -834,7 +836,7 @@ export function DoePanel() {
                 disabled={submitLoading}
                 className="h-10 rounded-lg bg-blue-600 px-5 text-white hover:bg-blue-700 md:self-end"
               >
-                {submitLoading ? 'Submitting...' : 'Submit Task'}
+                {submitLoading ? t('submitting') : t('submitTask')}
               </Button>
             </div>
           </WorkbenchSection>
@@ -854,14 +856,14 @@ export function DoePanel() {
 
             <div className="mt-4 rounded-md border border-blue-200 bg-blue-50 px-3 py-2.5">
               {warningTriggerText ? (
-                <p className="mt-1 font-mono text-xs text-blue-700">Trigger: {warningTriggerText}</p>
+                <p className="mt-1 font-mono text-xs text-blue-700">{t('trigger', { text: warningTriggerText })}</p>
               ) : null}
             </div>
           </div>
 
           <AlertDialogFooter className="border-t border-slate-300 bg-muted/35 px-6 py-4 sm:justify-end">
             <AlertDialogCancel className="h-11 rounded-lg border-border bg-background px-5 text-foreground hover:bg-muted">
-              Back to edit
+              {t('backToEdit')}
             </AlertDialogCancel>
             <AlertDialogAction
               className="h-11 rounded-lg bg-blue-600 px-5 text-white hover:bg-blue-700"
@@ -872,7 +874,7 @@ export function DoePanel() {
                 setWarningTriggerText('')
               }}
             >
-              Continue submit
+              {t('continueSubmit')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -881,9 +883,9 @@ export function DoePanel() {
       <AlertDialog open={validationDialogOpen} onOpenChange={setValidationDialogOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Invalid input</AlertDialogTitle>
+            <AlertDialogTitle>{t('invalidInput')}</AlertDialogTitle>
             <AlertDialogDescription>
-              Please fix the following errors before submitting:
+              {t('fixErrors')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="max-h-60 overflow-auto rounded-md border bg-muted/30 p-3">
@@ -894,7 +896,7 @@ export function DoePanel() {
             </ul>
           </div>
           <AlertDialogFooter>
-            <AlertDialogAction>OK</AlertDialogAction>
+            <AlertDialogAction>{t('ok')}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

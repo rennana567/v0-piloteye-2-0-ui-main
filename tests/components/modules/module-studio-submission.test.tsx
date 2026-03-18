@@ -3,6 +3,15 @@ import { act } from 'react'
 import { createRoot, Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+  }),
+  useSearchParams: () => new URLSearchParams(),
+}))
+
 vi.mock('@/components/modules/uni-elf/hooks/use-uni-elf-submission', () => ({
   useUniElfSubmission: () => ({
     projects: [{ project_id: 2644046, project_name: 'Uni-ELF' }],

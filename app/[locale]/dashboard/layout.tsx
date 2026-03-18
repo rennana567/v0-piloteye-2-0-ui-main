@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
@@ -28,6 +29,7 @@ import {
   Calendar,
   Building,
   AppWindow,
+  UserRound,
 } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
@@ -124,8 +126,8 @@ function DashboardContent({
     { name: t('nav.aiCopilot'), href: '/dashboard', icon: Sparkles },
     { name: t('nav.module'), href: '/dashboard/module', icon: LayoutGrid },
     { name: t('nav.appGallery'), href: '/dashboard/app-gallery', icon: AppWindow },
-    { name: t('nav.uniLab'), href: '/dashboard/uni-lab', icon: FlaskConical },
     { name: t('nav.taskList'), href: '/dashboard/tasks', icon: ListTodo },
+    { name: t('nav.uniLab'), href: '/dashboard/uni-lab', icon: FlaskConical },
     { name: t('nav.database'), href: '/dashboard/database', icon: Database },
   ], [t])
 
@@ -192,6 +194,14 @@ function DashboardContent({
   }
 
   const isTaskDetailsPage = pathname.startsWith('/dashboard/tasks/')
+  const primaryOrg = currentUser?.account_profile?.orgs?.[0]
+  const displayName = currentUser?.nickname || currentUser?.username || 'User'
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join('') || 'US'
 
   return (
     <div className="min-h-screen bg-background">
@@ -229,7 +239,7 @@ function DashboardContent({
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" className="relative h-10 w-10 rounded-full hover:bg-transparent">
                     <Avatar className="h-10 w-10 border border-border/50">
-                      <AvatarFallback className="bg-primary/10 text-primary">US</AvatarFallback>
+                      <AvatarFallback className="bg-primary/10 text-primary">{initials}</AvatarFallback>
                     </Avatar>
                   </Button>
                 </DropdownMenuTrigger>
@@ -237,12 +247,12 @@ function DashboardContent({
                   <div className="border-b border-border/40 bg-linear-to-b from-muted/30 to-transparent p-3.5">
                     <div className="flex items-center gap-3">
                       <Avatar className="h-9 w-9 ring-2 ring-background shadow-sm">
-                        <AvatarFallback className="bg-linear-to-br from-primary/10 to-primary/5 text-primary text-xs font-semibold">US</AvatarFallback>
+                        <AvatarFallback className="bg-linear-to-br from-primary/10 to-primary/5 text-primary text-xs font-semibold">{initials}</AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col gap-0.5">
                         <div className="flex items-center gap-2">
                           <span className="font-semibold text-sm leading-none tracking-tight">
-                            {currentUser?.username || t('common.user')}
+                            {displayName}
                           </span>
                           <Badge variant="secondary" className="h-4 border-blue-200/20 bg-linear-to-r from-blue-600/10 to-indigo-600/10 px-1.5 py-0 text-[9px] font-bold uppercase tracking-wider text-blue-600 shadow-[0_0_10px_-4px_rgba(37,99,235,0.3)]">
                             PRO MAX
@@ -261,14 +271,14 @@ function DashboardContent({
                         <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold">{t('dashboard.organization')}</span>
                         <div className="flex items-center gap-1.5 text-foreground/90">
                           <Building className="w-3.5 h-3.5 text-primary/60 group-hover:text-primary transition-colors" />
-                          <span className="text-xs font-medium">DP Team</span>
+                          <span className="text-xs font-medium">{primaryOrg?.orgNo || currentUser?.org_id || '-'}</span>
                         </div>
                       </div>
                       <div className="flex flex-col space-y-1 p-2 rounded-lg bg-muted/40 hover:bg-muted/60 transition-colors border border-border/20 group">
-                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold">{t('dashboard.validUntil')}</span>
+                        <span className="text-[10px] text-muted-foreground/70 uppercase tracking-wider font-semibold">{t('dashboard.loginSource')}</span>
                         <div className="flex items-center gap-1.5 text-foreground/90">
                           <Calendar className="w-3.5 h-3.5 text-primary/60 group-hover:text-primary transition-colors" />
-                          <span className="text-xs font-medium">2026/01/01</span>
+                          <span className="text-xs font-medium">{currentUser?.login_source || '-'}</span>
                         </div>
                       </div>
                     </div>
@@ -283,6 +293,12 @@ function DashboardContent({
                   </div>
 
                   <div className="p-3 pt-2">
+                    <DropdownMenuItem asChild className="mb-2 h-9 rounded-md text-xs font-medium">
+                      <Link href="/dashboard/profile" className="flex items-center gap-2">
+                        <UserRound className="h-3.5 w-3.5" />
+                        {t('dashboard.viewProfile')}
+                      </Link>
+                    </DropdownMenuItem>
                     <Button
                       variant="outline"
                       className="w-full h-9 text-xs font-medium border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive hover:border-destructive/50 transition-all group"

@@ -13,7 +13,7 @@ import type { ModuleId } from '@/lib/tasks/types'
 
 const TAB_KEY_MAP: Record<string, Record<string, string>> = {
   'uni-elf': { 'group-1': 'uniElf.tab.group1', 'group-2': 'uniElf.tab.group2', 'database': 'uniElf.tab.database' },
-  'eta': { 'group-1': 'eta.tab.group1', 'group-2': 'eta.tab.group2', 'database': 'eta.tab.database' },
+  'eta': { 'group-1': 'eta.tab.group1', 'group-2': 'eta.tab.group2', 'group-3': 'eta.tab.group3', 'database': 'eta.tab.database' },
   'uni-aims': { 'group-1': 'uniAims.tab.group1', 'database': 'uniAims.tab.database' },
 }
 
@@ -31,6 +31,7 @@ const CAT_KEY_MAP: Record<string, Record<string, { titleKey: string; descKey: st
   'eta': {
     'exp-data-analysis': { titleKey: 'eta.cat.expData', descKey: 'eta.cat.expDataDesc' },
     'p2d-eis-simulation': { titleKey: 'eta.cat.p2dEis', descKey: 'eta.cat.p2dEisDesc' },
+    'cell-lifetime-prediction': { titleKey: 'eta.cat.cellLife', descKey: 'eta.cat.cellLifeDesc' },
   },
   'uni-aims': {
     'em-image-analysis': { titleKey: 'uniAims.cat.emImage', descKey: 'uniAims.cat.emImageDesc' },
@@ -53,6 +54,8 @@ const ITEM_KEY_MAP: Record<string, Record<string, { nameKey: string; descKey: st
     'transient': { nameKey: 'eta.item.transient', descKey: 'eta.item.transientDesc' },
     'quasi': { nameKey: 'eta.item.quasi', descKey: 'eta.item.quasiDesc' },
     'p2d-eis-sim': { nameKey: 'eta.item.p2dEisSim', descKey: 'eta.item.p2dEisSimDesc' },
+    'cell-life-infer': { nameKey: 'eta.item.cellLifeInfer', descKey: 'eta.item.cellLifeInferDesc' },
+    'cell-life-train': { nameKey: 'eta.item.cellLifeTrain', descKey: 'eta.item.cellLifeTrainDesc' },
   },
   'uni-aims': {
     'image-analysis': { nameKey: 'uniAims.item.imageAnalysis', descKey: 'uniAims.item.imageAnalysisDesc' },

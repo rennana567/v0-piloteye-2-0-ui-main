@@ -3,6 +3,7 @@
 import React from 'react'
 import { useTranslations } from 'next-intl'
 import { EtaP2dEisSimulationPanel } from '@/components/modules/eta/panels/p2d-eis-simulation-panel'
+import { CellLifetimeInferencePanel, CellLifetimeTrainingPanel } from '@/components/modules/eta/panels/cell-lifetime-panels'
 import { SubmissionSchema } from './submission/schema-types'
 import { ModuleSubmissionFrame } from './submission/submission-frame'
 import { StudioFunction } from './module-studio'
@@ -94,6 +95,8 @@ export function ModuleStudioSubmission({ targetFunction, onBack }: ModuleStudioS
         'mol-prop': <MolecularPropertyPanel />,
         'form-prop': <FormulationPropertyPanel />,
         qsar: <QsarPanel />,
+        'cell-life-infer': <CellLifetimeInferencePanel />,
+        'cell-life-train': <CellLifetimeTrainingPanel />,
     }
 
     if (targetFunction?.id && panelMap[targetFunction.id]) {

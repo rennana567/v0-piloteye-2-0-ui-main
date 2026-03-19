@@ -806,12 +806,9 @@ export function FormulationPropertyPanel() {
             </span>
           }
         >
-          <div className="space-y-4">
-            {/* Parameter Settings */}
-            <h4 className="text-sm font-semibold text-slate-800">{t('paramSettings')}</h4>
-
-            {/* Temperature */}
+          <div className="grid gap-6 md:grid-cols-2">
             <div className="space-y-2">
+              <h4 className="text-sm font-semibold text-slate-800">{t('paramSettings')}</h4>
               <Label className="text-sm text-slate-500">
                 {t('temperature')} <span className="text-red-500">*</span>
               </Label>
@@ -828,22 +825,21 @@ export function FormulationPropertyPanel() {
               {fieldErrors.temperature && <p className="text-xs text-red-600">{fieldErrors.temperature}</p>}
             </div>
 
-            {/* Properties */}
-            <h4 className="text-sm font-semibold text-slate-800">{t('properties')}</h4>
-
-            <div className="space-y-3">
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox checked={conductivity} disabled />
-                <span className="text-slate-500">{t('conductivity')}</span>
-              </label>
-
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <Checkbox
-                  checked={coulombEfficiency}
-                  onCheckedChange={(checked) => setCoulombEfficiency(Boolean(checked))}
-                />
-                <span>{t('coulombicEfficiency')}</span>
-              </label>
+            <div className="space-y-2">
+              <h4 className="text-sm font-semibold text-slate-800">{t('properties')}</h4>
+              <div className="space-y-3 pt-1">
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox checked={conductivity} disabled />
+                  <span className="text-slate-500">{t('conductivity')}</span>
+                </label>
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={coulombEfficiency}
+                    onCheckedChange={(checked) => setCoulombEfficiency(Boolean(checked))}
+                  />
+                  <span>{t('coulombicEfficiency')}</span>
+                </label>
+              </div>
             </div>
           </div>
         </WorkbenchSection>

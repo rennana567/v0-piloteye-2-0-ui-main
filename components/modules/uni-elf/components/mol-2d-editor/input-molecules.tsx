@@ -165,44 +165,30 @@ export function InputMolecules({
       <WorkbenchSection title={t('inputMolecules')}>
         {ligands.length === 0 ? (
           /* ---------- Empty State ---------- */
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/60 py-16">
-            <p className="mb-2 text-base font-medium text-slate-700">{t('addMoleculesFirst')}</p>
-            <p className="mb-8 text-sm text-slate-500">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50/60 py-12">
+            <p className="mb-1.5 text-base font-medium text-slate-700">{t('addMoleculesFirst')}</p>
+            <p className="mb-6 text-sm text-slate-500">
               {t('csvSmilesColumn')}
             </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              <Button
-                variant="default"
-                className="rounded-full"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload className="mr-2 h-4 w-4" />
-                {t('uploadFile')}
-              </Button>
-              <Button
-                variant="default"
-                className="rounded-full"
-                onClick={() => setSmilesDialogOpen(true)}
-              >
-                <Edit3 className="mr-2 h-4 w-4" />
-                {t('inputSmiles')}
-              </Button>
-              <Button
-                variant="default"
-                className="rounded-full"
-                onClick={() => setMol2dDialogOpen(true)}
-              >
-                <Pencil className="mr-2 h-4 w-4" />
-                {t('draw2dStructure')}
-              </Button>
-              <Button
-                variant="default"
-                className="rounded-full"
-                onClick={() => alert(t('dbNotAvailable'))}
-              >
-                <Search className="mr-2 h-4 w-4" />
-                {t('selectFromDatabase')}
-              </Button>
+            <div className="grid w-full max-w-xl grid-cols-2 gap-2.5 px-6 sm:grid-cols-4">
+              {([
+                { icon: Upload, label: t('uploadFile'), color: 'text-blue-600 bg-blue-50 group-hover:bg-blue-100', onClick: () => fileInputRef.current?.click() },
+                { icon: Edit3, label: t('inputSmiles'), color: 'text-violet-600 bg-violet-50 group-hover:bg-violet-100', onClick: () => setSmilesDialogOpen(true) },
+                { icon: Pencil, label: t('draw2dStructure'), color: 'text-emerald-600 bg-emerald-50 group-hover:bg-emerald-100', onClick: () => setMol2dDialogOpen(true) },
+                { icon: Search, label: t('selectFromDatabase'), color: 'text-amber-600 bg-amber-50 group-hover:bg-amber-100', onClick: () => alert(t('dbNotAvailable')) },
+              ] as const).map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={item.onClick}
+                  className="group flex cursor-pointer flex-col items-center gap-2 rounded-xl border border-slate-200/80 bg-white px-3 py-4 transition-all duration-200 hover:border-slate-300 hover:shadow-sm"
+                >
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-lg transition-colors duration-200 ${item.color}`}>
+                    <item.icon className="h-4 w-4" />
+                  </span>
+                  <span className="text-xs font-medium text-slate-600 group-hover:text-slate-800">{item.label}</span>
+                </button>
+              ))}
             </div>
           </div>
         ) : (

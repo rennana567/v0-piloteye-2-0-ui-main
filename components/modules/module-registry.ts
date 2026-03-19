@@ -16,6 +16,9 @@ import {
   Grid,
   Layers,
   Database,
+  HeartPulse,
+  Cpu,
+  Cog,
 } from 'lucide-react'
 
 import type { ModuleId } from '@/lib/tasks/types'
@@ -115,6 +118,7 @@ const ETA: ModuleDefinition = {
   tabs: [
     { id: 'group-1', label: 'Exp. Data Analysis', type: 'group', icon: Grid },
     { id: 'group-2', label: 'P2D/EIS Simulation', type: 'group', icon: Waves },
+    { id: 'group-3', label: 'Cell Lifetime Prediction', type: 'group', icon: HeartPulse },
     { id: 'database', label: 'Database', type: 'database', icon: Database },
   ],
   categories: [
@@ -137,6 +141,16 @@ const ETA: ModuleDefinition = {
       icon: Waves,
       items: [
         { id: 'p2d-eis-sim', name: 'P2D/EIS Simulation', description: 'Launch the P2D/EIS simulation workflow.', icon: Waves },
+      ],
+    },
+    {
+      id: 'cell-lifetime-prediction',
+      title: 'Cell Lifetime Prediction',
+      description: 'Predict cell degradation and remaining useful life.',
+      icon: HeartPulse,
+      items: [
+        { id: 'cell-life-infer', name: 'Inference & Post-process', description: 'Run inference and post-processing for cell lifetime prediction.', icon: Cpu },
+        { id: 'cell-life-train', name: 'Preprocess & Train', description: 'Data preprocessing and model training for lifetime prediction.', icon: Cog },
       ],
     },
   ],

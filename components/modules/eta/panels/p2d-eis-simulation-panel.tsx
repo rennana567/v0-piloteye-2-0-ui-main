@@ -1,16 +1,25 @@
 'use client'
 
-import { useEffect, useMemo, useState, useCallback } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react'
+import { motion, useMotionValue, useSpring, useTransform, animate } from 'framer-motion'
 import { useTranslations } from 'next-intl'
 import {
+  Activity,
+  Battery,
+  Check,
   ChevronDown,
   ChevronUp,
   FileUp,
   FlaskConical,
+  Layers,
   Plus,
   Settings,
+  Sparkles,
   Trash2,
+  Upload,
   Waves,
+  Zap,
 } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
@@ -719,6 +728,14 @@ function buildPreparedPayload(args: {
 export function EtaP2dEisSimulationPanel() {
   const t = useTranslations('panelP2dEis')
 
+  const TAB_ICONS: Record<ActiveTab, LucideIcon> = {
+    'test-data': FileUp,
+    material: FlaskConical,
+    cell: Battery,
+    predict: Activity,
+    other: Settings,
+  }
+
   const TAB_ITEMS: Array<{ id: ActiveTab; label: string }> = [
     { id: 'test-data', label: t('tabTestData') },
     { id: 'material', label: t('tabMaterial') },
@@ -1025,32 +1042,67 @@ export function EtaP2dEisSimulationPanel() {
         projectLoading={isLoading}
         projectError={error}
         onProjectChange={setProjectId}
-        submitLabel={isFinalStep ? t('submitTask') : t('goTo', { label: TAB_ITEMS[activeIndex + 1]?.label ?? t('done') })}
+        submitLabel={isFinalStep ? t('submitTask') : `${t('goTo', { label: TAB_ITEMS[activeIndex + 1]?.label ?? t('done') })}`}
         submitLoading={submitLoading}
         onSubmit={handlePrimaryAction}
         summary={
-          <div className="space-y-1">
-            <p className="text-sm font-medium text-slate-900">{summary.modeText}</p>
-            <p className="text-xs text-slate-500">{summary.detailText}</p>
-            <p className="text-xs text-slate-500">{t('workflowsConfigured', { count: summary.flowCount })}</p>
-            {submitError ? <p className="text-xs text-red-600">{submitError}</p> : null}
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-indigo-500 text-white shadow-sm">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-semibold text-slate-900">{summary.modeText}</p>
+              <p className="text-xs text-slate-500">{summary.detailText}</p>
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-medium text-blue-700">
+                  <Layers className="h-2.5 w-2.5" />
+                  {t('workflowsConfigured', { count: summary.flowCount })}
+                </span>
+                <span className="text-[10px] text-slate-400">
+                  {activeIndex + 1}/{TAB_ITEMS.length}
+                </span>
+              </div>
+              {submitError ? <p className="mt-1 text-xs font-medium text-red-600">{submitError}</p> : null}
+            </div>
           </div>
         }
       >
         <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as ActiveTab)} className="gap-5">
-          <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-2xl bg-slate-100/80 p-2 md:grid-cols-5">
-            {TAB_ITEMS.map((tab) => (
-              <TabsTrigger key={tab.id} value={tab.id} className="min-h-11 rounded-xl text-sm">
-                {tab.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <div className="space-y-3">
+            <TabsList className="grid h-auto w-full grid-cols-2 gap-2 rounded-2xl bg-gradient-to-r from-slate-100/90 to-blue-50/60 p-2 md:grid-cols-5">
+              {TAB_ITEMS.map((tab) => {
+                const Icon = TAB_ICONS[tab.id]
+                const tabIdx = TAB_ITEMS.findIndex((t) => t.id === tab.id)
+                const isComplete = tabIdx < activeIndex
+                return (
+                  <TabsTrigger
+                    key={tab.id}
+                    value={tab.id}
+                    className={cn(
+                      'group relative min-h-11 cursor-pointer gap-2 rounded-xl text-sm transition-all duration-200',
+                      'data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-md data-[state=active]:shadow-blue-100/50',
+                      'hover:bg-white/60',
+                    )}
+                  >
+                    <span className={cn(
+                      'flex h-5 w-5 items-center justify-center rounded-full transition-colors duration-200',
+                      isComplete ? 'bg-blue-500 text-white' : 'text-current',
+                    )}>
+                      {isComplete ? <Check className="h-3 w-3" /> : <Icon className="h-3.5 w-3.5" />}
+                    </span>
+                    {tab.label}
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+
+            <StepTrack activeIndex={activeIndex} total={TAB_ITEMS.length} onClickIndex={(i) => setActiveTab(TAB_ITEMS[i].id)} />
+          </div>
 
           <TabsContent value="test-data" className="space-y-5">
             <WorkbenchSection
               title={
                 <span className="flex items-center gap-2">
-                  <FileUp className="h-4 w-4" />
                   {t('testDataInput')}
                 </span>
               }
@@ -1140,34 +1192,78 @@ export function EtaP2dEisSimulationPanel() {
             <WorkbenchSection
               title={
                 <span className="flex items-center gap-2">
-                  <Waves className="h-4 w-4" />
+                  <Waves className="h-4 w-4 text-blue-500" />
                   {t('p2dEisMode')}
                 </span>
               }
             >
-              <RadioGroup value={mainMode} onValueChange={(value) => setMainMode(value as MainMode)} className="gap-4">
-                <label className="flex items-center gap-3 text-sm font-medium">
-                  <RadioGroupItem value="P2D" />
-                  <span>P2D</span>
-                </label>
-                <label className="flex items-center gap-3 text-sm font-medium">
-                  <RadioGroupItem value="EIS" />
-                  <span>EIS</span>
-                </label>
+              <RadioGroup value={mainMode} onValueChange={(value) => setMainMode(value as MainMode)} className="grid gap-3 md:grid-cols-2">
+                {([
+                  { value: 'P2D' as MainMode, icon: Zap, color: 'blue' },
+                  { value: 'EIS' as MainMode, icon: Waves, color: 'indigo' },
+                ] as const).map((mode) => (
+                  <label
+                    key={mode.value}
+                    className={cn(
+                      'group relative flex cursor-pointer items-center gap-4 rounded-xl border-2 p-4 transition-all duration-200',
+                      mainMode === mode.value
+                        ? 'border-blue-400 bg-gradient-to-br from-blue-50 to-indigo-50/50 shadow-sm shadow-blue-100/50'
+                        : 'border-slate-200 bg-white hover:border-blue-200 hover:bg-blue-50/30',
+                    )}
+                  >
+                    <RadioGroupItem value={mode.value} className="sr-only" />
+                    <div className={cn(
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors duration-200',
+                      mainMode === mode.value
+                        ? 'bg-blue-500 text-white shadow-sm'
+                        : 'bg-slate-100 text-slate-500 group-hover:bg-blue-100 group-hover:text-blue-500',
+                    )}>
+                      <mode.icon className="h-5 w-5" />
+                    </div>
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-slate-800">{mode.value}</span>
+                        {mainMode === mode.value && (
+                          <span className="flex h-5 items-center rounded-full bg-blue-500 px-2 text-[10px] font-medium text-white">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {mainMode === mode.value && (
+                      <div className="absolute right-3 top-3">
+                        <div className="flex h-5 w-5 items-center justify-center rounded-full bg-blue-500 text-white">
+                          <Check className="h-3 w-3" />
+                        </div>
+                      </div>
+                    )}
+                  </label>
+                ))}
               </RadioGroup>
 
               {mainMode === 'P2D' ? (
                 <WorkbenchOptionGroup title={t('identificationFeatures')} className="mt-4">
-                  <div className="flex flex-wrap gap-5">
-                    {(['OCV', 'isothermal', 'thermal'] as EstOption[]).map((item) => (
-                      <label key={item} className="flex items-center gap-2 text-sm">
-                        <Checkbox
-                          checked={estOptions.includes(item)}
-                          onCheckedChange={(checked) => toggleEstOption(item, Boolean(checked))}
-                        />
-                        <span>{EST_OPTION_LABELS[item]}</span>
-                      </label>
-                    ))}
+                  <div className="flex flex-wrap gap-2">
+                    {(['OCV', 'isothermal', 'thermal'] as EstOption[]).map((item) => {
+                      const isChecked = estOptions.includes(item)
+                      return (
+                        <label
+                          key={item}
+                          className={cn(
+                            'flex cursor-pointer items-center gap-2 rounded-lg border px-3.5 py-2 text-sm transition-all duration-200',
+                            isChecked
+                              ? 'border-blue-400 bg-blue-50 font-medium text-blue-700 shadow-sm shadow-blue-100/50'
+                              : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/30',
+                          )}
+                        >
+                          <Checkbox
+                            checked={isChecked}
+                            onCheckedChange={(checked) => toggleEstOption(item, Boolean(checked))}
+                          />
+                          <span>{EST_OPTION_LABELS[item]}</span>
+                        </label>
+                      )
+                    })}
                   </div>
                 </WorkbenchOptionGroup>
               ) : (
@@ -1175,16 +1271,33 @@ export function EtaP2dEisSimulationPanel() {
                   <RadioGroup
                     value={predict.eisMode}
                     onValueChange={(value) => setPredict((prev) => ({ ...prev, eisMode: value as EISMode }))}
-                    className="gap-3"
+                    className="flex flex-wrap gap-2"
                   >
-                    <label className="flex items-center gap-3 text-sm">
-                      <RadioGroupItem value="optim" />
-                      <span>{t('optimOnly')}</span>
-                    </label>
-                    <label className="flex items-center gap-3 text-sm">
-                      <RadioGroupItem value="optim+exp" />
-                      <span>{t('optimExp')}</span>
-                    </label>
+                    {([
+                      { value: 'optim' as EISMode, label: t('optimOnly') },
+                      { value: 'optim+exp' as EISMode, label: t('optimExp') },
+                    ]).map((item) => (
+                      <label
+                        key={item.value}
+                        className={cn(
+                          'flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm transition-all duration-200',
+                          predict.eisMode === item.value
+                            ? 'border-blue-400 bg-blue-50 font-medium text-blue-700 shadow-sm shadow-blue-100/50'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/30',
+                        )}
+                      >
+                        <RadioGroupItem value={item.value} className="sr-only" />
+                        <span className={cn(
+                          'flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors duration-200',
+                          predict.eisMode === item.value
+                            ? 'border-blue-500 bg-blue-500'
+                            : 'border-slate-300',
+                        )}>
+                          {predict.eisMode === item.value && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                        </span>
+                        <span>{item.label}</span>
+                      </label>
+                    ))}
                   </RadioGroup>
                 </WorkbenchOptionGroup>
               )}
@@ -1195,7 +1308,6 @@ export function EtaP2dEisSimulationPanel() {
             <WorkbenchSection
               title={
                 <span className="flex items-center gap-2">
-                  <FlaskConical className="h-4 w-4" />
                   {t('materialParams')}
                 </span>
               }
@@ -1576,7 +1688,9 @@ export function EtaP2dEisSimulationPanel() {
               <WorkbenchSection
                 title={
                   <span className="flex items-center gap-2">
-                    <Settings className="h-4 w-4" />
+                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-violet-100 text-violet-600">
+                      <Settings className="h-3.5 w-3.5" />
+                    </span>
                     {t('predModule')}
                   </span>
                 }
@@ -1720,8 +1834,13 @@ export function EtaP2dEisSimulationPanel() {
                       <div className="space-y-4">
                         <div className="flex items-center justify-between">
                           <p className="text-sm font-medium text-slate-700">{t('customConditions')}</p>
-                          <Button variant="outline" size="sm" onClick={addCustomizeFlow}>
-                            <Plus className="mr-1 h-3.5 w-3.5" />
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={addCustomizeFlow}
+                            className="cursor-pointer gap-1 border-blue-200 text-blue-600 hover:bg-blue-50 hover:text-blue-700"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
                             {t('addFlow')}
                           </Button>
                         </div>
@@ -1850,19 +1969,31 @@ export function EtaP2dEisSimulationPanel() {
             <WorkbenchSection title={t('otherSettings')}>
               {mainMode !== 'EIS' ? (
                 <WorkbenchOptionGroup title={t('additionalFigures')}>
-                  <div className="space-y-3">
-                    {GRAPH_OPTIONS.map((item) => (
-                      <label key={item.value} className="flex items-start gap-3 text-sm">
-                        <Checkbox
-                          checked={other.graphOptions.includes(item.value)}
-                          onCheckedChange={(checked) => toggleGraphOption(item.value, Boolean(checked))}
-                        />
-                        <span className="space-y-1">
-                          <span className="block font-medium text-slate-700">{item.label}</span>
-                          <span className="block text-xs text-slate-500">{item.hint}</span>
-                        </span>
-                      </label>
-                    ))}
+                  <div className="space-y-2">
+                    {GRAPH_OPTIONS.map((item) => {
+                      const isChecked = other.graphOptions.includes(item.value)
+                      return (
+                        <label
+                          key={item.value}
+                          className={cn(
+                            'flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition-all duration-200',
+                            isChecked
+                              ? 'border-blue-300 bg-blue-50/50 shadow-sm shadow-blue-100/30'
+                              : 'border-slate-200/80 bg-white hover:border-blue-200 hover:bg-blue-50/20',
+                          )}
+                        >
+                          <Checkbox
+                            checked={isChecked}
+                            onCheckedChange={(checked) => toggleGraphOption(item.value, Boolean(checked))}
+                            className="mt-0.5"
+                          />
+                          <span className="space-y-1">
+                            <span className="block font-medium text-slate-700">{item.label}</span>
+                            <span className="block text-xs text-slate-500">{item.hint}</span>
+                          </span>
+                        </label>
+                      )
+                    })}
                   </div>
                 </WorkbenchOptionGroup>
               ) : null}
@@ -1872,16 +2003,33 @@ export function EtaP2dEisSimulationPanel() {
                   <RadioGroup
                     value={other.thermal ? 'true' : 'false'}
                     onValueChange={(value) => setOther((prev) => ({ ...prev, thermal: value === 'true' }))}
-                    className="gap-3"
+                    className="flex flex-wrap gap-2"
                   >
-                    <label className="flex items-center gap-3 text-sm">
-                      <RadioGroupItem value="true" />
-                      <span>{t('yes')}</span>
-                    </label>
-                    <label className="flex items-center gap-3 text-sm">
-                      <RadioGroupItem value="false" />
-                      <span>{t('no')}</span>
-                    </label>
+                    {([
+                      { value: 'true', label: t('yes') },
+                      { value: 'false', label: t('no') },
+                    ]).map((item) => (
+                      <label
+                        key={item.value}
+                        className={cn(
+                          'flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm transition-all duration-200',
+                          (other.thermal ? 'true' : 'false') === item.value
+                            ? 'border-blue-400 bg-blue-50 font-medium text-blue-700 shadow-sm shadow-blue-100/50'
+                            : 'border-slate-200 bg-white text-slate-600 hover:border-blue-200 hover:bg-blue-50/30',
+                        )}
+                      >
+                        <RadioGroupItem value={item.value} className="sr-only" />
+                        <span className={cn(
+                          'flex h-4 w-4 items-center justify-center rounded-full border-2 transition-colors duration-200',
+                          (other.thermal ? 'true' : 'false') === item.value
+                            ? 'border-blue-500 bg-blue-500'
+                            : 'border-slate-300',
+                        )}>
+                          {(other.thermal ? 'true' : 'false') === item.value && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+                        </span>
+                        <span>{item.label}</span>
+                      </label>
+                    ))}
                   </RadioGroup>
                 </WorkbenchOptionGroup>
               ) : null}
@@ -1909,6 +2057,126 @@ export function EtaP2dEisSimulationPanel() {
   )
 }
 
+function StepTrack({
+  activeIndex,
+  total,
+  onClickIndex,
+}: {
+  activeIndex: number
+  total: number
+  onClickIndex: (i: number) => void
+}) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  const dotRefs = useRef<(HTMLButtonElement | null)[]>([])
+
+  const [positions, setPositions] = useState<number[]>([])
+
+  useLayoutEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    const rect = track.getBoundingClientRect()
+    const pos = dotRefs.current.map((el) => {
+      if (!el) return 0
+      const r = el.getBoundingClientRect()
+      return r.left + r.width / 2 - rect.left
+    })
+    setPositions(pos)
+  }, [total])
+
+  useEffect(() => {
+    const handleResize = () => {
+      const track = trackRef.current
+      if (!track) return
+      const rect = track.getBoundingClientRect()
+      setPositions(
+        dotRefs.current.map((el) => {
+          if (!el) return 0
+          const r = el.getBoundingClientRect()
+          return r.left + r.width / 2 - rect.left
+        }),
+      )
+    }
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
+
+  const targetX = positions[activeIndex] ?? 0
+  const x = useMotionValue(targetX)
+  const springX = useSpring(x, { stiffness: 180, damping: 22, mass: 0.6 })
+
+  const prevIdx = useRef(activeIndex)
+  const isMoving = useMotionValue(0)
+  const springMoving = useSpring(isMoving, { stiffness: 300, damping: 30 })
+
+  const width = useTransform(springMoving, [0, 1], [20, 12])
+  const height = useTransform(springMoving, [0, 1], [6, 12])
+  const radius = useTransform(springMoving, [0, 1], [3, 6])
+  const glow = useTransform(springMoving, [0, 1], [0, 1])
+  const boxShadow = useTransform(glow, (v) =>
+    `0 0 ${6 * v}px ${2 * v}px rgba(59,130,246,${0.35 * v})`,
+  )
+
+  useEffect(() => {
+    if (positions.length === 0) return
+    const target = positions[activeIndex] ?? 0
+
+    if (prevIdx.current !== activeIndex) {
+      isMoving.set(1)
+      const controls = animate(x, target, {
+        type: 'spring',
+        stiffness: 180,
+        damping: 22,
+        mass: 0.6,
+        onComplete: () => {
+          isMoving.set(0)
+        },
+      })
+      prevIdx.current = activeIndex
+      return controls.stop
+    } else {
+      x.set(target)
+    }
+  }, [activeIndex, positions, x, isMoving])
+
+  return (
+    <div ref={trackRef} className="relative grid h-6 w-full grid-cols-2 gap-2 px-2 md:grid-cols-5">
+      {Array.from({ length: total }).map((_, idx) => (
+        <button
+          key={idx}
+          ref={(el) => { dotRefs.current[idx] = el }}
+          type="button"
+          onClick={() => onClickIndex(idx)}
+          className="relative flex cursor-pointer items-center justify-center"
+        >
+          <span
+            className={cn(
+              'block rounded-full transition-all duration-300',
+              idx === activeIndex
+                ? 'h-0 w-0'
+                : idx < activeIndex
+                  ? 'h-[5px] w-[5px] bg-blue-300'
+                  : 'h-[5px] w-[5px] bg-slate-300 hover:bg-slate-400',
+            )}
+          />
+        </button>
+      ))}
+      <motion.div
+        className="pointer-events-none absolute top-1/2 z-10 bg-blue-500"
+        style={{
+          x: springX,
+          width,
+          height,
+          borderRadius: radius,
+          translateX: '-50%',
+          translateY: '-50%',
+          boxShadow,
+          opacity: positions.length > 0 ? 1 : 0,
+        }}
+      />
+    </div>
+  )
+}
+
 interface FilePickerFieldProps {
   label: string
   files: File[]
@@ -1921,47 +2189,86 @@ interface FilePickerFieldProps {
 function FilePickerField({ label, files, onChange, accept, multiple = false, description }: FilePickerFieldProps) {
   const t = useTranslations('panelP2dEis')
   const inputId = useMemo(() => createId(), [])
+  const [isDragOver, setIsDragOver] = useState(false)
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(true)
+  }, [])
+
+  const handleDragLeave = useCallback(() => {
+    setIsDragOver(false)
+  }, [])
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragOver(false)
+    const droppedFiles = Array.from(e.dataTransfer.files)
+    if (droppedFiles.length > 0) onChange(multiple ? droppedFiles : [droppedFiles[0]])
+  }, [multiple, onChange])
 
   return (
-    <div className="space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3">
+    <div className="group space-y-2 rounded-xl border border-slate-200/80 bg-slate-50/60 p-3 transition-colors duration-200 hover:border-blue-200/80 hover:bg-blue-50/30">
       <div className="space-y-1">
         <p className="text-sm font-medium text-slate-700">{label}</p>
         {description ? <p className="text-xs text-slate-500">{description}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={inputId}>
-          <Button type="button" variant="outline" size="sm" asChild>
-            <span>
-              <FileUp className="mr-1.5 h-3.5 w-3.5" />
-              {t('chooseFile')}
-            </span>
-          </Button>
+
+      {files.length === 0 ? (
+        <label
+          htmlFor={inputId}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          className={cn(
+            'flex cursor-pointer flex-col items-center gap-1.5 rounded-lg border-2 border-dashed px-3 py-3 transition-all duration-200',
+            isDragOver
+              ? 'border-blue-400 bg-blue-50/80'
+              : 'border-slate-300/70 bg-white/60 hover:border-blue-300 hover:bg-blue-50/40',
+          )}
+        >
+          <div className={cn(
+            'flex h-7 w-7 items-center justify-center rounded-full transition-all duration-200',
+            isDragOver ? 'bg-blue-100 text-blue-600 scale-110' : 'bg-slate-100 text-slate-400 group-hover:bg-blue-100 group-hover:text-blue-500',
+          )}>
+            <Upload className="h-3.5 w-3.5" />
+          </div>
+          <span className="text-xs text-slate-500">{t('chooseFile')}</span>
         </label>
-        <input
-          id={inputId}
-          type="file"
-          accept={accept}
-          multiple={multiple}
-          className="hidden"
-          onChange={(event) => onChange(Array.from(event.target.files ?? []))}
-        />
-        {files.length > 0 ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])}>
-            {t('clear')}
-          </Button>
-        ) : null}
-      </div>
-      {files.length > 0 ? (
-        <div className="space-y-1 rounded-lg border border-slate-200 bg-white p-2">
-          {files.map((file) => (
-            <div key={`${file.name}-${file.size}`} className="truncate text-xs text-slate-600">
-              {file.name}
-            </div>
-          ))}
-        </div>
       ) : (
-        <p className="text-xs text-slate-400">{t('noFileSelected')}</p>
+        <div className="space-y-2">
+          <div className="space-y-1 rounded-lg border border-blue-200/80 bg-blue-50/40 p-2">
+            {files.map((file) => (
+              <div key={`${file.name}-${file.size}`} className="flex items-center gap-2 text-xs text-blue-700">
+                <Check className="h-3 w-3 shrink-0 text-blue-500" />
+                <span className="truncate">{file.name}</span>
+              </div>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor={inputId}>
+              <Button type="button" variant="outline" size="sm" asChild className="cursor-pointer">
+                <span>
+                  <FileUp className="mr-1.5 h-3.5 w-3.5" />
+                  {t('chooseFile')}
+                </span>
+              </Button>
+            </label>
+            <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])} className="text-slate-500 hover:text-red-500">
+              {t('clear')}
+            </Button>
+          </div>
+        </div>
       )}
+
+      <input
+        id={inputId}
+        type="file"
+        accept={accept}
+        multiple={multiple}
+        className="hidden"
+        onChange={(event) => onChange(Array.from(event.target.files ?? []))}
+      />
     </div>
   )
 }
@@ -1975,15 +2282,15 @@ interface SelectFieldProps {
 
 function SelectField({ label, value, onValueChange, options }: SelectFieldProps) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium text-slate-700">{label}</span>
+    <label className="group block space-y-2 rounded-lg p-2 transition-colors duration-150 hover:bg-blue-50/40">
+      <span className="text-sm font-medium text-slate-700 transition-colors duration-150 group-hover:text-blue-700">{label}</span>
       <Select value={value} onValueChange={onValueChange}>
-        <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'w-full')}>
+        <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'w-full cursor-pointer transition-shadow duration-150 focus-visible:ring-blue-300')}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
+        <SelectContent className="rounded-xl border-slate-200">
           {options.map((item) => (
-            <SelectItem key={item.value} value={item.value}>
+            <SelectItem key={item.value} value={item.value} className="cursor-pointer">
               {item.label}
             </SelectItem>
           ))}
@@ -2004,17 +2311,21 @@ interface NumberFieldProps {
 
 function NumberField({ label, value, onChange, unit, step = 0.01, description }: NumberFieldProps) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium text-slate-700">{label}</span>
+    <label className="group block space-y-2 rounded-lg p-2 transition-colors duration-150 hover:bg-blue-50/40">
+      <span className="text-sm font-medium text-slate-700 transition-colors duration-150 group-hover:text-blue-700">{label}</span>
       <div className="flex items-center gap-2">
         <Input
           type="number"
           step={step}
           value={value}
           onChange={(event) => onChange(Number(event.target.value))}
-          className={UNI_ELF_INPUT_CLASS}
+          className={cn(UNI_ELF_INPUT_CLASS, 'transition-shadow duration-150 focus-visible:ring-blue-300')}
         />
-        {unit ? <span className="shrink-0 text-xs text-slate-500">{unit}</span> : null}
+        {unit ? (
+          <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 transition-colors duration-150 group-hover:bg-blue-100 group-hover:text-blue-600">
+            {unit}
+          </span>
+        ) : null}
       </div>
       {description ? <p className="text-xs text-slate-500">{description}</p> : null}
     </label>
@@ -2031,11 +2342,15 @@ interface TextFieldProps {
 
 function TextField({ label, value, onChange, unit, description }: TextFieldProps) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium text-slate-700">{label}</span>
+    <label className="group block space-y-2 rounded-lg p-2 transition-colors duration-150 hover:bg-blue-50/40">
+      <span className="text-sm font-medium text-slate-700 transition-colors duration-150 group-hover:text-blue-700">{label}</span>
       <div className="flex items-center gap-2">
-        <Input value={value} onChange={(event) => onChange(event.target.value)} className={UNI_ELF_INPUT_CLASS} />
-        {unit ? <span className="shrink-0 text-xs text-slate-500">{unit}</span> : null}
+        <Input value={value} onChange={(event) => onChange(event.target.value)} className={cn(UNI_ELF_INPUT_CLASS, 'transition-shadow duration-150 focus-visible:ring-blue-300')} />
+        {unit ? (
+          <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 transition-colors duration-150 group-hover:bg-blue-100 group-hover:text-blue-600">
+            {unit}
+          </span>
+        ) : null}
       </div>
       {description ? <p className="text-xs text-slate-500">{description}</p> : null}
     </label>
@@ -2051,8 +2366,24 @@ interface ToggleButtonProps {
 
 function ToggleButton({ expanded, onToggle, collapsedText, expandedText }: ToggleButtonProps) {
   return (
-    <Button type="button" variant="outline" size="sm" onClick={onToggle}>
-      {expanded ? <ChevronUp className="mr-1.5 h-3.5 w-3.5" /> : <ChevronDown className="mr-1.5 h-3.5 w-3.5" />}
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      onClick={onToggle}
+      className={cn(
+        'group cursor-pointer gap-1.5 border-dashed transition-all duration-200',
+        expanded
+          ? 'border-blue-300 bg-blue-50/50 text-blue-600 hover:bg-blue-50 hover:text-blue-700'
+          : 'border-slate-300 text-slate-500 hover:border-blue-300 hover:bg-blue-50/30 hover:text-blue-600',
+      )}
+    >
+      <span className={cn(
+        'flex h-4 w-4 items-center justify-center rounded-full transition-all duration-200',
+        expanded ? 'bg-blue-500 text-white' : 'bg-slate-200 text-slate-500 group-hover:bg-blue-400 group-hover:text-white',
+      )}>
+        {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+      </span>
       {expanded ? expandedText : collapsedText}
     </Button>
   )
@@ -2101,9 +2432,17 @@ function ChargeFlowEditor({
   }
 
   return (
-    <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4">
+    <div className="group/flow rounded-xl border border-slate-200/80 bg-gradient-to-br from-slate-50/80 to-white p-4 transition-all duration-200 hover:border-blue-200/60 hover:shadow-sm">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <p className="text-sm font-semibold text-slate-800">{flow.name}</p>
+        <div className="flex items-center gap-2">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-xs font-bold text-blue-600">
+            <Layers className="h-3.5 w-3.5" />
+          </span>
+          <p className="text-sm font-semibold text-slate-800">{flow.name}</p>
+          <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+            {flow.steps.length} {flow.steps.length === 1 ? 'step' : 'steps'}
+          </span>
+        </div>
         <div className="ml-auto flex flex-wrap gap-2">
           {showFlowFiles ? (
             <FilePickerButton
@@ -2113,12 +2452,12 @@ function ChargeFlowEditor({
               label={t('uploadCsv')}
             />
           ) : null}
-          <Button type="button" variant="outline" size="sm" onClick={addStep}>
-            <Plus className="mr-1 h-3.5 w-3.5" />
+          <Button type="button" variant="outline" size="sm" onClick={addStep} className="cursor-pointer gap-1 border-blue-200 text-blue-600 hover:bg-blue-50 hover:text-blue-700">
+            <Plus className="h-3.5 w-3.5" />
             {t('addStep')}
           </Button>
           {allowDeleteFlow && onDelete ? (
-            <Button type="button" variant="ghost" size="sm" onClick={onDelete} className="text-red-600 hover:text-red-700">
+            <Button type="button" variant="ghost" size="sm" onClick={onDelete} className="cursor-pointer text-red-500 hover:bg-red-50 hover:text-red-600">
               <Trash2 className="mr-1 h-3.5 w-3.5" />
               {t('deleteFlow')}
             </Button>
@@ -2127,24 +2466,28 @@ function ChargeFlowEditor({
       </div>
 
       {flow.files.length > 0 ? (
-        <div className="mb-3 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs text-green-700">
+        <div className="mb-3 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-xs text-emerald-700">
+          <Check className="h-3.5 w-3.5 shrink-0" />
           {t('uploaded', { files: flow.files.map((file) => file.name).join(', ') })}
         </div>
       ) : null}
 
-      <div className="space-y-3">
+      <div className="space-y-2">
         {flow.steps.map((step, index) => (
-          <div key={step.id} className="grid gap-3 rounded-lg border border-slate-200 bg-white p-3 lg:grid-cols-[120px_1fr_88px]">
+          <div key={step.id} className="group/step grid items-center gap-3 rounded-lg border border-slate-200/90 bg-white p-3 transition-all duration-150 hover:border-blue-200 hover:shadow-sm lg:grid-cols-[auto_120px_1fr_auto]">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-indigo-500 text-xs font-bold text-white shadow-sm">
+              {index + 1}
+            </div>
             <Select
               value={step.type}
               onValueChange={(value) => updateStep(step.id, (current) => ({ ...current, type: value as ChargeStepKind }))}
             >
-              <SelectTrigger className="h-9 w-full rounded-lg border-slate-300/90 bg-white px-3 text-xs shadow-none">
+              <SelectTrigger className="h-9 w-full cursor-pointer rounded-lg border-slate-300/90 bg-white px-3 text-xs shadow-none">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="rounded-xl">
                 {stepTypeOptions.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
+                  <SelectItem key={item.value} value={item.value} className="cursor-pointer">
                     {item.label}
                   </SelectItem>
                 ))}
@@ -2154,20 +2497,17 @@ function ChargeFlowEditor({
               value={step.desc}
               placeholder={getStepPlaceholder(step.type)}
               onChange={(event) => updateStep(step.id, (current) => ({ ...current, desc: event.target.value }))}
-              className="h-9 rounded-lg border-slate-300/90 bg-white"
+              className="h-9 rounded-lg border-slate-300/90 bg-white transition-shadow duration-150 focus-visible:ring-blue-300"
             />
-            <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-              <span>{t('step', { index: index + 1 })}</span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-red-600 hover:bg-red-50 hover:text-red-700"
-                onClick={() => deleteStep(step.id)}
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 cursor-pointer text-slate-400 opacity-0 transition-all duration-150 hover:bg-red-50 hover:text-red-500 group-hover/step:opacity-100"
+              onClick={() => deleteStep(step.id)}
+            >
+              <Trash2 className="h-4 w-4" />
+            </Button>
           </div>
         ))}
       </div>
@@ -2189,9 +2529,9 @@ function FilePickerButton({ files, onChange, accept, label }: FilePickerButtonPr
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={inputId}>
-        <Button type="button" variant="ghost" size="sm" asChild>
+        <Button type="button" variant="ghost" size="sm" asChild className="cursor-pointer gap-1 text-slate-600 hover:text-blue-600">
           <span>
-            <FileUp className="mr-1 h-3.5 w-3.5" />
+            <Upload className="h-3.5 w-3.5" />
             {label}
           </span>
         </Button>
@@ -2204,7 +2544,7 @@ function FilePickerButton({ files, onChange, accept, label }: FilePickerButtonPr
         onChange={(event) => onChange(Array.from(event.target.files ?? []))}
       />
       {files.length > 0 ? (
-        <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])}>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange([])} className="cursor-pointer text-slate-500 hover:text-red-500">
           {t('clear')}
         </Button>
       ) : null}

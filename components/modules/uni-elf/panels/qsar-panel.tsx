@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
-import { BrainCircuit, GitBranchPlus, Info, Sparkles, Target } from 'lucide-react'
+import { BrainCircuit, Check, GitBranchPlus, Info, Sparkles, Target } from 'lucide-react'
+import { cn } from '@/lib/utils'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
@@ -118,11 +119,13 @@ export function QsarPanel() {
     label: string
     hint: string
     icon: typeof Sparkles
+    color: string
+    activeColor: string
   }> = [
-    { id: 'finetune', label: t('finetune'), hint: t('finetuneHint'), icon: BrainCircuit },
-    { id: 'inference', label: t('inference'), hint: t('inferenceHint'), icon: Target },
-    { id: 'recommend', label: t('recommend'), hint: t('recommendHint'), icon: Sparkles },
-    { id: 'unielf-aided-design', label: t('aidedDesign'), hint: t('aidedDesignHint'), icon: GitBranchPlus },
+    { id: 'finetune', label: t('finetune'), hint: t('finetuneHint'), icon: BrainCircuit, color: 'bg-blue-50 text-blue-600', activeColor: 'bg-blue-500 text-white shadow-sm' },
+    { id: 'inference', label: t('inference'), hint: t('inferenceHint'), icon: Target, color: 'bg-violet-50 text-violet-600', activeColor: 'bg-violet-500 text-white shadow-sm' },
+    { id: 'recommend', label: t('recommend'), hint: t('recommendHint'), icon: Sparkles, color: 'bg-amber-50 text-amber-600', activeColor: 'bg-amber-500 text-white shadow-sm' },
+    { id: 'unielf-aided-design', label: t('aidedDesign'), hint: t('aidedDesignHint'), icon: GitBranchPlus, color: 'bg-emerald-50 text-emerald-600', activeColor: 'bg-emerald-500 text-white shadow-sm' },
   ]
 
   const [activeTab, setActiveTab] = useState<QsarSubModel>('finetune')
@@ -320,10 +323,20 @@ export function QsarPanel() {
       onSubmit={handleSubmit}
       submitLabel={t('run', { label: activeMeta.label })}
       summary={
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-slate-900">{activeMeta.label}</p>
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            {(() => {
+              const Icon = activeMeta.icon
+              return (
+                <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-500/10 text-blue-600">
+                  <Icon className="h-3.5 w-3.5" />
+                </span>
+              )
+            })()}
+            <p className="text-sm font-semibold text-slate-900">{activeMeta.label}</p>
+          </div>
           <p className="text-xs leading-5 text-slate-500">{activeMeta.hint}</p>
-          {submitError ? <p className="text-xs text-red-600">{submitError}</p> : null}
+          {submitError ? <p className="text-xs font-medium text-red-600">{submitError}</p> : null}
         </div>
       }
     >
@@ -335,14 +348,20 @@ export function QsarPanel() {
           <TabsList className="grid h-auto w-full auto-rows-fr grid-cols-1 items-stretch gap-2 rounded-2xl bg-slate-100/80 p-2 sm:grid-cols-2 xl:grid-cols-4">
             {QSAR_SUB_MODELS.map((item) => {
               const Icon = item.icon
+              const isActive = activeTab === item.id
               return (
                 <TabsTrigger
                   key={item.id}
                   value={item.id}
-                  className="h-auto w-full min-w-0 items-start justify-start whitespace-normal rounded-xl border border-transparent px-3 py-3 text-left data-[state=active]:border-slate-200 data-[state=active]:bg-white"
+                  className="group relative h-auto w-full min-w-0 items-start justify-start whitespace-normal rounded-xl border border-transparent px-3 py-3 text-left transition-all data-[state=active]:border-blue-200/60 data-[state=active]:bg-white data-[state=active]:shadow-sm"
                 >
+                  {isActive && (
+                    <span className="absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full bg-blue-500">
+                      <Check className="h-2.5 w-2.5 text-white" />
+                    </span>
+                  )}
                   <div className="flex min-w-0 items-start gap-3">
-                    <span className="rounded-lg bg-blue-50 p-2 text-blue-600">
+                    <span className={cn('shrink-0 rounded-lg p-2 transition-colors', isActive ? item.activeColor : item.color)}>
                       <Icon className="h-4 w-4" />
                     </span>
                     <span className="min-w-0 space-y-1">
@@ -357,7 +376,7 @@ export function QsarPanel() {
         </WorkbenchSection>
 
         <TabsContent value="finetune">
-          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid max-w-3xl gap-4">
+          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid gap-4">
               <div className="space-y-2">
                 <InlineInfoLabel label={t('trainingDataset')} required />
                 <Input
@@ -369,81 +388,89 @@ export function QsarPanel() {
                 <p className="text-xs text-slate-500">{t('uploadCsvHint')}</p>
                 <FileListPreview files={finetuneDatasetFiles} />
               </div>
-              <div className="space-y-2">
-                <InlineInfoLabel label={t('targetColumnName')} required />
-                <PanelTextInput
-                  value={finetuneTargetColumn}
-                  onChange={(event) => setFinetuneTargetColumn(event.target.value)}
-                  placeholder={t('enterTargetColumn')}
-                />
-              </div>
-              <div className="space-y-2">
-                <InlineInfoLabel label={t('pretrainedModel')} required />
-                <Select value={finetuneModel} onValueChange={setFinetuneModel}>
-                  <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                    <SelectValue placeholder={t('selectPretrainedModel')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRETRAINED_MODEL_OPTIONS.map((item) => (
-                      <SelectItem key={item} value={item}>
-                        {item}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
-                <label className="flex items-center gap-3 text-sm">
-                  <Checkbox
-                    checked={finetuneIncludeTemperature}
-                    onCheckedChange={(checked) => setFinetuneIncludeTemperature(Boolean(checked))}
-                  />
-                  <InlineInfoLabel
-                    label={t('enableTempEncoding')}
-                    tooltip={t('enableTempEncodingTooltip')}
-                  />
-                </label>
-              </div>
-              {finetuneIncludeTemperature ? (
+              <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <InlineInfoLabel label={t('temperatureColumn')} required />
-                  <Select value={finetuneTemperatureColumn} onValueChange={setFinetuneTemperatureColumn}>
-                    <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                      <SelectValue placeholder={t('selectTempColumn')} />
+                  <InlineInfoLabel label={t('targetColumnName')} required />
+                  <PanelTextInput
+                    value={finetuneTargetColumn}
+                    onChange={(event) => setFinetuneTargetColumn(event.target.value)}
+                    placeholder={t('enterTargetColumn')}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <InlineInfoLabel label={t('pretrainedModel')} required />
+                  <Select value={finetuneModel} onValueChange={setFinetuneModel}>
+                    <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'cursor-pointer')}>
+                      <SelectValue placeholder={t('selectPretrainedModel')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="temperature[C]">temperature[C]</SelectItem>
-                      <SelectItem value="temperature[K]">temperature[K]</SelectItem>
+                      {PRETRAINED_MODEL_OPTIONS.map((item) => (
+                        <SelectItem key={item} value={item}>
+                          {item}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
-              ) : null}
-              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
-                <label className="flex items-center gap-3 text-sm">
-                  <Checkbox
-                    checked={finetuneUseCustomYaml}
-                    onCheckedChange={(checked) => setFinetuneUseCustomYaml(Boolean(checked))}
-                  />
-                  <InlineInfoLabel
-                    label={t('useCustomYaml')}
-                    tooltip={t('useCustomYamlTooltip')}
-                  />
-                </label>
               </div>
-              {finetuneUseCustomYaml ? (
-                <div className="space-y-2">
-                  <InlineInfoLabel label={t('uploadCustomYaml')} />
-                  <Input type="file" accept=".yaml,.yml" multiple onChange={(event) => setFinetuneCustomYamlFiles(fileListToArray(event.target.files))} />
-                  <FileListPreview files={finetuneCustomYamlFiles} />
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-colors hover:bg-slate-100/70">
+                  <label className="flex cursor-pointer items-center gap-3 text-sm">
+                    <Checkbox
+                      checked={finetuneIncludeTemperature}
+                      onCheckedChange={(checked) => setFinetuneIncludeTemperature(Boolean(checked))}
+                    />
+                    <InlineInfoLabel
+                      label={t('enableTempEncoding')}
+                      tooltip={t('enableTempEncodingTooltip')}
+                    />
+                  </label>
                 </div>
-              ) : null}
+                <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-colors hover:bg-slate-100/70">
+                  <label className="flex cursor-pointer items-center gap-3 text-sm">
+                    <Checkbox
+                      checked={finetuneUseCustomYaml}
+                      onCheckedChange={(checked) => setFinetuneUseCustomYaml(Boolean(checked))}
+                    />
+                    <InlineInfoLabel
+                      label={t('useCustomYaml')}
+                      tooltip={t('useCustomYamlTooltip')}
+                    />
+                  </label>
+                </div>
+              </div>
+              {(finetuneIncludeTemperature || finetuneUseCustomYaml) && (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {finetuneIncludeTemperature ? (
+                    <div className="space-y-2">
+                      <InlineInfoLabel label={t('temperatureColumn')} required />
+                      <Select value={finetuneTemperatureColumn} onValueChange={setFinetuneTemperatureColumn}>
+                        <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'cursor-pointer')}>
+                          <SelectValue placeholder={t('selectTempColumn')} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="temperature[C]">temperature[C]</SelectItem>
+                          <SelectItem value="temperature[K]">temperature[K]</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  ) : <div />}
+                  {finetuneUseCustomYaml ? (
+                    <div className="space-y-2">
+                      <InlineInfoLabel label={t('uploadCustomYaml')} />
+                      <Input type="file" accept=".yaml,.yml" multiple onChange={(event) => setFinetuneCustomYamlFiles(fileListToArray(event.target.files))} />
+                      <FileListPreview files={finetuneCustomYamlFiles} />
+                    </div>
+                  ) : null}
+                </div>
+              )}
               <div className="space-y-2">
                 <InlineInfoLabel
                   label={t('computeNodeType')}
                   tooltip={computeNodeTooltip}
                 />
                 <Select value={finetuneJobMachine} onValueChange={setFinetuneJobMachine}>
-                  <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
+                  <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'cursor-pointer')}>
                     <SelectValue placeholder={t('selectComputeNode')} />
                   </SelectTrigger>
                   <SelectContent>
@@ -459,36 +486,58 @@ export function QsarPanel() {
         </TabsContent>
 
         <TabsContent value="inference">
-          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid max-w-3xl gap-4">
-            <div className="space-y-2">
-              <InlineInfoLabel label={t('inferenceDataset')} required />
-              <Input
-                type="file"
-                accept=".csv"
-                onChange={(event) => setInferenceDatasetFile(fileListToArray(event.target.files)[0] ?? null)}
-              />
-              <FileListPreview files={inferenceDatasetFile ? [inferenceDatasetFile] : []} />
-            </div>
-            <div className="space-y-2">
-              <InlineInfoLabel label={t('modelArtifact')} required />
-              <Input
-                type="file"
-                accept=".unielf"
-                onChange={(event) => setInferenceModelFile(fileListToArray(event.target.files)[0] ?? null)}
-              />
-              <FileListPreview files={inferenceModelFile ? [inferenceModelFile] : []} />
-            </div>
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
-              <label className="flex items-center gap-3 text-sm">
-                <Checkbox
-                  checked={inferenceUseCustomYaml}
-                  onCheckedChange={(checked) => setInferenceUseCustomYaml(Boolean(checked))}
+          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid gap-4">
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <InlineInfoLabel label={t('inferenceDataset')} required />
+                <Input
+                  type="file"
+                  accept=".csv"
+                  onChange={(event) => setInferenceDatasetFile(fileListToArray(event.target.files)[0] ?? null)}
                 />
+                <FileListPreview files={inferenceDatasetFile ? [inferenceDatasetFile] : []} />
+              </div>
+              <div className="space-y-2">
+                <InlineInfoLabel label={t('modelArtifact')} required />
+                <Input
+                  type="file"
+                  accept=".unielf"
+                  onChange={(event) => setInferenceModelFile(fileListToArray(event.target.files)[0] ?? null)}
+                />
+                <FileListPreview files={inferenceModelFile ? [inferenceModelFile] : []} />
+              </div>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-colors hover:bg-slate-100/70">
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <Checkbox
+                    checked={inferenceUseCustomYaml}
+                    onCheckedChange={(checked) => setInferenceUseCustomYaml(Boolean(checked))}
+                  />
+                  <InlineInfoLabel
+                    label={t('useCustomYaml')}
+                    tooltip={t('useCustomYamlTooltip')}
+                  />
+                </label>
+              </div>
+              <div className="space-y-2">
                 <InlineInfoLabel
-                  label={t('useCustomYaml')}
-                  tooltip={t('useCustomYamlTooltip')}
+                  label={t('computeNodeType')}
+                  tooltip={computeNodeTooltip}
                 />
-              </label>
+                <Select value={inferenceJobMachine} onValueChange={setInferenceJobMachine}>
+                  <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'cursor-pointer')}>
+                    <SelectValue placeholder={t('selectComputeNode')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {JOB_MACHINE_OPTIONS.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
             {inferenceUseCustomYaml ? (
               <div className="space-y-2">
@@ -502,68 +551,63 @@ export function QsarPanel() {
                 <FileListPreview files={inferenceCustomYamlFiles} />
               </div>
             ) : null}
-            <div className="space-y-2">
-              <InlineInfoLabel
-                label={t('computeNodeType')}
-                tooltip={computeNodeTooltip}
-              />
-              <Select value={inferenceJobMachine} onValueChange={setInferenceJobMachine}>
-                <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                  <SelectValue placeholder={t('selectComputeNode')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {JOB_MACHINE_OPTIONS.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
           </WorkbenchSection>
         </TabsContent>
 
         <TabsContent value="recommend">
-          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid max-w-3xl gap-4">
-            <div className="space-y-2">
-              <InlineInfoLabel
-                label={t('recommendMode')}
-                tooltip={t('recommendModeTooltip')}
-              />
-              <Select value={recommendMode} onValueChange={(value: 'single' | 'multi') => setRecommendMode(value)}>
-                <SelectTrigger className={UNI_ELF_INPUT_CLASS}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="single">{t('singleTargetEI')}</SelectItem>
-                  <SelectItem value="multi">{t('multiTargetMEI')}</SelectItem>
-                </SelectContent>
-              </Select>
+          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid gap-4">
+            <div className="grid gap-4 md:grid-cols-3">
+              <div className="space-y-2">
+                <InlineInfoLabel
+                  label={t('recommendMode')}
+                  tooltip={t('recommendModeTooltip')}
+                />
+                <Select value={recommendMode} onValueChange={(value: 'single' | 'multi') => setRecommendMode(value)}>
+                  <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'cursor-pointer')}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="single">{t('singleTargetEI')}</SelectItem>
+                    <SelectItem value="multi">{t('multiTargetMEI')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {recommendMode === 'single' ? (
+                <div className="space-y-2">
+                  <InlineInfoLabel
+                    label={t('targetColumnOptional')}
+                    tooltip={t('targetColumnOptionalTooltip')}
+                  />
+                  <PanelTextInput
+                    value={recommendTargetColumn}
+                    onChange={(event) => setRecommendTargetColumn(event.target.value)}
+                    placeholder=""
+                  />
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <InlineInfoLabel
+                    label={t('numTargets')}
+                    tooltip={t('numTargetsTooltip')}
+                  />
+                  <PanelTextInput
+                    value={recommendNumTargets}
+                    onChange={(event) => setRecommendNumTargets(event.target.value)}
+                  />
+                </div>
+              )}
+              <div className="space-y-2">
+                <InlineInfoLabel
+                  label={t('selectedPerCluster')}
+                  tooltip={t('selectedPerClusterTooltip')}
+                />
+                <PanelTextInput
+                  value={recommendTopK}
+                  onChange={(event) => setRecommendTopK(event.target.value)}
+                  placeholder="1"
+                />
+              </div>
             </div>
-            {recommendMode === 'single' ? (
-              <div className="space-y-2">
-                <InlineInfoLabel
-                  label={t('targetColumnOptional')}
-                  tooltip={t('targetColumnOptionalTooltip')}
-                />
-                <PanelTextInput
-                  value={recommendTargetColumn}
-                  onChange={(event) => setRecommendTargetColumn(event.target.value)}
-                  placeholder=""
-                />
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <InlineInfoLabel
-                  label={t('numTargets')}
-                  tooltip={t('numTargetsTooltip')}
-                />
-                <PanelTextInput
-                  value={recommendNumTargets}
-                  onChange={(event) => setRecommendNumTargets(event.target.value)}
-                />
-              </div>
-            )}
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
-              <label className="flex items-center gap-3 text-sm">
+            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-colors hover:bg-slate-100/70">
+              <label className="flex cursor-pointer items-center gap-3 text-sm">
                 <Checkbox
                   checked={recommendEnableCluster}
                   onCheckedChange={(checked) => setRecommendEnableCluster(Boolean(checked))}
@@ -574,31 +618,18 @@ export function QsarPanel() {
                 />
               </label>
             </div>
-            <div className="space-y-2">
-              <InlineInfoLabel
-                label={t('selectedPerCluster')}
-                tooltip={t('selectedPerClusterTooltip')}
-              />
-              <PanelTextInput
-                value={recommendTopK}
-                onChange={(event) => setRecommendTopK(event.target.value)}
-                placeholder="1"
-              />
-            </div>
             {recommendMode === 'single' ? (
-              <>
-                <div className="space-y-2">
-                  <InlineInfoLabel label={t('inferenceResultCsv')} required />
-                  <Input
-                    type="file"
-                    accept=".csv"
-                    onChange={(event) => setRecommendSingleInferenceFiles(fileListToArray(event.target.files))}
-                  />
-                  <FileListPreview files={recommendSingleInferenceFiles} />
-                </div>
-              </>
+              <div className="space-y-2">
+                <InlineInfoLabel label={t('inferenceResultCsv')} required />
+                <Input
+                  type="file"
+                  accept=".csv"
+                  onChange={(event) => setRecommendSingleInferenceFiles(fileListToArray(event.target.files))}
+                />
+                <FileListPreview files={recommendSingleInferenceFiles} />
+              </div>
             ) : (
-              <>
+              <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
                   <InlineInfoLabel
                     label={t('multiTargetConfig')}
@@ -673,15 +704,17 @@ export function QsarPanel() {
                     <FileListPreview files={recommendMultiTrainingFiles} />
                   </div>
                 </div>
-              </>
+              </div>
             )}
           </WorkbenchSection>
         </TabsContent>
 
         <TabsContent value="unielf-aided-design">
-          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid max-w-3xl gap-4">
-            <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5">
-              <InlineInfoLabel label={t('uploadDataset')} required />
+          <WorkbenchSection title={ts('taskConfig')} bodyClassName="grid gap-4">
+            <div className="grid gap-4 rounded-2xl border border-slate-200/80 bg-slate-50/60 p-5 md:grid-cols-2">
+              <div className="space-y-2 md:col-span-2">
+                <InlineInfoLabel label={t('uploadDataset')} required />
+              </div>
               <div className="space-y-2">
                 <InlineInfoLabel
                   label={t('finetuneDataset')}
@@ -710,108 +743,118 @@ export function QsarPanel() {
                 <FileListPreview files={aidedInferenceFile ? [aidedInferenceFile] : []} />
               </div>
             </div>
-            <div className="space-y-2">
-              <InlineInfoLabel label={t('targetColumnName')} required />
-              <PanelTextInput
-                value={aidedTargetColumn}
-                onChange={(event) => setAidedTargetColumn(event.target.value)}
-                placeholder={t('enterTargetColumn')}
-              />
-            </div>
-            <div className="space-y-2">
-              <InlineInfoLabel label={t('pretrainedModel')} required />
-              <Select value={aidedFinetuneModel} onValueChange={setAidedFinetuneModel}>
-                <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                  <SelectValue placeholder={t('selectPretrainedModel')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {PRETRAINED_MODEL_OPTIONS.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
-              <label className="flex items-center gap-3 text-sm">
-                <Checkbox
-                  checked={aidedSaveFinetuneModel}
-                  onCheckedChange={(checked) => setAidedSaveFinetuneModel(Boolean(checked))}
-                />
-                <InlineInfoLabel
-                  label={t('saveFinetuneModel')}
-                  tooltip={t('saveFinetuneModelTooltip')}
-                />
-              </label>
-            </div>
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
-              <label className="flex items-center gap-3 text-sm">
-                <Checkbox
-                  checked={aidedIncludeTemperature}
-                  onCheckedChange={(checked) => setAidedIncludeTemperature(Boolean(checked))}
-                />
-                <InlineInfoLabel
-                  label={t('enableTempEncoding')}
-                  tooltip={t('enableTempEncodingTooltip')}
-                />
-              </label>
-            </div>
-            {aidedIncludeTemperature ? (
+            <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
-                <InlineInfoLabel label={t('temperatureColumn')} required />
-                <Select value={aidedTemperatureColumn} onValueChange={setAidedTemperatureColumn}>
-                  <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                    <SelectValue placeholder={t('selectTempColumn')} />
+                <InlineInfoLabel label={t('targetColumnName')} required />
+                <PanelTextInput
+                  value={aidedTargetColumn}
+                  onChange={(event) => setAidedTargetColumn(event.target.value)}
+                  placeholder={t('enterTargetColumn')}
+                />
+              </div>
+              <div className="space-y-2">
+                <InlineInfoLabel label={t('pretrainedModel')} required />
+                <Select value={aidedFinetuneModel} onValueChange={setAidedFinetuneModel}>
+                  <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'cursor-pointer')}>
+                    <SelectValue placeholder={t('selectPretrainedModel')} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="temperature[C]">temperature[C]</SelectItem>
-                    <SelectItem value="temperature[K]">temperature[K]</SelectItem>
+                    {PRETRAINED_MODEL_OPTIONS.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
               </div>
-            ) : null}
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5">
-              <label className="flex items-center gap-3 text-sm">
-                <Checkbox
-                  checked={aidedUseCustomYaml}
-                  onCheckedChange={(checked) => setAidedUseCustomYaml(Boolean(checked))}
-                />
-                <InlineInfoLabel
-                  label={t('useCustomYaml')}
-                  tooltip={t('useCustomYamlTooltip')}
-                />
-              </label>
             </div>
-            {aidedUseCustomYaml ? (
-              <div className="space-y-2">
-                <InlineInfoLabel label={t('uploadCustomYaml')} />
-                <Input
-                  type="file"
-                  accept=".yaml,.yml"
-                  multiple
-                  onChange={(event) => setAidedCustomYamlFiles(fileListToArray(event.target.files))}
-                />
-                <FileListPreview files={aidedCustomYamlFiles} />
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-colors hover:bg-slate-100/70">
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <Checkbox
+                    checked={aidedIncludeTemperature}
+                    onCheckedChange={(checked) => setAidedIncludeTemperature(Boolean(checked))}
+                  />
+                  <InlineInfoLabel
+                    label={t('enableTempEncoding')}
+                    tooltip={t('enableTempEncodingTooltip')}
+                  />
+                </label>
               </div>
-            ) : null}
-            <div className="space-y-2">
-              <InlineInfoLabel
-                label={t('computeNodeType')}
-                tooltip={computeNodeTooltip}
-              />
-              <Select value={aidedJobMachine} onValueChange={setAidedJobMachine}>
-                <SelectTrigger className={UNI_ELF_INPUT_CLASS}>
-                  <SelectValue placeholder={t('selectComputeNode')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {JOB_MACHINE_OPTIONS.map((item) => (
-                    <SelectItem key={item} value={item}>
-                      {item}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-colors hover:bg-slate-100/70">
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <Checkbox
+                    checked={aidedUseCustomYaml}
+                    onCheckedChange={(checked) => setAidedUseCustomYaml(Boolean(checked))}
+                  />
+                  <InlineInfoLabel
+                    label={t('useCustomYaml')}
+                    tooltip={t('useCustomYamlTooltip')}
+                  />
+                </label>
+              </div>
+            </div>
+            {(aidedIncludeTemperature || aidedUseCustomYaml) && (
+              <div className="grid gap-4 md:grid-cols-2">
+                {aidedIncludeTemperature ? (
+                  <div className="space-y-2">
+                    <InlineInfoLabel label={t('temperatureColumn')} required />
+                    <Select value={aidedTemperatureColumn} onValueChange={setAidedTemperatureColumn}>
+                      <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'cursor-pointer')}>
+                        <SelectValue placeholder={t('selectTempColumn')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="temperature[C]">temperature[C]</SelectItem>
+                        <SelectItem value="temperature[K]">temperature[K]</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                ) : <div />}
+                {aidedUseCustomYaml ? (
+                  <div className="space-y-2">
+                    <InlineInfoLabel label={t('uploadCustomYaml')} />
+                    <Input
+                      type="file"
+                      accept=".yaml,.yml"
+                      multiple
+                      onChange={(event) => setAidedCustomYamlFiles(fileListToArray(event.target.files))}
+                    />
+                    <FileListPreview files={aidedCustomYamlFiles} />
+                  </div>
+                ) : null}
+              </div>
+            )}
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-colors hover:bg-slate-100/70">
+                <label className="flex cursor-pointer items-center gap-3 text-sm">
+                  <Checkbox
+                    checked={aidedSaveFinetuneModel}
+                    onCheckedChange={(checked) => setAidedSaveFinetuneModel(Boolean(checked))}
+                  />
+                  <InlineInfoLabel
+                    label={t('saveFinetuneModel')}
+                    tooltip={t('saveFinetuneModelTooltip')}
+                  />
+                </label>
+              </div>
+              <div className="space-y-2">
+                <InlineInfoLabel
+                  label={t('computeNodeType')}
+                  tooltip={computeNodeTooltip}
+                />
+                <Select value={aidedJobMachine} onValueChange={setAidedJobMachine}>
+                  <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'cursor-pointer')}>
+                    <SelectValue placeholder={t('selectComputeNode')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {JOB_MACHINE_OPTIONS.map((item) => (
+                      <SelectItem key={item} value={item}>
+                        {item}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </WorkbenchSection>
         </TabsContent>

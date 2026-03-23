@@ -114,6 +114,42 @@ interface MaterialState {
   optimNegativeCompactionDensity: number
   optimPositiveArealDensity: number
   optimNegativeArealDensity: number
+  positiveCurrentCollectorDensity: number
+  negativeCurrentCollectorDensity: number
+  positiveElectrodeDensity: number
+  negativeElectrodeDensity: number
+  separatorDensity: number
+  positiveElectrodeSpecificHeatCapacity: number
+  negativeElectrodeSpecificHeatCapacity: number
+  separatorSpecificHeatCapacity: number
+  referenceTemperature: number
+  totalHeatTransferCoefficient: number
+  negativeElectrodeConductivity: number
+  positiveElectrodeConductivity: number
+  maximumConcentrationInPositiveElectrode: number
+  maximumConcentrationInNegativeElectrode: number
+  cationTransferenceNumber: number
+  negativeElectrodeBruggemanCoefficientElectrolyte: number
+  positiveElectrodeBruggemanCoefficientElectrolyte: number
+  separatorBruggemanCoefficientElectrolyte: number
+  optimPositiveCurrentCollectorDensity: number
+  optimNegativeCurrentCollectorDensity: number
+  optimPositiveElectrodeDensity: number
+  optimNegativeElectrodeDensity: number
+  optimSeparatorDensity: number
+  optimPositiveElectrodeSpecificHeatCapacity: number
+  optimNegativeElectrodeSpecificHeatCapacity: number
+  optimSeparatorSpecificHeatCapacity: number
+  optimReferenceTemperature: number
+  optimTotalHeatTransferCoefficient: number
+  optimNegativeElectrodeConductivity: number
+  optimPositiveElectrodeConductivity: number
+  optimMaximumConcentrationInPositiveElectrode: number
+  optimMaximumConcentrationInNegativeElectrode: number
+  optimCationTransferenceNumber: number
+  optimNegativeElectrodeBruggemanCoefficientElectrolyte: number
+  optimPositiveElectrodeBruggemanCoefficientElectrolyte: number
+  optimSeparatorBruggemanCoefficientElectrolyte: number
 }
 
 interface CellState {
@@ -326,6 +362,42 @@ function getDefaultMaterialState(): MaterialState {
     optimNegativeCompactionDensity: 1.552,
     optimPositiveArealDensity: 102.5,
     optimNegativeArealDensity: 57,
+    positiveCurrentCollectorDensity: 5579.386564804881,
+    negativeCurrentCollectorDensity: 28515.29763727842,
+    positiveElectrodeDensity: 5104.105487062243,
+    negativeElectrodeDensity: 5104.105487062243,
+    separatorDensity: 5104.105487062243,
+    positiveElectrodeSpecificHeatCapacity: 1080.2,
+    negativeElectrodeSpecificHeatCapacity: 1080.2,
+    separatorSpecificHeatCapacity: 1080.2,
+    referenceTemperature: 298.15,
+    totalHeatTransferCoefficient: 35.0,
+    negativeElectrodeConductivity: 100.0,
+    positiveElectrodeConductivity: 10.0,
+    maximumConcentrationInPositiveElectrode: 49943.0,
+    maximumConcentrationInNegativeElectrode: 28700.0,
+    cationTransferenceNumber: 0.38,
+    negativeElectrodeBruggemanCoefficientElectrolyte: 2.914,
+    positiveElectrodeBruggemanCoefficientElectrolyte: 1.83,
+    separatorBruggemanCoefficientElectrolyte: 1.5,
+    optimPositiveCurrentCollectorDensity: 5579.386564804881,
+    optimNegativeCurrentCollectorDensity: 28515.29763727842,
+    optimPositiveElectrodeDensity: 5104.105487062243,
+    optimNegativeElectrodeDensity: 5104.105487062243,
+    optimSeparatorDensity: 5104.105487062243,
+    optimPositiveElectrodeSpecificHeatCapacity: 1080.2,
+    optimNegativeElectrodeSpecificHeatCapacity: 1080.2,
+    optimSeparatorSpecificHeatCapacity: 1080.2,
+    optimReferenceTemperature: 298.15,
+    optimTotalHeatTransferCoefficient: 35.0,
+    optimNegativeElectrodeConductivity: 100.0,
+    optimPositiveElectrodeConductivity: 10.0,
+    optimMaximumConcentrationInPositiveElectrode: 49943.0,
+    optimMaximumConcentrationInNegativeElectrode: 28700.0,
+    optimCationTransferenceNumber: 0.38,
+    optimNegativeElectrodeBruggemanCoefficientElectrolyte: 2.914,
+    optimPositiveElectrodeBruggemanCoefficientElectrolyte: 1.83,
+    optimSeparatorBruggemanCoefficientElectrolyte: 1.5,
   }
 }
 
@@ -613,6 +685,42 @@ function buildPreparedPayload(args: {
     optim_negative_compaction_density: material.optimNegativeCompactionDensity,
     optim_positive_areal_density: material.optimPositiveArealDensity,
     optim_negative_areal_density: material.optimNegativeArealDensity,
+    positive_current_collector_density: material.positiveCurrentCollectorDensity,
+    negative_current_collector_density: material.negativeCurrentCollectorDensity,
+    positive_electrode_density: material.positiveElectrodeDensity,
+    negative_electrode_density: material.negativeElectrodeDensity,
+    separator_density: material.separatorDensity,
+    positive_electrode_specific_heat_capacity: material.positiveElectrodeSpecificHeatCapacity,
+    negative_electrode_specific_heat_capacity: material.negativeElectrodeSpecificHeatCapacity,
+    separator_specific_heat_capacity: material.separatorSpecificHeatCapacity,
+    reference_temperature: material.referenceTemperature,
+    total_heat_transfer_coefficient: material.totalHeatTransferCoefficient,
+    negative_electrode_conductivity: material.negativeElectrodeConductivity,
+    positive_electrode_conductivity: material.positiveElectrodeConductivity,
+    maximum_concentration_in_positive_electrode: material.maximumConcentrationInPositiveElectrode,
+    maximum_concentration_in_negative_electrode: material.maximumConcentrationInNegativeElectrode,
+    cation_transference_number: material.cationTransferenceNumber,
+    negative_electrode_bruggeman_coefficient_electrolyte: material.negativeElectrodeBruggemanCoefficientElectrolyte,
+    positive_electrode_bruggeman_coefficient_electrolyte: material.positiveElectrodeBruggemanCoefficientElectrolyte,
+    separator_bruggeman_coefficient_electrolyte: material.separatorBruggemanCoefficientElectrolyte,
+    optim_positive_current_collector_density: material.optimPositiveCurrentCollectorDensity,
+    optim_negative_current_collector_density: material.optimNegativeCurrentCollectorDensity,
+    optim_positive_electrode_density: material.optimPositiveElectrodeDensity,
+    optim_negative_electrode_density: material.optimNegativeElectrodeDensity,
+    optim_separator_density: material.optimSeparatorDensity,
+    optim_positive_electrode_specific_heat_capacity: material.optimPositiveElectrodeSpecificHeatCapacity,
+    optim_negative_electrode_specific_heat_capacity: material.optimNegativeElectrodeSpecificHeatCapacity,
+    optim_separator_specific_heat_capacity: material.optimSeparatorSpecificHeatCapacity,
+    optim_reference_temperature: material.optimReferenceTemperature,
+    optim_total_heat_transfer_coefficient: material.optimTotalHeatTransferCoefficient,
+    optim_negative_electrode_conductivity: material.optimNegativeElectrodeConductivity,
+    optim_positive_electrode_conductivity: material.optimPositiveElectrodeConductivity,
+    optim_maximum_concentration_in_positive_electrode: material.optimMaximumConcentrationInPositiveElectrode,
+    optim_maximum_concentration_in_negative_electrode: material.optimMaximumConcentrationInNegativeElectrode,
+    optim_cation_transference_number: material.optimCationTransferenceNumber,
+    optim_negative_electrode_bruggeman_coefficient_electrolyte: material.optimNegativeElectrodeBruggemanCoefficientElectrolyte,
+    optim_positive_electrode_bruggeman_coefficient_electrolyte: material.optimPositiveElectrodeBruggemanCoefficientElectrolyte,
+    optim_separator_bruggeman_coefficient_electrolyte: material.optimSeparatorBruggemanCoefficientElectrolyte,
     capacity: cell.capacity,
     cell_volume: cell.cellVolume,
     cooling_surface: cell.coolingSurface,
@@ -831,6 +939,60 @@ export function EtaP2dEisSimulationPanel() {
   const [cellIdentifyExpanded, setCellIdentifyExpanded] = useState(false)
   const [predictExpanded, setPredictExpanded] = useState(true)
   const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const prevCathodeTypeRef = useRef<CathodeType | null>(null)
+  useEffect(() => {
+    if (prevCathodeTypeRef.current === material.cathodeType) return
+    prevCathodeTypeRef.current = material.cathodeType
+
+    const LFP_TABLE1 = {
+      positiveCurrentCollectorDensity: 2707.0, negativeCurrentCollectorDensity: 8954.0,
+      positiveElectrodeDensity: 3262.0, negativeElectrodeDensity: 1657.0,
+      separatorDensity: 397.0, positiveElectrodeSpecificHeatCapacity: 700.0,
+      negativeElectrodeSpecificHeatCapacity: 700.0, separatorSpecificHeatCapacity: 700.0,
+      referenceTemperature: 298.0,
+    }
+    const NON_LFP_TABLE1 = {
+      positiveCurrentCollectorDensity: 5579.386564804881, negativeCurrentCollectorDensity: 28515.29763727842,
+      positiveElectrodeDensity: 5104.105487062243, negativeElectrodeDensity: 5104.105487062243,
+      separatorDensity: 5104.105487062243, positiveElectrodeSpecificHeatCapacity: 1080.2,
+      negativeElectrodeSpecificHeatCapacity: 1080.2, separatorSpecificHeatCapacity: 1080.2,
+      referenceTemperature: 298.15,
+    }
+    const TABLE2: Record<string, Record<string, number>> = {
+      LFP: { totalHeatTransferCoefficient: 10.0, negativeElectrodeConductivity: 215.0, positiveElectrodeConductivity: 0.33795074, maximumConcentrationInPositiveElectrode: 22806.0, maximumConcentrationInNegativeElectrode: 30555.0, cationTransferenceNumber: 0.36, negativeElectrodeBruggemanCoefficientElectrolyte: 1.5, positiveElectrodeBruggemanCoefficientElectrolyte: 1.5, separatorBruggemanCoefficientElectrolyte: 1.5 },
+      LCO: { totalHeatTransferCoefficient: 35.0, negativeElectrodeConductivity: 100.0, positiveElectrodeConductivity: 10.0, maximumConcentrationInPositiveElectrode: 49943.0, maximumConcentrationInNegativeElectrode: 28700.0, cationTransferenceNumber: 0.38, negativeElectrodeBruggemanCoefficientElectrolyte: 2.914, positiveElectrodeBruggemanCoefficientElectrolyte: 1.83, separatorBruggemanCoefficientElectrolyte: 1.5 },
+      NCA: { totalHeatTransferCoefficient: 25.0, negativeElectrodeConductivity: 100.0, positiveElectrodeConductivity: 10.0, maximumConcentrationInPositiveElectrode: 49000.0, maximumConcentrationInNegativeElectrode: 28700.0, cationTransferenceNumber: 0.4, negativeElectrodeBruggemanCoefficientElectrolyte: 2.0, positiveElectrodeBruggemanCoefficientElectrolyte: 2.0, separatorBruggemanCoefficientElectrolyte: 2.0 },
+      NCM_LNMO: { totalHeatTransferCoefficient: 10.0, negativeElectrodeConductivity: 215.0, positiveElectrodeConductivity: 0.18, maximumConcentrationInPositiveElectrode: 63104.0, maximumConcentrationInNegativeElectrode: 33133.0, cationTransferenceNumber: 0.2594, negativeElectrodeBruggemanCoefficientElectrolyte: 1.5, positiveElectrodeBruggemanCoefficientElectrolyte: 1.5, separatorBruggemanCoefficientElectrolyte: 1.5 },
+    }
+    const ct = material.cathodeType
+    const t1 = ct === 'LFP' ? LFP_TABLE1 : NON_LFP_TABLE1
+    const t2Key = ct === 'LFP' ? 'LFP' : ct === 'LCO' ? 'LCO' : ct === 'NCA' ? 'NCA' : 'NCM_LNMO'
+    const t2 = TABLE2[t2Key]
+    setMaterial((prev) => ({
+      ...prev,
+      ...t1,
+      ...t2,
+      optimPositiveCurrentCollectorDensity: t1.positiveCurrentCollectorDensity,
+      optimNegativeCurrentCollectorDensity: t1.negativeCurrentCollectorDensity,
+      optimPositiveElectrodeDensity: t1.positiveElectrodeDensity,
+      optimNegativeElectrodeDensity: t1.negativeElectrodeDensity,
+      optimSeparatorDensity: t1.separatorDensity,
+      optimPositiveElectrodeSpecificHeatCapacity: t1.positiveElectrodeSpecificHeatCapacity,
+      optimNegativeElectrodeSpecificHeatCapacity: t1.negativeElectrodeSpecificHeatCapacity,
+      optimSeparatorSpecificHeatCapacity: t1.separatorSpecificHeatCapacity,
+      optimReferenceTemperature: t1.referenceTemperature,
+      optimTotalHeatTransferCoefficient: t2.totalHeatTransferCoefficient,
+      optimNegativeElectrodeConductivity: t2.negativeElectrodeConductivity,
+      optimPositiveElectrodeConductivity: t2.positiveElectrodeConductivity,
+      optimMaximumConcentrationInPositiveElectrode: t2.maximumConcentrationInPositiveElectrode,
+      optimMaximumConcentrationInNegativeElectrode: t2.maximumConcentrationInNegativeElectrode,
+      optimCationTransferenceNumber: t2.cationTransferenceNumber,
+      optimNegativeElectrodeBruggemanCoefficientElectrolyte: t2.negativeElectrodeBruggemanCoefficientElectrolyte,
+      optimPositiveElectrodeBruggemanCoefficientElectrolyte: t2.positiveElectrodeBruggemanCoefficientElectrolyte,
+      optimSeparatorBruggemanCoefficientElectrolyte: t2.separatorBruggemanCoefficientElectrolyte,
+    }))
+  }, [material.cathodeType])
 
   useEffect(() => {
     let active = true
@@ -1419,6 +1581,128 @@ export function EtaP2dEisSimulationPanel() {
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, additiveMaterialDensityNegative: value }))}
                 />
+                <NumberField
+                  label={t('positiveCurrentCollectorDensity')}
+                  value={material.positiveCurrentCollectorDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, positiveCurrentCollectorDensity: value }))}
+                />
+                <NumberField
+                  label={t('negativeCurrentCollectorDensity')}
+                  value={material.negativeCurrentCollectorDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, negativeCurrentCollectorDensity: value }))}
+                />
+                <NumberField
+                  label={t('positiveElectrodeDensity')}
+                  value={material.positiveElectrodeDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, positiveElectrodeDensity: value }))}
+                />
+                <NumberField
+                  label={t('negativeElectrodeDensity')}
+                  value={material.negativeElectrodeDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, negativeElectrodeDensity: value }))}
+                />
+                <NumberField
+                  label={t('separatorDensityLabel')}
+                  value={material.separatorDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, separatorDensity: value }))}
+                />
+                <NumberField
+                  label={t('positiveElectrodeSpecificHeatCapacity')}
+                  value={material.positiveElectrodeSpecificHeatCapacity}
+                  unit="J/(kg·K)"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, positiveElectrodeSpecificHeatCapacity: value }))}
+                />
+                <NumberField
+                  label={t('negativeElectrodeSpecificHeatCapacity')}
+                  value={material.negativeElectrodeSpecificHeatCapacity}
+                  unit="J/(kg·K)"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, negativeElectrodeSpecificHeatCapacity: value }))}
+                />
+                <NumberField
+                  label={t('separatorSpecificHeatCapacity')}
+                  value={material.separatorSpecificHeatCapacity}
+                  unit="J/(kg·K)"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, separatorSpecificHeatCapacity: value }))}
+                />
+                <NumberField
+                  label={t('referenceTemperatureLabel')}
+                  value={material.referenceTemperature}
+                  unit="K"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, referenceTemperature: value }))}
+                />
+                <NumberField
+                  label={t('totalHeatTransferCoefficient')}
+                  value={material.totalHeatTransferCoefficient}
+                  unit="W/(m²·K)"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, totalHeatTransferCoefficient: value }))}
+                />
+                <NumberField
+                  label={t('negativeElectrodeConductivity')}
+                  value={material.negativeElectrodeConductivity}
+                  unit="S/m"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, negativeElectrodeConductivity: value }))}
+                />
+                <NumberField
+                  label={t('positiveElectrodeConductivity')}
+                  value={material.positiveElectrodeConductivity}
+                  unit="S/m"
+                  step={0.00000001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, positiveElectrodeConductivity: value }))}
+                />
+                <NumberField
+                  label={t('maxConcPositiveElectrode')}
+                  value={material.maximumConcentrationInPositiveElectrode}
+                  unit="mol/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, maximumConcentrationInPositiveElectrode: value }))}
+                />
+                <NumberField
+                  label={t('maxConcNegativeElectrode')}
+                  value={material.maximumConcentrationInNegativeElectrode}
+                  unit="mol/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, maximumConcentrationInNegativeElectrode: value }))}
+                />
+                <NumberField
+                  label={t('cationTransferenceNumber')}
+                  value={material.cationTransferenceNumber}
+                  step={0.0001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, cationTransferenceNumber: value }))}
+                />
+                <NumberField
+                  label={t('negativeBruggemanCoeff')}
+                  value={material.negativeElectrodeBruggemanCoefficientElectrolyte}
+                  step={0.001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, negativeElectrodeBruggemanCoefficientElectrolyte: value }))}
+                />
+                <NumberField
+                  label={t('positiveBruggemanCoeff')}
+                  value={material.positiveElectrodeBruggemanCoefficientElectrolyte}
+                  step={0.001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, positiveElectrodeBruggemanCoefficientElectrolyte: value }))}
+                />
+                <NumberField
+                  label={t('separatorBruggemanCoeff')}
+                  value={material.separatorBruggemanCoefficientElectrolyte}
+                  step={0.001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, separatorBruggemanCoefficientElectrolyte: value }))}
+                />
               </div>
 
               <ToggleButton
@@ -1515,6 +1799,128 @@ export function EtaP2dEisSimulationPanel() {
                   unit="cm²"
                   step={0.01}
                   onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeArealDensity: value }))}
+                />
+                <NumberField
+                  label={t('positiveCurrentCollectorDensity')}
+                  value={material.optimPositiveCurrentCollectorDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveCurrentCollectorDensity: value }))}
+                />
+                <NumberField
+                  label={t('negativeCurrentCollectorDensity')}
+                  value={material.optimNegativeCurrentCollectorDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeCurrentCollectorDensity: value }))}
+                />
+                <NumberField
+                  label={t('positiveElectrodeDensity')}
+                  value={material.optimPositiveElectrodeDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveElectrodeDensity: value }))}
+                />
+                <NumberField
+                  label={t('negativeElectrodeDensity')}
+                  value={material.optimNegativeElectrodeDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeElectrodeDensity: value }))}
+                />
+                <NumberField
+                  label={t('separatorDensityLabel')}
+                  value={material.optimSeparatorDensity}
+                  unit="kg/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimSeparatorDensity: value }))}
+                />
+                <NumberField
+                  label={t('positiveElectrodeSpecificHeatCapacity')}
+                  value={material.optimPositiveElectrodeSpecificHeatCapacity}
+                  unit="J/(kg·K)"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveElectrodeSpecificHeatCapacity: value }))}
+                />
+                <NumberField
+                  label={t('negativeElectrodeSpecificHeatCapacity')}
+                  value={material.optimNegativeElectrodeSpecificHeatCapacity}
+                  unit="J/(kg·K)"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeElectrodeSpecificHeatCapacity: value }))}
+                />
+                <NumberField
+                  label={t('separatorSpecificHeatCapacity')}
+                  value={material.optimSeparatorSpecificHeatCapacity}
+                  unit="J/(kg·K)"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimSeparatorSpecificHeatCapacity: value }))}
+                />
+                <NumberField
+                  label={t('referenceTemperatureLabel')}
+                  value={material.optimReferenceTemperature}
+                  unit="K"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimReferenceTemperature: value }))}
+                />
+                <NumberField
+                  label={t('totalHeatTransferCoefficient')}
+                  value={material.optimTotalHeatTransferCoefficient}
+                  unit="W/(m²·K)"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimTotalHeatTransferCoefficient: value }))}
+                />
+                <NumberField
+                  label={t('negativeElectrodeConductivity')}
+                  value={material.optimNegativeElectrodeConductivity}
+                  unit="S/m"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeElectrodeConductivity: value }))}
+                />
+                <NumberField
+                  label={t('positiveElectrodeConductivity')}
+                  value={material.optimPositiveElectrodeConductivity}
+                  unit="S/m"
+                  step={0.00000001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveElectrodeConductivity: value }))}
+                />
+                <NumberField
+                  label={t('maxConcPositiveElectrode')}
+                  value={material.optimMaximumConcentrationInPositiveElectrode}
+                  unit="mol/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimMaximumConcentrationInPositiveElectrode: value }))}
+                />
+                <NumberField
+                  label={t('maxConcNegativeElectrode')}
+                  value={material.optimMaximumConcentrationInNegativeElectrode}
+                  unit="mol/m³"
+                  step={0.01}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimMaximumConcentrationInNegativeElectrode: value }))}
+                />
+                <NumberField
+                  label={t('cationTransferenceNumber')}
+                  value={material.optimCationTransferenceNumber}
+                  step={0.0001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimCationTransferenceNumber: value }))}
+                />
+                <NumberField
+                  label={t('negativeBruggemanCoeff')}
+                  value={material.optimNegativeElectrodeBruggemanCoefficientElectrolyte}
+                  step={0.001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimNegativeElectrodeBruggemanCoefficientElectrolyte: value }))}
+                />
+                <NumberField
+                  label={t('positiveBruggemanCoeff')}
+                  value={material.optimPositiveElectrodeBruggemanCoefficientElectrolyte}
+                  step={0.001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimPositiveElectrodeBruggemanCoefficientElectrolyte: value }))}
+                />
+                <NumberField
+                  label={t('separatorBruggemanCoeff')}
+                  value={material.optimSeparatorBruggemanCoefficientElectrolyte}
+                  step={0.001}
+                  onChange={(value) => setMaterial((prev) => ({ ...prev, optimSeparatorBruggemanCoefficientElectrolyte: value }))}
                 />
               </div>
 

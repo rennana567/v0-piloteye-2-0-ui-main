@@ -3,20 +3,19 @@
 import type { ReactNode } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Check, Cog, Cpu, FileUp, Info, Upload } from 'lucide-react'
+import { Check, ChevronDown, Cpu, FileUp, Info, Loader2, Settings2, Upload } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { toast } from '@/hooks/use-toast'
 
-import { UniElfPanelShell } from '@/components/modules/uni-elf/components/panel-shell'
 import { TaskSuccessDialog } from '@/components/modules/uni-elf/components/task-success-dialog'
-import {
-  UNI_ELF_INPUT_CLASS,
-  WorkbenchSection,
-} from '@/components/modules/uni-elf/components/workbench'
 import { listAppProjects, submitAppTask, type AppProjectItem, type AppTaskUploadFile } from '@/lib/app-tasks'
 import { cn } from '@/lib/utils'
 
@@ -89,7 +88,7 @@ function extractTaskId(result: Record<string, unknown>): number | null {
 // Shared sub-components
 // ---------------------------------------------------------------------------
 
-function InlineInfoLabel({
+function FieldLabel({
   label,
   tooltip,
   required = false,
@@ -99,29 +98,29 @@ function InlineInfoLabel({
   required?: boolean
 }) {
   return (
-    <div className="flex items-center gap-1.5 text-sm font-medium text-slate-700">
-      <span>
-        {required ? <span className="mr-0.5 text-red-500">*</span> : null}
+    <div className="flex items-center gap-1.5">
+      <Label className="text-sm font-medium text-foreground">
+        {required && <span className="mr-0.5 text-destructive">*</span>}
         {label}
-      </span>
-      {tooltip ? (
+      </Label>
+      {tooltip && (
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
               <button
                 type="button"
-                className="cursor-pointer text-slate-400 transition hover:text-slate-600"
+                className="cursor-pointer text-muted-foreground transition hover:text-foreground"
                 aria-label={`Help for ${label}`}
               >
-                <Info className="h-4 w-4" />
+                <Info className="h-3.5 w-3.5" />
               </button>
             </TooltipTrigger>
-            <TooltipContent className="max-w-sm text-xs leading-5">
+            <TooltipContent className="max-w-xs text-xs leading-relaxed">
               {tooltip}
             </TooltipContent>
           </Tooltip>
         </TooltipProvider>
-      ) : null}
+      )}
     </div>
   )
 }
@@ -166,7 +165,7 @@ function FieldFilePicker({
 
   return (
     <div className="space-y-2">
-      <InlineInfoLabel label={label} tooltip={tooltip} required={required} />
+      <FieldLabel label={label} tooltip={tooltip} required={required} />
 
       {files.length === 0 ? (
         <label
@@ -175,38 +174,38 @@ function FieldFilePicker({
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
           className={cn(
-            'flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed px-4 py-4 transition-all duration-200',
+            'flex cursor-pointer items-center gap-3 rounded-lg border-2 border-dashed px-4 py-3 transition-all',
             isDragOver
-              ? 'border-blue-400 bg-blue-50/80'
-              : 'border-slate-300/70 bg-white/60 hover:border-blue-300 hover:bg-blue-50/40',
+              ? 'border-primary bg-primary/5'
+              : 'border-border bg-background hover:border-primary/50 hover:bg-accent/50',
           )}
         >
           <div
             className={cn(
-              'flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-all duration-200',
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-all',
               isDragOver
-                ? 'scale-110 bg-blue-100 text-blue-600'
-                : 'bg-slate-100 text-slate-400',
+                ? 'scale-105 bg-primary/10 text-primary'
+                : 'bg-muted text-muted-foreground',
             )}
           >
             <Upload className="h-4 w-4" />
           </div>
-          <div className="text-xs text-slate-500">
-            <span className="font-medium text-blue-600">{t('localUpload')}</span>
-            <span className="ml-2 text-slate-400">{accept}</span>
+          <div className="text-xs text-muted-foreground">
+            <span className="font-medium text-primary">{t('localUpload')}</span>
+            <span className="ml-2 text-muted-foreground/70">{accept}</span>
           </div>
         </label>
       ) : (
         <div className="space-y-2">
-          <div className="space-y-1 rounded-lg border border-blue-200/80 bg-blue-50/40 p-2.5">
+          <div className="rounded-lg border border-primary/30 bg-primary/5 p-2">
             {files.map((file) => (
               <div
                 key={`${file.name}-${file.size}`}
-                className="flex items-center gap-2 text-xs text-blue-700"
+                className="flex items-center gap-2 text-xs text-primary"
               >
-                <Check className="h-3 w-3 shrink-0 text-blue-500" />
+                <Check className="h-3 w-3 shrink-0" />
                 <span className="truncate">{file.name}</span>
-                <span className="ml-auto shrink-0 text-blue-400">
+                <span className="ml-auto shrink-0 text-primary/70">
                   {Math.max(1, Math.round(file.size / 1024))} KB
                 </span>
               </div>
@@ -226,7 +225,7 @@ function FieldFilePicker({
               variant="ghost"
               size="sm"
               onClick={() => onChange([])}
-              className="cursor-pointer text-slate-500 hover:text-red-500"
+              className="cursor-pointer text-muted-foreground hover:text-destructive"
             >
               {t('clear')}
             </Button>
@@ -369,123 +368,159 @@ export function CellLifetimeInferencePanel() {
 
   return (
     <>
-      <UniElfPanelShell
-        title={t('title')}
-        description={t('description')}
-        projectId={projectId}
-        projects={projects}
-        projectLoading={projectLoading}
-        projectError={projectError}
-        onProjectChange={setProjectId}
-        submitLabel={t('submitTask')}
-        submitLoading={submitLoading}
-        onSubmit={handleSubmit}
-      >
-        <WorkbenchSection
-          title={
-            <span className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-100 text-blue-600">
-                <Cpu className="h-3.5 w-3.5" />
-              </span>
-              {t('taskConfig')}
-            </span>
-          }
-        >
-          <div className="grid gap-4 xl:grid-cols-2">
-            <FieldFilePicker
-              label={t('batteryData')}
-              tooltip={t('batteryDataTip')}
-              required
-              accept=".csv,.zip"
-              multiple
-              files={batteryDataFiles}
-              onChange={setBatteryDataFiles}
-            />
-            <FieldFilePicker
-              label={t('modelFile')}
-              tooltip={t('modelFileTip')}
-              required
-              accept=".pth,.pt"
-              files={modelFiles}
-              onChange={setModelFiles}
-            />
-            <FieldFilePicker
-              label={t('configFile')}
-              tooltip={t('configFileTip')}
-              required
-              accept=".json"
-              files={configFiles}
-              onChange={setConfigFiles}
-            />
-            <FieldFilePicker
-              label={t('statsFile')}
-              tooltip={t('statsFileTip')}
-              required
-              accept=".yaml,.yml"
-              files={statsFiles}
-              onChange={setStatsFiles}
-            />
-          </div>
+      <div className="mx-auto max-w-4xl space-y-6 p-4">
+        {/* Header */}
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('description')}</p>
+        </div>
 
-          <div className="mt-4 grid gap-4 xl:grid-cols-3">
-            <FieldFilePicker
-              label={t('labelFile')}
-              tooltip={t('labelFileTip')}
-              accept=".csv"
-              files={labelFiles}
-              onChange={setLabelFiles}
-            />
-
-            <div className="space-y-2">
-              <InlineInfoLabel
-                label={t('jobMachine')}
-                tooltip={
-                  <span>
-                    {t('jobMachineTip')}{' '}
-                    <a
-                      href="https://bohrium.dp.tech/profiler"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-500 underline"
-                    >
-                      bohrium.dp.tech/profiler
-                    </a>
-                  </span>
-                }
+        {/* Main Form Card */}
+        <Card>
+          <CardHeader className="pb-4">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                <Cpu className="h-4 w-4 text-primary" />
+              </div>
+              <div>
+                <CardTitle className="text-base">{t('taskConfig')}</CardTitle>
+                <CardDescription className="text-xs">{t('description')}</CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* File Upload Grid */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FieldFilePicker
+                label={t('batteryData')}
+                tooltip={t('batteryDataTip')}
                 required
+                accept=".csv,.zip"
+                multiple
+                files={batteryDataFiles}
+                onChange={setBatteryDataFiles}
               />
-              <Select value={jobMachine} onValueChange={setJobMachine}>
-                <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'w-full cursor-pointer')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-slate-200">
-                  {JOB_MACHINE_OPTIONS.map((opt) => (
-                    <SelectItem key={opt} value={opt} className="cursor-pointer">
-                      {opt}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <FieldFilePicker
+                label={t('modelFile')}
+                tooltip={t('modelFileTip')}
+                required
+                accept=".pth,.pt"
+                files={modelFiles}
+                onChange={setModelFiles}
+              />
+              <FieldFilePicker
+                label={t('configFile')}
+                tooltip={t('configFileTip')}
+                required
+                accept=".json"
+                files={configFiles}
+                onChange={setConfigFiles}
+              />
+              <FieldFilePicker
+                label={t('statsFile')}
+                tooltip={t('statsFileTip')}
+                required
+                accept=".yaml,.yml"
+                files={statsFiles}
+                onChange={setStatsFiles}
+              />
             </div>
 
-            <div className="space-y-2">
-              <InlineInfoLabel label={t('hasGroundTruth')} tooltip={t('hasGroundTruthTip')} />
-              <label className={cn(
-                'flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-3 transition-all duration-200',
-                hasGroundTruth
-                  ? 'border-blue-400 bg-blue-50/50 shadow-sm shadow-blue-100/30'
-                  : 'border-slate-200/80 bg-white hover:border-blue-200 hover:bg-blue-50/20',
-              )}>
-                <Checkbox
-                  checked={hasGroundTruth}
-                  onCheckedChange={(v) => setHasGroundTruth(Boolean(v))}
+            {/* Optional Fields & Settings */}
+            <div className="grid gap-4 sm:grid-cols-3">
+              <FieldFilePicker
+                label={t('labelFile')}
+                tooltip={t('labelFileTip')}
+                accept=".csv"
+                files={labelFiles}
+                onChange={setLabelFiles}
+              />
+
+              <div className="space-y-2">
+                <FieldLabel
+                  label={t('jobMachine')}
+                  tooltip={
+                    <span>
+                      {t('jobMachineTip')}{' '}
+                      <a
+                        href="https://bohrium.dp.tech/profiler"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary underline"
+                      >
+                        bohrium.dp.tech/profiler
+                      </a>
+                    </span>
+                  }
+                  required
                 />
-                <span className="text-sm text-slate-600">{t('hasGroundTruthLabel')}</span>
-              </label>
+                <Select value={jobMachine} onValueChange={setJobMachine}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {JOB_MACHINE_OPTIONS.map((opt) => (
+                      <SelectItem key={opt} value={opt}>
+                        {opt}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-2">
+                <FieldLabel label={t('hasGroundTruth')} tooltip={t('hasGroundTruthTip')} />
+                <label
+                  className={cn(
+                    'flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-all',
+                    hasGroundTruth
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border bg-background hover:border-primary/50',
+                  )}
+                >
+                  <Checkbox
+                    checked={hasGroundTruth}
+                    onCheckedChange={(v) => setHasGroundTruth(Boolean(v))}
+                  />
+                  <span className="text-sm text-foreground">{t('hasGroundTruthLabel')}</span>
+                </label>
+              </div>
             </div>
-          </div>
-        </WorkbenchSection>
-      </UniElfPanelShell>
+
+            {/* Footer: Project Selector + Submit */}
+            <div className="flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-2 sm:min-w-[280px]">
+                <FieldLabel label={t('bohriumProject') || 'Bohrium Project'} required />
+                <Select
+                  value={projectId ? String(projectId) : undefined}
+                  onValueChange={(value) => setProjectId(Number(value))}
+                  disabled={projectLoading || projects.length === 0}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={projectLoading ? t('loadingProjects') : t('selectProject')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {projects.map((item) => (
+                      <SelectItem key={item.project_id} value={String(item.project_id)}>
+                        {item.project_id} · {item.project_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {projectError && <p className="text-xs text-destructive">{projectError}</p>}
+              </div>
+              <Button
+                onClick={handleSubmit}
+                disabled={submitLoading || !projectId}
+                className="sm:self-end"
+              >
+                {submitLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {t('submitTask')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       <TaskSuccessDialog
         open={successOpen}
@@ -528,7 +563,7 @@ export function CellLifetimeTrainingPanel() {
 
   const [batteryDataFiles, setBatteryDataFiles] = useState<File[]>([])
   const [jobMachine, setJobMachine] = useState('c12_m96_cpu')
-  const [advancedEnabled, setAdvancedEnabled] = useState(false)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const [maxRuntime, setMaxRuntime] = useState('24.00')
   const [valRatio, setValRatio] = useState('0.20')
   const [cycleCount, setCycleCount] = useState('100')
@@ -585,7 +620,7 @@ export function CellLifetimeTrainingPanel() {
       const input: Record<string, unknown> = {
         input_battery_data: batteryPaths,
         job_machine: jobMachine,
-        advanced_settings_enabled: advancedEnabled,
+        advanced_settings_enabled: advancedOpen,
         max_runtime: Number(maxRuntime) || 24,
         validation_ratio: Number(valRatio) || 0.2,
         cycle_count: Number(cycleCount) || 100,
@@ -629,124 +664,174 @@ export function CellLifetimeTrainingPanel() {
 
   return (
     <>
-      <UniElfPanelShell
-        title={t('title')}
-        description={t('description')}
-        projectId={projectId}
-        projects={projects}
-        projectLoading={projectLoading}
-        projectError={projectError}
-        onProjectChange={setProjectId}
-        submitLabel={t('submitTask')}
-        submitLoading={submitLoading}
-        onSubmit={handleSubmit}
-      >
-        <WorkbenchSection
-          title={
-            <span className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-violet-100 text-violet-600">
-                <Cog className="h-3.5 w-3.5" />
-              </span>
-              {t('taskConfig')}
-            </span>
-          }
-        >
-          <div className="grid gap-4 xl:grid-cols-2">
-            <FieldFilePicker
-              label={t('batteryData')}
-              tooltip={t('batteryDataTip')}
-              required
-              accept=".csv,.zip"
-              multiple
-              files={batteryDataFiles}
-              onChange={setBatteryDataFiles}
-            />
+      <div className="mx-auto max-w-4xl space-y-6 p-4">
+        {/* Header */}
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">{t('title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('description')}</p>
+        </div>
 
-            <div className="space-y-2">
-              <InlineInfoLabel
-                label={t('jobMachine')}
-                tooltip={
-                  <span>
-                    {t('jobMachineTip')}{' '}
-                    <a
-                      href="https://bohrium.dp.tech/profiler"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-500 underline"
-                    >
-                      bohrium.dp.tech/profiler
-                    </a>
-                  </span>
-                }
-                required
-              />
-              <Select value={jobMachine} onValueChange={setJobMachine}>
-                <SelectTrigger className={cn(UNI_ELF_INPUT_CLASS, 'w-full cursor-pointer')}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent className="rounded-xl border-slate-200">
-                  {TRAIN_JOB_MACHINE_OPTIONS.map((opt) => (
-                    <SelectItem key={opt} value={opt} className="cursor-pointer">
-                      {opt}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+        {/* Main Form Card */}
+        <Card>
+          <CardHeader className="pb-4">
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10">
+                <Settings2 className="h-4 w-4 text-primary" />
+              </div>
+              <div>
+                <CardTitle className="text-base">{t('taskConfig')}</CardTitle>
+                <CardDescription className="text-xs">{t('description')}</CardDescription>
+              </div>
             </div>
-          </div>
-
-          <div className="mt-4 space-y-2">
-            <InlineInfoLabel label={t('advancedSettings')} />
-            <label className={cn(
-              'inline-flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2.5 transition-all duration-200',
-              advancedEnabled
-                ? 'border-violet-400 bg-violet-50/50 shadow-sm shadow-violet-100/30'
-                : 'border-slate-200/80 bg-white hover:border-violet-200 hover:bg-violet-50/20',
-            )}>
-              <Checkbox
-                checked={advancedEnabled}
-                onCheckedChange={(v) => setAdvancedEnabled(Boolean(v))}
+          </CardHeader>
+          <CardContent className="space-y-6">
+            {/* Basic Fields */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FieldFilePicker
+                label={t('batteryData')}
+                tooltip={t('batteryDataTip')}
+                required
+                accept=".csv,.zip"
+                multiple
+                files={batteryDataFiles}
+                onChange={setBatteryDataFiles}
               />
-              <span className="text-sm text-slate-600">{t('advancedSettingsLabel')}</span>
-            </label>
-          </div>
 
-          <div className="mt-4 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <TrainNumberField
-              label={t('maxRuntime')}
-              tooltip={t('maxRuntimeTip')}
-              value={maxRuntime}
-              onChange={setMaxRuntime}
-              unit="h"
-            />
-            <TrainNumberField
-              label={t('valRatio')}
-              tooltip={t('valRatioTip')}
-              value={valRatio}
-              onChange={setValRatio}
-            />
-            <TrainNumberField
-              label={t('cycleCount')}
-              tooltip={t('cycleCountTip')}
-              value={cycleCount}
-              onChange={setCycleCount}
-            />
-            <TrainNumberField
-              label={t('sohThreshold')}
-              tooltip={t('sohThresholdTip')}
-              value={sohThreshold}
-              onChange={setSohThreshold}
-            />
-            <TrainNumberField
-              label={t('initialCapacity')}
-              tooltip={t('initialCapacityTip')}
-              value={initialCapacity}
-              onChange={setInitialCapacity}
-              placeholder={t('initialCapacityPlaceholder')}
-            />
-          </div>
-        </WorkbenchSection>
-      </UniElfPanelShell>
+              <div className="space-y-2">
+                <FieldLabel
+                  label={t('jobMachine')}
+                  tooltip={
+                    <span>
+                      {t('jobMachineTip')}{' '}
+                      <a
+                        href="https://bohrium.dp.tech/profiler"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary underline"
+                      >
+                        bohrium.dp.tech/profiler
+                      </a>
+                    </span>
+                  }
+                  required
+                />
+                <Select value={jobMachine} onValueChange={setJobMachine}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TRAIN_JOB_MACHINE_OPTIONS.map((opt) => (
+                      <SelectItem key={opt} value={opt}>
+                        {opt}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Advanced Settings Collapsible */}
+            <Collapsible open={advancedOpen} onOpenChange={setAdvancedOpen}>
+              <CollapsibleTrigger asChild>
+                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground">
+                  <ChevronDown
+                    className={cn('h-4 w-4 transition-transform', advancedOpen && 'rotate-180')}
+                  />
+                  {t('advancedSettings')}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-4">
+                <div className="grid gap-4 rounded-lg border border-border bg-muted/30 p-4 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="space-y-2">
+                    <FieldLabel label={t('maxRuntime')} tooltip={t('maxRuntimeTip')} />
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        step="any"
+                        value={maxRuntime}
+                        onChange={(e) => setMaxRuntime(e.target.value)}
+                        className="flex-1"
+                      />
+                      <span className="shrink-0 rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                        h
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <FieldLabel label={t('valRatio')} tooltip={t('valRatioTip')} />
+                    <Input
+                      type="number"
+                      step="any"
+                      value={valRatio}
+                      onChange={(e) => setValRatio(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <FieldLabel label={t('cycleCount')} tooltip={t('cycleCountTip')} />
+                    <Input
+                      type="number"
+                      step="any"
+                      value={cycleCount}
+                      onChange={(e) => setCycleCount(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <FieldLabel label={t('sohThreshold')} tooltip={t('sohThresholdTip')} />
+                    <Input
+                      type="number"
+                      step="any"
+                      value={sohThreshold}
+                      onChange={(e) => setSohThreshold(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <FieldLabel label={t('initialCapacity')} tooltip={t('initialCapacityTip')} />
+                    <Input
+                      type="number"
+                      step="any"
+                      value={initialCapacity}
+                      onChange={(e) => setInitialCapacity(e.target.value)}
+                      placeholder={t('initialCapacityPlaceholder')}
+                    />
+                  </div>
+                </div>
+              </CollapsibleContent>
+            </Collapsible>
+
+            {/* Footer: Project Selector + Submit */}
+            <div className="flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="space-y-2 sm:min-w-[280px]">
+                <FieldLabel label={t('bohriumProject') || 'Bohrium Project'} required />
+                <Select
+                  value={projectId ? String(projectId) : undefined}
+                  onValueChange={(value) => setProjectId(Number(value))}
+                  disabled={projectLoading || projects.length === 0}
+                >
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder={projectLoading ? t('loadingProjects') : t('selectProject')} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {projects.map((item) => (
+                      <SelectItem key={item.project_id} value={String(item.project_id)}>
+                        {item.project_id} · {item.project_name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {projectError && <p className="text-xs text-destructive">{projectError}</p>}
+              </div>
+              <Button
+                onClick={handleSubmit}
+                disabled={submitLoading || !projectId}
+                className="sm:self-end"
+              >
+                {submitLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {t('submitTask')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       <TaskSuccessDialog
         open={successOpen}
@@ -755,42 +840,5 @@ export function CellLifetimeTrainingPanel() {
         moduleId="eta"
       />
     </>
-  )
-}
-
-function TrainNumberField({
-  label,
-  tooltip,
-  value,
-  onChange,
-  unit,
-  placeholder,
-}: {
-  label: string
-  tooltip: string
-  value: string
-  onChange: (v: string) => void
-  unit?: string
-  placeholder?: string
-}) {
-  return (
-    <div className="group space-y-2 rounded-lg p-2 transition-colors duration-150 hover:bg-blue-50/40">
-      <InlineInfoLabel label={label} tooltip={tooltip} />
-      <div className="flex items-center gap-2">
-        <input
-          type="number"
-          step="any"
-          value={value}
-          placeholder={placeholder}
-          onChange={(e) => onChange(e.target.value)}
-          className={cn(UNI_ELF_INPUT_CLASS, 'w-full transition-shadow duration-150 focus-visible:ring-blue-300')}
-        />
-        {unit ? (
-          <span className="shrink-0 rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-500 transition-colors duration-150 group-hover:bg-blue-100 group-hover:text-blue-600">
-            {unit}
-          </span>
-        ) : null}
-      </div>
-    </div>
   )
 }
